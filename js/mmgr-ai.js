@@ -610,9 +610,10 @@ var MMGR = window.MMGR || {};
       } else {
         line('Timeline', 'no target completion date and/or no dated tasks yet');
       }
-      const overdue = dated.filter(
-        t => t.status !== 'completed' && new Date(t.endDate) < new Date()
-      );
+      // U.isOverdue, not `new Date(endDate) < new Date()`: a date-only string
+      // is UTC midnight, so a task due TODAY counted as overdue and the
+      // assistant told the owner work was late when it was not (audit 2026-11-29).
+      const overdue = dated.filter(t => t.status !== 'completed' && U.isOverdue(t.endDate));
       line('Overdue tasks', overdue.length);
     } catch (e) {}
 

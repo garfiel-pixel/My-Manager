@@ -1906,6 +1906,62 @@ var MMGR = window.MMGR || {};
     });
   }
 
+  // A failed write must never look saved. localStorage.setItem throws when
+  // the quota is full, in private mode, or when storage is disabled - the old
+  // code only console.warned, so the header kept claiming the work was safe
+  // and the session's edits died at close (audit 2026-11-29). The journal is
+  // still the net across a reboot; this makes the SESSION honest too.
+  let _saveFailed = false;
+  let _saveRetryTimer = null;
+  let _saveRetryDelay = 5000;
+  function saveFailed() {
+    return _saveFailed;
+  }
+  function _emitSave(evt) {
+    try {
+      _changeListeners.forEach(fn => fn(evt));
+    } catch (e) {
+      /* a listener must never break the writer */
+    }
+  }
+  function _writeLocal(json) {
+    try {
+      localStorage.setItem(getProjectKey(), json);
+      _saveFailed = false;
+      _saveRetryDelay = 5000;
+      _dirty = false;
+      _emitSave('save');
+    } catch (e) {
+      _saveFailed = true;
+      _dirty = true;
+      console.warn('State save failed:', e);
+      _emitSave('save-failed');
+      _scheduleSaveRetry();
+    }
+  }
+  // Retry with backoff (5s, 15s, 60s, then every 60s) so a full quota that
+  // the user clears recovers on its own without a reload.
+  function _scheduleSaveRetry() {
+    if (_saveRetryTimer) {
+      return;
+    }
+    _saveRetryTimer = setTimeout(function () {
+      _saveRetryTimer = null;
+      if (!_saveFailed || !_state) {
+        return;
+      }
+      try {
+        _writeLocal(JSON.stringify(_state));
+      } catch (e) {
+        /* serialisation fault: the flag stays set, retry below */
+      }
+      if (_saveFailed) {
+        _saveRetryDelay = Math.min(60000, Math.round(_saveRetryDelay * 2.5));
+        _scheduleSaveRetry();
+      }
+    }, _saveRetryDelay);
+  }
+
   function save(immediate, opts) {
     if (!_state) {
       return;
@@ -1935,24 +1991,18 @@ var MMGR = window.MMGR || {};
         );
       }
       if (immediate) {
-        localStorage.setItem(getProjectKey(), json);
-        _dirty = false;
+        _writeLocal(json);
         return;
       }
       if (_saveTimer) {
         clearTimeout(_saveTimer);
       }
-      _saveTimer = setTimeout(() => {
-        try {
-          localStorage.setItem(getProjectKey(), json);
-          _dirty = false;
-          _changeListeners.forEach(fn => fn('save'));
-        } catch (e) {
-          console.warn('State save failed:', e);
-        }
-      }, 300);
+      _saveTimer = setTimeout(() => _writeLocal(json), 300);
     } catch (e) {
+      _saveFailed = true;
+      _dirty = true;
       console.warn('State save failed:', e);
+      _emitSave('save-failed');
     }
   }
 
@@ -2180,12 +2230,21 @@ var MMGR = window.MMGR || {};
       if (!s.streak) {
         s.streak = { count: 0, lastDate: null };
       }
-      const today = new Date().toISOString().slice(0, 10); // UTC calendar day
+      // LOCAL calendar day. toISOString() is the UTC day, which in Jamaica
+      // flips at 19:00, so an evening edit credited tomorrow and could break
+      // or double-count the streak (audit 2026-11-29).
+      const now = new Date();
+      const today =
+        now.getFullYear() +
+        '-' +
+        String(now.getMonth() + 1).padStart(2, '0') +
+        '-' +
+        String(now.getDate()).padStart(2, '0');
       if (s.streak.lastDate === today) {
         return;
       } // already counted today
-      const last = s.streak.lastDate ? new Date(s.streak.lastDate + 'T00:00:00Z') : null;
-      const todayD = new Date(today + 'T00:00:00Z');
+      const last = s.streak.lastDate ? new Date(s.streak.lastDate + 'T00:00:00') : null;
+      const todayD = new Date(today + 'T00:00:00');
       const gap = last ? Math.round((todayD.getTime() - last.getTime()) / 86400000) : 999;
       s.streak.count = gap === 1 ? (s.streak.count || 0) + 1 : 1;
       s.streak.lastDate = today;
@@ -2605,6 +2664,7 @@ var MMGR = window.MMGR || {};
     getPreviewState: getPreviewState,
     updateState: updateState,
     isDirty: isDirty,
+    saveFailed: saveFailed,
     onChange: onChange,
     exportState: exportState,
     importState: importState,
