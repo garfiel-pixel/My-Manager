@@ -73,22 +73,31 @@ const FREE_POOL_MODEL = 'gemini-flash-lite-latest';
 // AI actually runs through an AI". The managed pool used to hand EVERY
 // account, paying or not, the weakest lite model. Paying accounts now step up
 // on this same no-key rung (the one most people use), while the free tier
-// stays on lite. Kept in step with TIER_STEP_UP below: estimator/contractor
-// go one rung up, company/enterprise two.
-const PAID_POOL_MODEL = {
-  estimator: 'gemini-flash-latest',
-  contractor: 'gemini-flash-latest',
-  company: 'gemini-pro-latest',
-  enterprise: 'gemini-pro-latest'
-};
-function paidPoolModel(sub) {
+// stays on lite.
+//
+// 2026-11-29 INCIDENT - the pool rung had NO model fallback. company and
+// enterprise asked for a Pro model that the pool's free-tier Google keys
+// cannot serve (Google retired Pro from the free tier, and the alias the
+// step-up named is no longer in the current model list), so all four keys
+// failed, Workers AI did not answer, and the TOP-PAYING accounts were told
+// "the free built-in AI is at capacity" - a worse outcome than a free user,
+// who stayed on lite and got an answer. A model id is not a contract:
+// Google retires aliases without notice. So the pool now walks a LADDER and
+// steps DOWN on any rejection instead of betting the whole rung on one id.
+const POOL_LADDER_FREE = [FREE_POOL_MODEL];
+const POOL_LADDER_PAID = ['gemini-3.1-pro-preview', 'gemini-flash-latest', FREE_POOL_MODEL];
+function paidPoolLadder(sub) {
   if (!sub || !subscriptionActive(sub)) {
-    return FREE_POOL_MODEL;
+    return POOL_LADDER_FREE;
   }
   const tier = String(sub.tier || '')
     .trim()
     .toLowerCase();
-  return PAID_POOL_MODEL[tier] || FREE_POOL_MODEL;
+  // Only the two top tiers ask for Pro; the lower paid tiers start at flash.
+  if (tier === 'company' || tier === 'enterprise') {
+    return POOL_LADDER_PAID;
+  }
+  return ['gemini-flash-latest', FREE_POOL_MODEL];
 }
 // Owner 2026-10-09: five, down from ten - and the number is deliberately
 // never advertised. The client shows only the reached-limit line.
@@ -140,35 +149,47 @@ async function freeQuotaBump(env, sub, used) {
   }
 }
 
-// One attempt per key, in slot order. A key that is rate-limited, out of
-// quota, revoked or simply wrong costs ONE attempt, so a dead key can never
-// take the whole rung down with it.
-async function poolAttempt(keys, messages, model) {
-  const useModel = model || FREE_POOL_MODEL;
-  for (let i = 0; i < keys.length; i++) {
-    const ctrl = new AbortController();
-    const timer = setTimeout(function () {
-      ctrl.abort();
-    }, AI_TIMEOUT_MS);
-    try {
-      const res = await fetch(geminiUrl(useModel), {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json', 'x-goog-api-key': keys[i] },
-        body: JSON.stringify(aiGeminiPayload(messages)),
-        signal: ctrl.signal
-      });
-      clearTimeout(timer);
-      if (!res.ok) {
-        continue;
-      } // 429 / 503 / 401 / 403 -> next key
-      const data = await res.json();
-      const text = aiExtractText('google-gemini', data);
-      if (text) {
-        return { text: String(text) };
+// One attempt per key per model, strongest model first. A key that is
+// rate-limited, out of quota, revoked or simply wrong costs ONE attempt, so a
+// dead key can never take the whole rung down with it. A MODEL that the pool
+// keys cannot serve (404 retired alias, 429 quota, 503 overload) only costs
+// one rung: the ladder steps down to the next model and tries again, so a
+// retired id can never turn a paying account into the capacity message.
+async function poolAttempt(keys, messages, ladder) {
+  const models = Array.isArray(ladder) && ladder.length ? ladder : [FREE_POOL_MODEL];
+  for (let m = 0; m < models.length; m++) {
+    const useModel = models[m];
+    // The strongest rung is an OPTIONAL upgrade: ONE key is enough to learn
+    // whether this pool can serve it. A refusal costs a single call, then the
+    // ladder drops to a model the free keys definitely serve - so an
+    // unavailable strong model can never add four wasted calls to every
+    // question, and can never fail the whole rung.
+    const rungKeys = m === 0 && models.length > 1 ? keys.slice(0, 1) : keys;
+    for (let i = 0; i < rungKeys.length; i++) {
+      const ctrl = new AbortController();
+      const timer = setTimeout(function () {
+        ctrl.abort();
+      }, AI_TIMEOUT_MS);
+      try {
+        const res = await fetch(geminiUrl(useModel), {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', 'x-goog-api-key': rungKeys[i] },
+          body: JSON.stringify(aiGeminiPayload(messages)),
+          signal: ctrl.signal
+        });
+        clearTimeout(timer);
+        if (!res.ok) {
+          continue;
+        } // 429 / 503 / 404 / 401 / 403 -> next key, then next model
+        const data = await res.json();
+        const text = aiExtractText('google-gemini', data);
+        if (text) {
+          return { text: String(text), model: useModel };
+        }
+      } catch (e) {
+        clearTimeout(timer);
+        // network error or timeout: next key
       }
-    } catch (e) {
-      clearTimeout(timer);
-      // network error or timeout: next key
     }
   }
   return null;
@@ -350,9 +371,13 @@ async function buildMcpContext(env, projectId, code) {
 // a paid caller is never demoted. Returns the upgraded model id or null.
 const TIER_STEP_UP = {
   'google-gemini': {
-    // weaker -> stronger, in order
+    // weaker -> stronger, in order. 2026-11-29: the Pro target was an alias
+    // that no longer appears in Google's model list; the current Pro reasoning
+    // model is the 3.1 preview. The BYO branch below degrades a 404 back to
+    // the requested model, so a future retirement cannot hard-fail a paying
+    // caller with their own key.
     'gemini-flash-lite-latest': 'gemini-flash-latest',
-    'gemini-flash-latest': 'gemini-pro-latest',
+    'gemini-flash-latest': 'gemini-3.1-pro-preview',
     'gemini-2.0-flash-lite': 'gemini-2.0-flash',
     'gemini-2.0-flash': 'gemini-2.5-pro'
   }
@@ -526,7 +551,7 @@ export async function handleAiChat(request, env) {
       subRow = null;
     }
     const paid = subscriptionActive(subRow);
-    const poolModel = paidPoolModel(subRow);
+    const poolLadder = paidPoolLadder(subRow);
     // SEC-03 (audit 2026-11-01): a per-ACCOUNT burst limit on the free pool.
     // The route-level `ai` bucket counts the network identity, so an account
     // can dodge it by rotating egress, and several accounts on one office NAT
@@ -561,7 +586,7 @@ export async function handleAiChat(request, env) {
     }
     const pool = freePoolKeys(env);
     if (pool.length) {
-      const poolOut = await poolAttempt(pool, body.messages, poolModel);
+      const poolOut = await poolAttempt(pool, body.messages, poolLadder);
       if (poolOut) {
         if (!paid) {
           await freeQuotaBump(env, session.sub, used);
@@ -569,7 +594,7 @@ export async function handleAiChat(request, env) {
         return json({
           ok: true,
           text: poolOut.text,
-          model: poolModel,
+          model: poolOut.model,
           source: 'free-pool',
           remaining: paid ? null : Math.max(0, FREE_DAILY_MESSAGE_CAP - used - 1)
         });
@@ -611,50 +636,69 @@ export async function handleAiChat(request, env) {
     // 'missing api key' when the free binding was exhausted or errored - a
     // flat-out wrong message that sent owners hunting for a key they never
     // needed. Say what actually happened.
+    //
+    // 2026-11-29: a PAYING account is never told it is on the free AI and is
+    // never pushed to connect a key - it pays for this engine. Same status,
+    // honest copy.
     return json(
       {
         ok: false,
-        error:
-          'The built-in free AI is at capacity right now - try again in a few minutes, or connect your own AI key in the AI window (Settings, AI Engine).',
+        error: paid
+          ? 'The assistant is at capacity right now - give it a minute and ask again.'
+          : 'The built-in free AI is at capacity right now - try again in a few minutes, or connect your own AI key in the AI window (Settings, AI Engine).',
         tier: 'workers-ai'
       },
       503
     );
   }
 
-  const ctrl = new AbortController();
-  const timer = setTimeout(function () {
-    ctrl.abort();
-  }, AI_TIMEOUT_MS);
-  let upstream;
-  try {
-    const isGemini = provider === 'google-gemini';
-    const isAnthropic = provider === 'anthropic';
-    upstream = await fetch(isGemini ? geminiUrl(model) : AI_PROVIDERS[provider].url, {
-      method: 'POST',
-      headers: isGemini
-        ? { 'Content-Type': 'application/json', 'x-goog-api-key': key }
-        : isAnthropic
-          ? {
-              'Content-Type': 'application/json',
-              'x-api-key': key,
-              'anthropic-version': '2023-06-01'
-            }
-          : { 'Content-Type': 'application/json', Authorization: 'Bearer ' + key },
-      body: JSON.stringify(
-        isGemini
-          ? aiGeminiPayload(body.messages)
+  // A stepped-up model is a PREFERENCE, never a contract. If the provider no
+  // longer serves that id (404), retry ONCE at the model the caller asked for
+  // instead of hard-failing a paying account - the same retirement that used
+  // to kill the pool rung must not kill a BYO key (2026-11-29).
+  const baseModel = reqModel || AI_PROVIDERS[provider].model;
+  const attempts = model === baseModel ? [model] : [model, baseModel];
+  let upstream = null;
+  let servedModel = model;
+  for (let a = 0; a < attempts.length; a++) {
+    const attemptModel = attempts[a];
+    const ctrl = new AbortController();
+    const timer = setTimeout(function () {
+      ctrl.abort();
+    }, AI_TIMEOUT_MS);
+    try {
+      const isGemini = provider === 'google-gemini';
+      const isAnthropic = provider === 'anthropic';
+      upstream = await fetch(isGemini ? geminiUrl(attemptModel) : AI_PROVIDERS[provider].url, {
+        method: 'POST',
+        headers: isGemini
+          ? { 'Content-Type': 'application/json', 'x-goog-api-key': key }
           : isAnthropic
-            ? aiAnthropicPayload(model, body.messages)
-            : { model: model, messages: body.messages }
-      ),
-      signal: ctrl.signal
-    });
-  } catch (e) {
+            ? {
+                'Content-Type': 'application/json',
+                'x-api-key': key,
+                'anthropic-version': '2023-06-01'
+              }
+            : { 'Content-Type': 'application/json', Authorization: 'Bearer ' + key },
+        body: JSON.stringify(
+          isGemini
+            ? aiGeminiPayload(body.messages)
+            : isAnthropic
+              ? aiAnthropicPayload(attemptModel, body.messages)
+              : { model: attemptModel, messages: body.messages }
+        ),
+        signal: ctrl.signal
+      });
+    } catch (e) {
+      clearTimeout(timer);
+      return json({ ok: false, error: 'upstream unreachable or timed out' }, 502);
+    }
     clearTimeout(timer);
-    return json({ ok: false, error: 'upstream unreachable or timed out' }, 502);
+    servedModel = attemptModel;
+    if (upstream.ok || upstream.status !== 404 || a === attempts.length - 1) {
+      break;
+    }
   }
-  clearTimeout(timer);
   if (!upstream.ok) {
     // Provider auth failures surface as 401 so the client clears its session
     // key (STEP-4). The key itself is never echoed anywhere.
@@ -684,5 +728,5 @@ export async function handleAiChat(request, env) {
     return json({ ok: false, error: 'empty provider response' }, 502);
   }
   // Echo the model that actually answered so the client can report it (DIR-4).
-  return json({ ok: true, text: String(text), model: model });
+  return json({ ok: true, text: String(text), model: servedModel });
 }
