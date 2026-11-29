@@ -119,7 +119,14 @@ const EXACT = {
   // the calculator assistant lost its transcript frame for the same reason.
   // A net +2.6 KB because the replacements are more explicit than the rules
   // they remove; the next AI wave should trim, not raise.
-  'css/mmgr.css': 672000,
+  // 2026-11-29 (calculator assistant copy + bare composer): raised 672000 ->
+  // 676000 (673280 measured). The calculator transcript gained a per-answer
+  // copy button (quiet until hover/focus, gold flash on copy) and an
+  // id-scoped #calc-ai-input that beats the theme skins' generic textarea rule
+  // so the message box stays a bare auto-growing line on Departure, Editorial,
+  // Obsidian and Vellum. Functional CSS for a user-requested feature, not
+  // decoration; ~1.3 KB net.
+  'css/mmgr.css': 676000,
   // 2026-11-10 (Wave 6): raised 160000 -> 163000 for the sign-in two-column
   // layout, the per-letter MMGRWP hover and the mobile stack.
   // 2026-11-10 (Wave L closeout): raised 163000 -> 166000 for the audience ring
