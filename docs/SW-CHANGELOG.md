@@ -1651,3 +1651,11 @@ lives here, sw.js keeps a short pointer, and the shell cache is bumped so
 returning clients pick up the small worker. No shell asset changed, so the
 precached list is unchanged. No inline script was added or removed, so the CSP
 inline-script hash set is unchanged.
+v721 - AI COMPOSER IS ONE FREE-FLOATING CARD (owner review 2026-11-29). The
+.mf/.ai-inputbar wrapper painted its own card fill and a full-width top rule,
+so the rounded .ai-composer-row sat inside a second box and the tier control
+read as a box inside a box inside the text - unlike the calculator's single
+.bcp-ai-composer. The bar is now a transparent, borderless holder; the composer
+card is the only frame, and the textarea stays bare in dark mode too (the two
+tinted .ai-q backgrounds are gone). dist/mmgr.min.css is a SHELL asset, so
+returning clients must refetch it. No inline script changed - CSP hashes stay.
