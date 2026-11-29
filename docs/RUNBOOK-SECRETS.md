@@ -32,6 +32,7 @@ is in `wrangler.jsonc` - that file carries bindings, never values.
 | `RESEND_API_KEY` | Verification / reset / invite mail | Wrangler secret | Owner | New key in Resend, deploy, revoke old | None |
 | `TURNSTILE_SECRET` | Server-side Turnstile verification | Wrangler secret | Owner | Cloudflare dashboard issues a new secret; deploy, then retire the old widget key | None |
 | `ADMIN_CODE` | Admin gate | Wrangler secret | Owner | `wrangler secret put`; existing admin sessions keep their cookie until it expires | None |
+| `OPENROUTER_API_KEY` (optional) | Second free-model fallback on `/api/ai/chat` (`openrouter/free` router in `src/ai-proxy.js`); serves the in-project and calculator assistants when the Google pool is throttled | Wrangler secret + OpenRouter dashboard | Owner | New key at OpenRouter, `wrangler secret put OPENROUTER_API_KEY`, revoke the old one after one deploy cycle. With no key set the rung is skipped and the chain still ends at Workers AI / the capacity line | None |
 | `LEMONSQUEEZY_API_KEY`, `LEMONSQUEEZY_WEBHOOK_SECRET` | Legacy storefront path (kept for compatibility) | Wrangler secret | Owner | Same pattern as Paddle | None |
 | `CLOUDFLARE_API_TOKEN`, `CLOUDFLARE_ACCOUNT_ID` | GitHub Actions deploy / dry-run | GitHub repository secrets | Owner + GitHub org admins | New token in the Cloudflare dashboard, update the GitHub secret, revoke the old token | None |
 | `.dev.vars` | Local `wrangler dev` only | Developer machine, gitignored | The developer | Copy from the dashboard when needed; never commit, never paste into a chat | N/A |

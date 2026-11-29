@@ -168,6 +168,9 @@ const CONNECT_SRC_CANDIDATE = [
   'https://generativelanguage.googleapis.com',
   'https://api.openai.com',
   'https://api.anthropic.com',
+  // 2026-11-29: OpenRouter is a selectable BYO provider; the probe uses the
+  // same origin, and the managed fallback calls it from the Worker.
+  'https://openrouter.ai',
   // Cloudflare Web Analytics beacon POST target (consented documents only).
   'https://cloudflareinsights.com'
 ].join(' ');

@@ -33,7 +33,13 @@ const AI_PROVIDERS = {
   'google-gemini': {
     url: 'https://generativelanguage.googleapis.com/v1beta/models/gemini-flash-latest:generateContent',
     model: 'gemini-flash-latest'
-  }
+  },
+  // OWNER 2026-11-29: OpenRouter joins the BYO provider set inside the
+  // project's AI window. It speaks the OpenAI chat shape (Bearer key,
+  // {model, messages}, choices[0].message.content), so the generic branch in
+  // the BYO path below handles it unchanged. `openrouter/free` lets the
+  // gateway pick a live free model, so a retired id cannot hard-fail a user.
+  openrouter: { url: 'https://openrouter.ai/api/v1/chat/completions', model: 'openrouter/free' }
 };
 // Strict model-id validation: the value is interpolated into the upstream URL
 // path, so it must be a plain Gemini model id (letters/digits/dash/dot/underscore
@@ -55,7 +61,20 @@ const AI_TIMEOUT_MS = 30000; // hard upstream timeout (BYO key path)
 // which the next rung (or Workers AI) answers.
 const POOL_ATTEMPT_TIMEOUT_MS = 10000;
 const POOL_BUDGET_MS = 18000;
-const WORKERS_AI_TIMEOUT_MS = 5000;
+// OWNER 2026-11-29: OpenRouter is a SECOND provider with its own free
+// allowance. When the owner's Google pool keys are all throttled, a paying
+// account must not hear "at capacity" while a second free engine is idle.
+// `openrouter/free` is the router id: OpenRouter picks whichever free model
+// currently has capacity, so a retired or busy model cannot become a single
+// point of failure (no hard-coded model id to go stale). The managed key is a
+// Worker secret (OPENROUTER_API_KEY), never sent to the browser or echoed in
+// a response. A user's own OpenRouter key arrives on the BYO path below.
+const OPENROUTER_URL = 'https://openrouter.ai/api/v1/chat/completions';
+const OPENROUTER_MODEL = 'openrouter/free';
+const OPENROUTER_TIMEOUT_MS = 5000;
+// The whole no-key chain must fit inside the browser's 30s relay window:
+// 18s pool + 5s OpenRouter + 4s Workers AI = 27s, with 3s of margin.
+const WORKERS_AI_TIMEOUT_MS = 4000;
 
 // The capped reader lives in lib/http.js (T-5): Content-Length check plus a
 // running byte budget on the stream - Content-Length alone is not enough
@@ -68,7 +87,7 @@ const WORKERS_AI_TIMEOUT_MS = 5000;
    This is the LAST rung before the capacity message, and it only fires when
    there is no user key and the free Workers AI binding did not answer:
 
-     user's own key  ->  Workers AI  ->  this pool  ->  capacity message
+     user's own key  ->  this pool  ->  OpenRouter  ->  Workers AI  ->  capacity message
 
    Free accounts get FREE_DAILY_MESSAGE_CAP messages per 24-hour window,
    counted in KV (env.KV, the binding that already exists - no migration).
@@ -97,7 +116,14 @@ const FREE_POOL_MODEL = 'gemini-flash-lite-latest';
 // Google retires aliases without notice. So the pool now walks a LADDER and
 // steps DOWN on any rejection instead of betting the whole rung on one id.
 const POOL_LADDER_FREE = [FREE_POOL_MODEL];
-const POOL_LADDER_PAID = ['gemini-3.1-pro-preview', 'gemini-flash-latest', FREE_POOL_MODEL];
+// 2026-11-29 INCIDENT, second cause: leading the pool ladder with Pro spent
+// the budget on a model the free-tier pool keys cannot serve, so the TOP
+// accounts never reached flash/lite and were told "at capacity". On the
+// OWNER-KEY pool the dependable rungs come first: Flash is a proper Gemini
+// model (the tier promise), lite is the fallback that always answers. Paid
+// callers with THEIR OWN key still step up to Pro in the BYO path below,
+// where their own quota pays for it.
+const POOL_LADDER_PAID = ['gemini-flash-latest', FREE_POOL_MODEL];
 function paidPoolLadder(sub) {
   if (!sub || !subscriptionActive(sub)) {
     return POOL_LADDER_FREE;
@@ -216,6 +242,49 @@ async function poolAttempt(keys, messages, ladder, budgetMs) {
     }
   }
   return null;
+}
+
+// OPENROUTER FREE-MODEL FALLBACK (owner 2026-11-29). OpenRouter speaks the
+// OpenAI chat shape, so it reuses aiExtractText's default branch. The router
+// id hands the prompt to whichever free model has capacity right now; no
+// model id is hard-coded, because a fixed id is the failure we just had with
+// Google's retired Pro alias. An unset secret, a 401, a 429 or a timeout are
+// all a plain miss: the next rung (Workers AI) still gets to answer.
+async function openRouterAttempt(env, messages) {
+  const key =
+    env && typeof env.OPENROUTER_API_KEY === 'string' ? env.OPENROUTER_API_KEY.trim() : '';
+  if (!key) {
+    return null;
+  }
+  const ctrl = new AbortController();
+  const timer = setTimeout(function () {
+    ctrl.abort();
+  }, OPENROUTER_TIMEOUT_MS);
+  try {
+    const res = await fetch(OPENROUTER_URL, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        Authorization: 'Bearer ' + key,
+        'X-Title': 'My MaNaGeR'
+      },
+      body: JSON.stringify({ model: OPENROUTER_MODEL, messages: messages }),
+      signal: ctrl.signal
+    });
+    clearTimeout(timer);
+    if (!res.ok) {
+      return null;
+    }
+    const data = await res.json();
+    const text = aiExtractText('openai', data);
+    if (!text) {
+      return null;
+    }
+    return { text: String(text), model: (data && data.model) || OPENROUTER_MODEL };
+  } catch (e) {
+    clearTimeout(timer);
+    return null;
+  }
 }
 
 // OpenAI-style [{role,content}] -> Gemini generateContent payload.
@@ -500,12 +569,12 @@ export async function handleAiChat(request, env) {
   }
 
   // FREE-POOL rung (owner 2026-10-08). Plan A1 order, and the order matters:
-  //   user key (BYO) -> THIS POOL -> Workers AI binding -> capacity message.
-  // The pool is the free section's own engine, so it answers BEFORE the
-  // Workers AI binding; Workers AI is the safety net for when the pool cannot
-  // serve at all (no keys configured, every key throttled or revoked), and the
-  // plain capacity message is the last rung. Signed-in only: the daily cap is
-  // per account and there is no account to count against otherwise.
+  //   user key (BYO) -> THIS POOL -> OpenRouter -> Workers AI -> capacity.
+  // The pool is the free section's own engine, so it answers first. OpenRouter
+  // is a second provider on its own free allowance (owner 2026-11-29), then
+  // Workers AI is the no-key safety net, then the honest capacity message.
+  // Signed-in only: the daily cap is per account and there is no account to
+  // count against otherwise.
   if (!key) {
     const session = await readSession(request, env);
     // SIGN-IN GATE (owner 2026-10-09). The free section is signed-in only.
@@ -622,6 +691,25 @@ export async function handleAiChat(request, env) {
           remaining: paid ? null : Math.max(0, FREE_DAILY_MESSAGE_CAP - used - 1)
         });
       }
+    }
+
+    // OPENROUTER (owner 2026-11-29): a second free engine on its own quota,
+    // between the Google pool and Workers AI. A paid account that exhausts
+    // the owner's throttled pool keys now reaches a real model here instead
+    // of the capacity line. It spends the same daily allowance as every
+    // other no-key rung, so free users cannot dodge their cap by routing.
+    const openRouterOut = await openRouterAttempt(env, body.messages);
+    if (openRouterOut) {
+      if (!paid) {
+        await freeQuotaBump(env, session.sub, used);
+      }
+      return json({
+        ok: true,
+        text: openRouterOut.text,
+        model: openRouterOut.model,
+        source: 'openrouter',
+        remaining: paid ? null : Math.max(0, FREE_DAILY_MESSAGE_CAP - used - 1)
+      });
     }
 
     // WORKERS-AI SAFETY NET (Rank 2): the edge binding answers when the pool

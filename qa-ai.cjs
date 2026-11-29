@@ -295,6 +295,25 @@ async function ev(expr) {
     v5
   );
 
+  // B06b (owner 2026-11-29): OpenRouter joined the BYO provider set. The
+  // whitelist, the endpoint defaults and the UI select must all agree, or a
+  // user's OpenRouter key silently coerces to OpenAI and never reaches the
+  // router. Guard all three surfaces against drift in one check.
+  const v5b = await ev(`(function(){
+    MMGR.AiKey.clearKey();
+    MMGR.AiKey.setKey('openrouter', 'sk-or-v1-vault');
+    var sel = document.getElementById('ai-byo-provider');
+    var opt = sel && Array.prototype.some.call(sel.options, function(o){ return o.value === 'openrouter'; });
+    var def = MMGR.Net.PROVIDER_DEFAULTS.openrouter;
+    return { provider: MMGR.AiKey.getProvider() === 'openrouter', key: MMGR.AiKey.getKey() === 'sk-or-v1-vault',
+      selectOption: !!opt, endpoint: !!(def && /openrouter\\.ai\\/api\\/v1\\/chat\\/completions/.test(def.endpoint)) };
+  })()`);
+  check(
+    'B06b vault: OpenRouter round-trips, has endpoint defaults and a UI select option',
+    v5b.provider && v5b.key && v5b.selectOption && v5b.endpoint,
+    v5b
+  );
+
   // ---- 4. Tier B (cloud): session-vault key -> relay-first, direct fallback ----
   const c1 = await ev(`(async function(){
     var calls = [];
@@ -603,6 +622,29 @@ async function ev(expr) {
     'A08i cloud: Anthropic Connect probe hits /v1/models with x-api-key + anthropic-version',
     c2i.ok && c2i.status === 200 && c2i.anthropicUrl && c2i.xkey && c2i.version,
     c2i
+  );
+
+  // A08i2 (owner 2026-11-29): OpenRouter's Connect probe must hit /api/v1/key
+  // (which verifies the key) with a Bearer header, NOT /models (public) or the
+  // OpenAI endpoint. A wrong probe would accept a typo'd key as connected.
+  const c2i2 = await ev(`(async function(){
+    var calls = [];
+    var orig = window.fetch;
+    window.fetch = function(url, opts){
+      calls.push({ url: url, opts: opts });
+      return Promise.resolve(new Response(JSON.stringify({ data: { label: 'test' } }), { status: 200, headers: { 'Content-Type': 'application/json' } }));
+    };
+    try {
+      var r = await MMGR.AiWin.probeProvider('openrouter', 'sk-or-v1-probe');
+      var hit = calls.filter(function(c){ return String(c.url).indexOf('openrouter.ai/api/v1/key') > -1; })[0];
+      return { ok: r.ok, status: r.status, keyUrl: !!hit,
+        bearer: !!(hit && hit.opts && hit.opts.headers && hit.opts.headers.Authorization === 'Bearer sk-or-v1-probe') };
+    } finally { window.fetch = orig; }
+  })()`);
+  check(
+    'A08i2 cloud: OpenRouter Connect probe hits /api/v1/key with a Bearer header',
+    c2i2.ok && c2i2.status === 200 && c2i2.keyUrl && c2i2.bearer,
+    c2i2
   );
 
   // A08j: VISIBLE FALLBACK BADGE — after a 429-driven ladder fallback the
