@@ -18,7 +18,7 @@
    and every client that installs the worker was downloading them.
    Bump CACHE below on any shell change; add the why to the ledger.
    ============================================================ */
-const CACHE = 'mmgr-shell-v721';
+const CACHE = 'mmgr-shell-v722';
 
 const SHELL = [
   './',
@@ -124,6 +124,10 @@ const SHELL = [
   'js/verify.js',
   'js/reset.js',
   'js/calculator-page.js',
+  // OWNER 2026-11-29: calculator.html now loads utils standalone for the
+  // shared MMGR.Progress readout, so the offline shell must carry that copy
+  // too (it is otherwise only inside the hashed bundles).
+  'js/mmgr-utils.js',
   'js/calc-ai.js',
   // T-15 (UI-IA-AND-MCP 2026-11-11): the search palette. It rides the project,
   // launcher and admin bundles, and calculator.html loads it standalone, so

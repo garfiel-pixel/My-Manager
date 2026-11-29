@@ -1310,6 +1310,12 @@ jobs:
         id: qa-ai-window-layout
         run: node tools/qa-ai-window-layout.cjs
 
+      # Owner 2026-11-29: slow AI/cloud/team waits show a bar and percentage.
+      # The helper is shared by all three pages, so it rides the app job.
+      - name: "T4: Progress readouts on slow waits (qa-progress-readouts)"
+        id: qa-progress-readouts
+        run: node tools/qa-progress-readouts.cjs
+
       # Close-out 3a (owner decision): the assistant is unavailable on a
       # view-only project, with the notice BEFORE typing and no view-only
       # toast. Registered in D1 but never wired into ci.yml until 3c.

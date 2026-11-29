@@ -281,6 +281,7 @@ var MMGR = window.MMGR || {};
      the panel and the shared section (never a spinner), and the "Needs a
      connection" note is reserved for the browser actually reporting offline. */
   function setBusy(on) {
+    var wasBusy = state.busy;
     busyCount = Math.max(0, busyCount + (on ? 1 : -1));
     state.busy = busyCount > 0;
     var panelBar = $('team-progress');
@@ -290,6 +291,23 @@ var MMGR = window.MMGR || {};
     var sharedBar = $('shared-progress');
     if (sharedBar) {
       sharedBar.hidden = !state.busy;
+    }
+    // OWNER 2026-11-29: add a real percentage to the travelling line so a
+    // slow member/project read has a visible scale. One key covers both bars
+    // because a concurrent read is still one wait from the owner's view.
+    if (ns.Progress) {
+      if (state.busy && !wasBusy) {
+        var host = sharedBar || panelBar;
+        if (host) {
+          ns.Progress.start('teamShared', host, {
+            label: 'Loading projects',
+            place: 'after',
+            etaMs: 9000
+          });
+        }
+      } else if (!state.busy && wasBusy) {
+        ns.Progress.stop('teamShared');
+      }
     }
     if (state.busy) {
       if (els.status && !els.status.textContent) {
@@ -1883,6 +1901,13 @@ var MMGR = window.MMGR || {};
     // refresh of a list already on screen stays silent.
     if (bar && !state.projectsLoaded && !state.projects.length) {
       bar.hidden = false;
+      if (ns.Progress) {
+        ns.Progress.start('teamOwn', bar, {
+          label: 'Loading your projects',
+          place: 'after',
+          etaMs: 9000
+        });
+      }
     }
     var r = await jfetch('/api/cloud/projects');
     if (r.ok && r.body && r.body.ok) {
@@ -1896,6 +1921,9 @@ var MMGR = window.MMGR || {};
     }
     if (bar) {
       bar.hidden = true;
+      if (ns.Progress) {
+        ns.Progress.stop('teamOwn');
+      }
     }
     renderCollaborators();
   }
