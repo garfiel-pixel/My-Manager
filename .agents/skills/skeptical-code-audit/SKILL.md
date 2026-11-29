@@ -76,6 +76,30 @@ Two more drift shapes seen in the UX 2026-11-19 CI repair — grep for them too:
 
 Both are CI-only harnesses — `npm run verify` cannot catch either, so the affected harness must be run directly (locally AND in the PR run) after the contract change.
 
+### An external id is not a contract
+A model name, an API field, a plan code or a price id that comes from a third party is a
+value you hope for, never a guarantee. Two production failures of this shape:
+
+- **2026-11-29, the AI pool.** The paid rung asked for `gemini-pro-latest`. Google retired
+  Pro from the free tier and dropped that alias, so every pool key was rejected, the
+  safety net did not answer, and the TOP-PAYING accounts were told "the free built-in AI is
+  at capacity" while free accounts on lite got an answer. The rung had no model fallback.
+  Prevention: any ladder over external ids must **degrade on 404 as well as 429/503**, and
+  the response must echo the id that actually answered. A single-id bet is a single point
+  of failure with no alarm. Grep for the shape: a list of ids with no fallback loop around
+  the call, or a `catch` that treats "not found" and "rate limited" differently when both
+  mean "try the next one".
+- **2026-11-29, date-only values.** `new Date('YYYY-MM-DD')` is UTC midnight. Compared with
+  a LOCAL day boundary it makes a task due today overdue from 19:00 the evening before in
+  Jamaica, moves a Sunday's work into the previous week, and makes the assistant report
+  work as late. Prevention: parse with `U.parseDL` and compare with `U.isOverdue`; format
+  with the local fields, never `toISOString().slice(0,10)` for a calendar day. Grep for
+  `new Date(` on a `*Date` field and for `toISOString().slice(0, 10)`.
+
+Both were invisible to `npm run verify` and to the unit suites, because the tests mocked
+the very thing that failed. When a rung depends on an external value, assert the DEGRADED
+path (the id is refused, the boundary is crossed), not just the happy one.
+
 ## Audit checklist
 
 Run these checks systematically across every relevant file, not just the one currently open. Adapt names/patterns to the actual codebase.
