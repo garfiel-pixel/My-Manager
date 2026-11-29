@@ -1279,7 +1279,7 @@ var MMGR = window.MMGR || {};
       const promiseCap = 30;
       const mid =
         m.id != null ? m.id : st.meetings && st.meetings.length ? st.meetings[0].id : null;
-      const today = new Date().toISOString().slice(0, 10);
+      const today = U.todayStr();
       // Idempotency guard (review finding): when Tier 1 whisper completes
       // AFTER endMeeting already extracted from partial live captions, the
       // same meeting can be extracted twice. Dedupe on (meeting, text) so a

@@ -1595,8 +1595,7 @@ var MMGR = window.MMGR || {};
     today.setHours(0, 0, 0, 0);
     el.innerHTML = `<div style="display:flex;align-items:center;gap:0;overflow-x:auto;padding:8px 0">${milestones
       .map((m, i) => {
-        const due = new Date(m.endDate);
-        due.setHours(0, 0, 0, 0);
+        const due = U.parseDL(m.endDate);
         const done = m.status === 'completed';
         const overdue = due < today && !done;
         const color = done ? 'var(--green)' : overdue ? 'var(--danger)' : 'var(--gold)';

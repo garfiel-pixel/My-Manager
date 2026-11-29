@@ -302,7 +302,6 @@
       if (activeCard && activeCard !== card) {
         var prev = activeCard.querySelector('.role-fig');
         if (prev) {
-          prev.classList.remove('has-canvas');
           var oldSvg = prev.querySelector('.role-svg');
           if (oldSvg) {
             oldSvg.style.display = '';
@@ -313,7 +312,6 @@
       if (svg) {
         svg.style.display = 'none';
       }
-      host.classList.add('has-canvas');
       host.appendChild(canvas);
       if (active && active.parent) {
         active.parent.remove(active);
@@ -337,9 +335,6 @@
         var svg = host && host.querySelector('.role-svg');
         if (svg) {
           svg.style.display = '';
-        }
-        if (host) {
-          host.classList.remove('has-canvas');
         }
       }
       active = null;

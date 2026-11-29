@@ -502,7 +502,17 @@ var MMGR = window.MMGR || {};
     if (ns.Utils && typeof ns.Utils.todayStr === 'function') {
       return ns.Utils.todayStr();
     }
-    return new Date().toISOString().slice(0, 10);
+    // Standalone fallback (Utils not loaded): still format the LOCAL day.
+    // toISOString().slice(0,10) is UTC, so an evening in the western
+    // Caribbean was recorded as tomorrow's date.
+    const d = new Date();
+    return (
+      d.getFullYear() +
+      '-' +
+      String(d.getMonth() + 1).padStart(2, '0') +
+      '-' +
+      String(d.getDate()).padStart(2, '0')
+    );
   }
 
   function addDays(iso, n) {

@@ -30,7 +30,9 @@ test('no module parses a task date with new Date() for a day comparison', () => 
       .forEach((line, i) => {
         // A raw timestamp for duration maths is fine; comparing the Date
         // itself against a boundary is the bug. `.getTime()` is excluded.
-        if (/new Date\(\s*(t|task|row)\.(endDate|startDate)\s*\)(?!\.getTime)/.test(line)) {
+        if (
+          /new Date\(\s*(t|task|row|m|milestone)\.(endDate|startDate)\s*\)(?!\.getTime)/.test(line)
+        ) {
           bad.push(rel + ':' + (i + 1) + '  ' + line.trim());
         }
       });
@@ -47,6 +49,16 @@ test('render week windows compare parsed local dates', () => {
   const src = read('js/mmgr-render.js');
   assert.match(src, /const d = U\.parseDL\(t\.endDate\)/);
   assert.match(src, /d && d >= weekStart && d < weekEnd/);
+});
+
+test('the milestone timeline compares a parsed local date', () => {
+  const src = read('js/mmgr-render.js');
+  const fn = src.slice(
+    src.indexOf('function renderMilestoneTimeline('),
+    src.indexOf('function renderTimelineIndicator(')
+  );
+  assert.match(fn, /const due = U\.parseDL\(m\.endDate\)/);
+  assert.doesNotMatch(fn, /new Date\(m\.endDate\)/);
 });
 
 test('pages.addDays formats the LOCAL day, not the UTC one', () => {
