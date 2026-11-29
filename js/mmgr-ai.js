@@ -1249,9 +1249,10 @@ var MMGR = window.MMGR || {};
       // Relay-assisted free-text: same construction as runCloud (context is
       // embedded in the user content - the relay only reads body.messages).
       // An EMPTY session key is allowed here on purpose: with the same-origin
-      // relay active the server runs Workers AI at the edge (zero-key path);
-      // if the relay is absent, providerAttempt degrades to a direct call,
-      // which fails on the empty key and lands in the catch below.
+      // relay active the server runs the managed pool / Workers AI at the edge
+      // (zero-key path). A relay TIMEOUT is reported as a timeout - it is not
+      // retried against the provider with an empty key, which would only
+      // produce a 401 and hide the real answer (2026-11-29).
       const key = BYO.getKey() || '';
       const provider = BYO.getProvider() || 'openai';
       const ctx = typeof buildContext === 'function' ? buildContext() : '';
@@ -1287,6 +1288,18 @@ var MMGR = window.MMGR || {};
             tier: 'local'
           };
         }
+        // The relay answered but took too long (504): that is a timing answer,
+        // not "your question is too hard" (2026-11-29).
+        if (e && e.status === 504) {
+          return { ok: false, error: e.message, tier: 'local' };
+        }
+        if (e && (e.status === 401 || e.status === 403)) {
+          return {
+            ok: false,
+            error: 'Your sign-in has run out. Sign in again and the assistant comes back.',
+            tier: 'local'
+          };
+        }
         if (ns.Errors && ns.Errors.log) {
           ns.Errors.log('local relay assist failed: ' + (e && e.message), 'localLookup');
         }
@@ -1295,8 +1308,11 @@ var MMGR = window.MMGR || {};
     if (!out.length) {
       return {
         ok: false,
-        error:
-          'This question needs reasoning beyond local lookup. Run it on the Cloud tier (Settings ▸ AI Engine), or copy the prompt + context into your AI tool.',
+        // A paying account already HAS the cloud engine; telling it to "run it
+        // on the Cloud tier" points at a setting it is already on.
+        error: isPaidAccount()
+          ? 'The assistant could not answer that one just now. Try again, or name the area of the project you want it to look at.'
+          : 'This question needs reasoning beyond local lookup. Run it on the Cloud tier (Settings ▸ AI Engine), or copy the prompt + context into your AI tool.',
         tier: 'local'
       };
     }
@@ -1906,16 +1922,22 @@ var MMGR = window.MMGR || {};
   // free AI and is never pushed to connect a key - it pays for this engine
   // (2026-11-29: the top tiers were being handed the free-tier copy while
   // their own model rung was the thing failing).
-  function capacityMessage() {
+  // Is this account on a paid tier? Read at send time, not at load: the
+  // billing status fetch can land after this file is parsed.
+  function isPaidAccount() {
     try {
       const E = ns.Entitlements;
       const P = ns.AiPersona;
       const tier = E && typeof E.tier === 'function' ? E.tier() : 'free';
-      if (P && typeof P.isPaidTier === 'function' && P.isPaidTier(tier)) {
-        return 'The assistant is at capacity right now - give it a minute and ask again.';
-      }
+      return !!(P && typeof P.isPaidTier === 'function' && P.isPaidTier(tier));
     } catch (e) {
-      /* fall through to the free line */
+      return false;
+    }
+  }
+
+  function capacityMessage() {
+    if (isPaidAccount()) {
+      return 'The assistant is at capacity right now - give it a minute and ask again.';
     }
     return 'The built-in free AI is at capacity right now - try again in a few minutes, or connect your own key in Settings \u25B8 AI Engine for unlimited questions.';
   }
@@ -2194,11 +2216,26 @@ var MMGR = window.MMGR || {};
         res = await ns.Net.post('/api/ai/chat', mcpPayload, {
           headers: { 'Content-Type': 'application/json', 'X-User-Api-Key': key },
           timeoutMs: 30000,
-          maxRetries: 1
+          // No blind retry here. The model ladder above IS the retry policy,
+          // and the relay has its own fallback net; letting Net.post retry a
+          // 503 doubled the wait and pushed the request past this 30s timeout,
+          // which is what made the assistant look hung (2026-11-29).
+          maxRetries: 0
         });
       } catch (e) {
         if (e && (e.status === 429 || e.status === 503 || e.status === 401 || e.status === 403)) {
           throw e;
+        }
+        // A timeout or network failure on the relay is NOT "there is no relay
+        // here". With no key the direct fallback is a guaranteed 401 that
+        // overwrites the real answer, which is how a slow-but-working request
+        // turned into "needs reasoning beyond local lookup" (2026-11-29).
+        if (!key) {
+          const err = new Error(
+            'The assistant took too long to answer. Try again, or ask a shorter question.'
+          );
+          err.status = 504;
+          throw err;
         }
         return direct();
       }

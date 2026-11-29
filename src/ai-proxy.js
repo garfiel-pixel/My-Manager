@@ -43,7 +43,19 @@ function geminiUrl(model) {
   return 'https://generativelanguage.googleapis.com/v1beta/models/' + model + ':generateContent';
 }
 const AI_BODY_LIMIT_BYTES = 262144; // 256 KB max request body
-const AI_TIMEOUT_MS = 30000; // hard upstream timeout
+const AI_TIMEOUT_MS = 30000; // hard upstream timeout (BYO key path)
+// 2026-11-29 INCIDENT - the pool rung must answer INSIDE the client's window.
+// Every pool attempt used the full 30s BYO timeout, and the ladder can chain
+// several attempts, so a slow model held the request past the browser's own
+// 30s relay timeout. The browser then abandoned a request the Worker was still
+// working on, fell back to a direct provider call with an empty key, got 401,
+// and reported "needs reasoning beyond local lookup" - which is why the
+// assistant looked slow AND useless on a large project context. The pool now
+// runs on its own clock: a short per-attempt timeout and a hard budget, after
+// which the next rung (or Workers AI) answers.
+const POOL_ATTEMPT_TIMEOUT_MS = 8000;
+const POOL_BUDGET_MS = 10000;
+const WORKERS_AI_TIMEOUT_MS = 5000;
 
 // The capped reader lives in lib/http.js (T-5): Content-Length check plus a
 // running byte budget on the stream - Content-Length alone is not enough
@@ -155,8 +167,9 @@ async function freeQuotaBump(env, sub, used) {
 // keys cannot serve (404 retired alias, 429 quota, 503 overload) only costs
 // one rung: the ladder steps down to the next model and tries again, so a
 // retired id can never turn a paying account into the capacity message.
-async function poolAttempt(keys, messages, ladder) {
+async function poolAttempt(keys, messages, ladder, budgetMs) {
   const models = Array.isArray(ladder) && ladder.length ? ladder : [FREE_POOL_MODEL];
+  const deadline = Date.now() + (Number(budgetMs) > 0 ? Number(budgetMs) : POOL_BUDGET_MS);
   for (let m = 0; m < models.length; m++) {
     const useModel = models[m];
     // The strongest rung is an OPTIONAL upgrade: ONE key is enough to learn
@@ -165,11 +178,21 @@ async function poolAttempt(keys, messages, ladder) {
     // unavailable strong model can never add four wasted calls to every
     // question, and can never fail the whole rung.
     const rungKeys = m === 0 && models.length > 1 ? keys.slice(0, 1) : keys;
+    // The optional strong probe gets a short leash: it is a bonus, not the
+    // answer, so it must not spend the budget the working rung needs.
+    const rungTimeout = m === 0 && models.length > 1 ? 4000 : POOL_ATTEMPT_TIMEOUT_MS;
     for (let i = 0; i < rungKeys.length; i++) {
+      const left = deadline - Date.now();
+      if (left <= 500) {
+        return null; // budget spent: let Workers AI answer instead of stalling
+      }
       const ctrl = new AbortController();
-      const timer = setTimeout(function () {
-        ctrl.abort();
-      }, AI_TIMEOUT_MS);
+      const timer = setTimeout(
+        function () {
+          ctrl.abort();
+        },
+        Math.min(rungTimeout, left)
+      );
       try {
         const res = await fetch(geminiUrl(useModel), {
           method: 'POST',
@@ -586,7 +609,7 @@ export async function handleAiChat(request, env) {
     }
     const pool = freePoolKeys(env);
     if (pool.length) {
-      const poolOut = await poolAttempt(pool, body.messages, poolLadder);
+      const poolOut = await poolAttempt(pool, body.messages, poolLadder, POOL_BUDGET_MS);
       if (poolOut) {
         if (!paid) {
           await freeQuotaBump(env, session.sub, used);
@@ -609,11 +632,21 @@ export async function handleAiChat(request, env) {
     if (env && env.AI) {
       try {
         const aiModel = '@cf/meta/llama-3.1-8b-instruct';
-        const aiResult = await env.AI.run(aiModel, {
-          messages: body.messages.map(function (m) {
-            return { role: m.role || 'user', content: m.content || '' };
+        // The edge binding is fast, but it is still a network call inside the
+        // same client window - bound it so a stalled binding cannot hold the
+        // request past the browser's own timeout (2026-11-29).
+        const aiResult = await Promise.race([
+          env.AI.run(aiModel, {
+            messages: body.messages.map(function (m) {
+              return { role: m.role || 'user', content: m.content || '' };
+            })
+          }),
+          new Promise(function (resolve) {
+            setTimeout(function () {
+              resolve(null);
+            }, WORKERS_AI_TIMEOUT_MS);
           })
-        });
+        ]);
         const aiText = aiResult && aiResult.response;
         if (aiText) {
           if (!paid) {
