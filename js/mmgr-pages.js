@@ -511,7 +511,16 @@ var MMGR = window.MMGR || {};
       return iso;
     }
     d.setDate(d.getDate() + n);
-    return d.toISOString().slice(0, 10);
+    // Format in LOCAL time. toISOString() converts to UTC, so at UTC+12/+13
+    // local noon is the previous UTC day and every offset landed one day early
+    // (audit 2026-11-29).
+    return (
+      d.getFullYear() +
+      '-' +
+      String(d.getMonth() + 1).padStart(2, '0') +
+      '-' +
+      String(d.getDate()).padStart(2, '0')
+    );
   }
 
   function isPhaseTask(t) {

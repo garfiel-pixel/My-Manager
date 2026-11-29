@@ -738,9 +738,10 @@ Generate a client-facing status update in plain language (no PM jargon):
       const pct = tasks.length ? Math.round((dn / tasks.length) * 100) : 0;
       const ip = tasks.filter(t => t.status === 'inprogress').length;
       const bl = tasks.filter(t => t.status === 'blocked').length;
-      const od = tasks.filter(
-        t => t.endDate && new Date(t.endDate) < new Date() && t.status !== 'completed'
-      ).length;
+      // U.isOverdue, not `new Date(endDate) < new Date()`: a date-only string
+      // is UTC midnight, so a task due TODAY was counted overdue in the prompt
+      // (audit 2026-11-29). Every other reader already uses isOverdue.
+      const od = tasks.filter(t => U.isOverdue(t.endDate) && t.status !== 'completed').length;
       const issues = ((s && s.issues) || []).filter(
         i => i.status !== 'resolved' && i.status !== 'closed'
       );

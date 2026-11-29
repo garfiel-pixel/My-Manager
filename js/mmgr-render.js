@@ -1113,18 +1113,22 @@ var MMGR = window.MMGR || {};
           if (t.status === 'completed' || !t.endDate) {
             return false;
           }
-          const d = new Date(t.endDate);
-          return d >= weekStart && d < weekEnd;
+          // parseDL, not new Date(): a date-only string parses as UTC midnight,
+          // so a local week boundary west of UTC put a task due TODAY in the
+          // previous week from 19:00 the evening before (audit 2026-11-29).
+          const d = U.parseDL(t.endDate);
+          return d && d >= weekStart && d < weekEnd;
         }).length;
         const thisWeekDone = tasks.filter(function (t) {
           if (t.status !== 'completed' || !t.endDate) {
             return false;
           }
-          const d = new Date(t.endDate);
-          return d >= weekStart && d < weekEnd;
+          const d = U.parseDL(t.endDate);
+          return d && d >= weekStart && d < weekEnd;
         }).length;
         const carryover = tasks.filter(function (t) {
-          return t.status !== 'completed' && t.endDate && new Date(t.endDate) < weekStart;
+          const d = U.parseDL(t.endDate);
+          return t.status !== 'completed' && d && d < weekStart;
         }).length;
         // OWNER 2026-09-15 (dot mechanism): dot + number instead of badge
         // pills. Colors: amber (planned), green (done), red only when
@@ -1310,13 +1314,24 @@ var MMGR = window.MMGR || {};
         .join('');
       return `<div class="tf-group"><div class="tf-head" style="color:${color}"><svg class="ico" aria-hidden="true"><use href="css/mmgr-icons.svg#i-calendar"></use></svg> ${label} (${list.length})</div>${rows}</div>`; // ok: label, color are string literals at every call site (below)
     };
-    const overdue = tasks.filter(t => t.endDate && new Date(t.endDate) < today);
+    // parseDL, not new Date(): date-only strings are UTC midnights, so a task
+    // due TODAY was reported overdue from 19:00 the evening before in Jamaica
+    // (audit 2026-11-29). U.isOverdue already does exactly this.
+    const dueOn = t => (t.endDate ? U.parseDL(t.endDate) : null);
+    const overdue = tasks.filter(t => {
+      const d = dueOn(t);
+      return d && d < today;
+    });
     const wkStart = new Date(today);
     wkStart.setDate(today.getDate() + ((7 - ((today.getDay() + 6) % 7)) % 7)); // next Monday
-    const thisWk = tasks.filter(
-      t => t.endDate && new Date(t.endDate) >= today && new Date(t.endDate) < wkStart
-    );
-    const nextWk = tasks.filter(t => t.endDate && new Date(t.endDate) >= wkStart);
+    const thisWk = tasks.filter(t => {
+      const d = dueOn(t);
+      return d && d >= today && d < wkStart;
+    });
+    const nextWk = tasks.filter(t => {
+      const d = dueOn(t);
+      return d && d >= wkStart;
+    });
     const noEnd = tasks.filter(t => !t.endDate);
     const content =
       group('Overdue Carryover', overdue, 'var(--danger)') +
@@ -2133,7 +2148,17 @@ var MMGR = window.MMGR || {};
           : 'Manual: the cloud copy updates only when you close a snapshot.';
       }
     }
-    if (linked && manualSync) {
+    // A failed write outranks every other chip state: if the browser refused
+    // the save, nothing else this chip could say is true (audit 2026-11-29).
+    if (ns.State.saveFailed && ns.State.saveFailed()) {
+      ind.classList.remove('ci-cloud');
+      ind.classList.add('on');
+      ind.innerHTML = 'Not saved';
+      ind.setAttribute(
+        'title',
+        'This browser refused the save, so your latest changes are only in memory and will be lost if you close the tab. Free some space (or leave private browsing) and they retry automatically. Export a .json backup to be safe.'
+      );
+    } else if (linked && manualSync) {
       ind.classList.add('on', 'ci-cloud');
       ind.innerHTML = waiting ? 'Changes waiting' : 'Manual sync';
       ind.setAttribute(
@@ -2693,8 +2718,8 @@ var MMGR = window.MMGR || {};
             return false;
           }
           const w = weekBounds();
-          const d = new Date(t.endDate);
-          return d >= w.start && d < w.end;
+          const d = U.parseDL(t.endDate);
+          return d && d >= w.start && d < w.end;
         }
       };
     }
@@ -2706,8 +2731,8 @@ var MMGR = window.MMGR || {};
             return false;
           }
           const w = weekBounds();
-          const d = new Date(t.endDate);
-          return d >= w.start && d < w.end;
+          const d = U.parseDL(t.endDate);
+          return d && d >= w.start && d < w.end;
         }
       };
     }
@@ -2716,7 +2741,8 @@ var MMGR = window.MMGR || {};
         label: 'Carryover (past due)',
         test: function (t) {
           const w = weekBounds();
-          return t.status !== 'completed' && !!t.endDate && new Date(t.endDate) < w.start;
+          const d = t.endDate ? U.parseDL(t.endDate) : null;
+          return t.status !== 'completed' && !!d && d < w.start;
         }
       };
     }
