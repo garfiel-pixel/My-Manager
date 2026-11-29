@@ -53,8 +53,8 @@ const AI_TIMEOUT_MS = 30000; // hard upstream timeout (BYO key path)
 // assistant looked slow AND useless on a large project context. The pool now
 // runs on its own clock: a short per-attempt timeout and a hard budget, after
 // which the next rung (or Workers AI) answers.
-const POOL_ATTEMPT_TIMEOUT_MS = 8000;
-const POOL_BUDGET_MS = 10000;
+const POOL_ATTEMPT_TIMEOUT_MS = 10000;
+const POOL_BUDGET_MS = 18000;
 const WORKERS_AI_TIMEOUT_MS = 5000;
 
 // The capped reader lives in lib/http.js (T-5): Content-Length check plus a
