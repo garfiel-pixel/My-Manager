@@ -780,11 +780,6 @@ body.dark-mode .mm-progress-track {
 body.dark-mode .mm-progress-label {
   color: var(--text);
 }
-@media (prefers-reduced-motion: reduce) {
-  .mm-progress-fill {
-    transition: none;
-  }
-}
 .photo-bundle-open {
   flex: 0 0 84px;
   width: 84px;
@@ -1051,6 +1046,10 @@ body {
 @media (prefers-reduced-motion: reduce) {
   .shake {
     animation: none;
+  }
+  /* OWNER 2026-11-29: the progress readout keeps its number, not its slide. */
+  .mm-progress-fill {
+    transition: none;
   }
 }
 
