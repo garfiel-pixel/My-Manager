@@ -737,6 +737,102 @@ var MMGR = window.MMGR || {};
     CURRENCY: CURRENCY
   };
 
+  /* OWNER 2026-11-29: a slow wait must show its scale, not just a travelling
+     line or three bouncing dots - otherwise "working" looks like "frozen".
+     This is an ELAPSED-TIME ESTIMATE, not a completion meter: the percentage
+     asymptotes to 92% and only stops when the caller says the work landed.
+     Exact byte/item percentages keep their own implementations (photos,
+     transcription). One helper here so both bundles and both dev fallbacks
+     get it without another script tag or CSP hash change. */
+  var PROGRESS_CAP = 92;
+  var PROGRESS_ETA_MS = 12000;
+  var PROGRESS_TICK_MS = 180;
+  var progressActive = Object.create(null);
+
+  function progressPct(elapsed, eta) {
+    var tau = Math.max(1500, eta / 2.5);
+    return Math.min(PROGRESS_CAP, Math.round(100 * (1 - Math.exp(-elapsed / tau))));
+  }
+
+  function progressMount(host, label, compact, after) {
+    var root = document.createElement('div');
+    root.className = 'mm-progress' + (compact ? ' compact' : '');
+    root.setAttribute('role', 'progressbar');
+    root.setAttribute('aria-label', label || 'Working');
+    root.setAttribute('aria-valuemin', '0');
+    root.setAttribute('aria-valuemax', '100');
+    root.setAttribute('aria-valuenow', '0');
+    // The meter can sit inside the calculator's role=status bubble. A ticking
+    // percentage must not be re-announced every tick, so the readout is not
+    // itself a live region; the caller's own status text stays the announcement.
+    root.setAttribute('aria-live', 'off');
+
+    var caption = document.createElement('div');
+    caption.className = 'mm-progress-label';
+    caption.textContent = label || 'Working';
+
+    var track = document.createElement('div');
+    track.className = 'mm-progress-track';
+    var fill = document.createElement('div');
+    fill.className = 'mm-progress-fill';
+    track.appendChild(fill);
+
+    var num = document.createElement('div');
+    num.className = 'mm-progress-num';
+    num.setAttribute('aria-hidden', 'true');
+    num.textContent = '0%';
+
+    root.appendChild(caption);
+    root.appendChild(track);
+    root.appendChild(num);
+    if (after) {
+      host.insertAdjacentElement('afterend', root);
+    } else {
+      host.appendChild(root);
+    }
+    return { root: root, fill: fill, num: num };
+  }
+
+  function progressPaint(state) {
+    var pct = progressPct(Date.now() - state.started, state.eta);
+    state.ui.fill.style.width = pct + '%';
+    state.ui.num.textContent = pct + '%';
+    state.ui.root.setAttribute('aria-valuenow', String(pct));
+  }
+
+  function progressStop(key) {
+    var state = progressActive[key];
+    if (!state) {
+      return;
+    }
+    delete progressActive[key];
+    clearInterval(state.timer);
+    if (state.ui.root.parentNode) {
+      state.ui.root.parentNode.removeChild(state.ui.root);
+    }
+  }
+
+  ns.Progress = {
+    start: function (key, host, opts) {
+      if (!host || !key || progressActive[key]) {
+        return;
+      }
+      opts = opts || {};
+      var state = {
+        ui: progressMount(host, opts.label, !!opts.compact, opts.place === 'after'),
+        started: Date.now(),
+        eta: Number(opts.etaMs) || PROGRESS_ETA_MS,
+        timer: 0
+      };
+      progressActive[key] = state;
+      progressPaint(state);
+      state.timer = setInterval(function () {
+        progressPaint(state);
+      }, PROGRESS_TICK_MS);
+    },
+    stop: progressStop
+  };
+
   /* APP-2 (REFINEMENT-DIRECTIVE-2026-10-24): ONE navigation helper.
      Owner rule (question 9, default yes): the core app pages - the dashboard,
      the admin panel, a project and the calculator - always navigate in the

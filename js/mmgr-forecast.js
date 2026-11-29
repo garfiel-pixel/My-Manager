@@ -152,7 +152,6 @@ var MMGR = window.MMGR || {};
       return [];
     }
     const wxTasks = (s.tasks || []).filter(t => t.weatherSensitive && t.startDate && t.endDate);
-    const dayStr = d => d.toISOString().slice(0, 10);
     const today = new Date();
     today.setHours(0, 0, 0, 0);
     return days

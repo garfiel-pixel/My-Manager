@@ -383,6 +383,21 @@
     const bar = $('cloud-progress');
     if (bar) {
       bar.hidden = !on;
+      // OWNER 2026-11-29: the travelling line says "alive", the percentage
+      // says "how long". Guarded because this module is deliberately
+      // standalone on app.html and may load before the shared helper.
+      const progress = window.MMGR && window.MMGR.Progress;
+      if (progress) {
+        if (on) {
+          progress.start('cloudList', bar, {
+            label: 'Loading projects',
+            place: 'after',
+            etaMs: 9000
+          });
+        } else {
+          progress.stop('cloudList');
+        }
+      }
     }
   }
 

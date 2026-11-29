@@ -2814,6 +2814,9 @@ var MMGR = window.MMGR || {};
     }
   }
   function hideTyping() {
+    if (ns.Progress) {
+      ns.Progress.stop('aiWindow');
+    }
     if (_typingEl) {
       _typingEl.remove();
       _typingEl = null;
@@ -2856,6 +2859,16 @@ var MMGR = window.MMGR || {};
     _typingEl.className = 'ai-bubble ai-bot ai-typing';
     _typingEl.innerHTML = '<span></span><span></span><span></span>';
     th.appendChild(_typingEl);
+    // OWNER 2026-11-29: a long reply now shows its scale in the bubble itself.
+    // The three dots stay the harnessed typing cue; the compact meter adds an
+    // elapsed-time estimate so the wait does not read as a frozen window.
+    if (ns.Progress) {
+      ns.Progress.start('aiWindow', _typingEl, {
+        label: 'Working',
+        compact: true,
+        etaMs: 12000
+      });
+    }
     scrollThread();
   }
   // Let the typing beat play for at least MIN_TYPING_MS so fast (local) answers

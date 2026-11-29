@@ -129,6 +129,14 @@ body.glass-premium .wrap{position:relative;z-index:1;}
 .cloud-dash .cd-head h2{font-size:.85rem;font-weight:700;margin:0;}
 .cloud-dash .cd-head .cd-sub{font-size:.66rem;color:var(--slate);}
 .cloud-dash .cd-list{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:12px;}
+/* OWNER 2026-11-29 (audit follow-up): the four cloud status live regions
+   were unstyled, so a failed lookup read like a stray sentence with no
+   hierarchy. They now share the muted .cd-sub voice and reserve one line of
+   height, so text arriving after load never shifts the cards above it. The
+   inline code-entry status stays in its flex row without the block spacing. */
+.cloud-dash > .cd-status{font-size:.7rem;line-height:1.4;color:var(--slate);min-height:1.1em;margin-top:8px;}
+#code-entry-status{font-size:.68rem;color:var(--slate);}
+body.dark-mode.db-page .cd-status{color:var(--db-text-secondary);}
 .cd-card{display:flex;flex-direction:column;gap:8px;background:var(--glass-fill-dark);backdrop-filter:blur(var(--glass-blur)) saturate(var(--glass-saturate));-webkit-backdrop-filter:blur(var(--glass-blur)) saturate(var(--glass-saturate));border:var(--glass-border);border-radius:var(--squircle-md);padding:14px 16px;box-shadow:var(--pc-band),var(--glass-rim),var(--glass-shadow);}
 .cd-title{font-size:.82rem;font-weight:800;line-height:1.35;word-break:break-word;}
 .cd-meta{font-size:.66rem;color:var(--slate);line-height:1.5;}

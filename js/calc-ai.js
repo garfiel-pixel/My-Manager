@@ -388,6 +388,13 @@
     row.appendChild(still);
     els.log.appendChild(row);
     els.log.scrollTop = els.log.scrollHeight;
+    // OWNER 2026-11-29: the three dots prove the calculator is alive but give
+    // no sense of scale - add the shared elapsed-time percentage beside them.
+    // Guarded: utils is a separate standalone script on this page.
+    var progress = window.MMGR && window.MMGR.Progress;
+    if (progress) {
+      progress.start('calcAI', row, { label: 'Working', compact: true, etaMs: 15000 });
+    }
     typingRow = row;
     typingTimer = setTimeout(function () {
       still.hidden = false;
@@ -395,6 +402,10 @@
   }
 
   function hideTyping() {
+    var progress = window.MMGR && window.MMGR.Progress;
+    if (progress) {
+      progress.stop('calcAI');
+    }
     if (typingTimer) {
       clearTimeout(typingTimer);
       typingTimer = null;
