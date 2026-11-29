@@ -361,8 +361,61 @@
     body.textContent = text;
     row.appendChild(who);
     row.appendChild(body);
+    // OWNER 2026-11-29: every assistant answer gets a copy affordance, so a
+    // figure or a paragraph can leave the panel without hand-selecting text.
+    // The exact answer rides data-copy (never interpolated into markup), and
+    // the same path serves live answers and restored history.
+    if (role !== 'user') {
+      row.setAttribute('data-copy', text);
+      var copyBtn = el('button', 'bcp-ai-copy');
+      copyBtn.type = 'button';
+      copyBtn.setAttribute('data-cai', 'copy');
+      copyBtn.setAttribute('aria-label', 'Copy this answer');
+      copyBtn.title = 'Copy this answer';
+      copyBtn.innerHTML =
+        '<svg class="ico" aria-hidden="true"><use href="css/mmgr-icons.svg#i-clipboard"></use></svg>';
+      row.appendChild(copyBtn);
+    }
     els.log.appendChild(row);
     els.log.scrollTop = els.log.scrollHeight;
+  }
+
+  /* Copy one assistant answer. Uses the shared clipboard helper when present
+     (mmgr-utils is loaded standalone on this page) and a native fallback
+     otherwise; the button flashes a Copied state either way. */
+  function copyAnswer(btn) {
+    var row = btn && btn.closest ? btn.closest('.bcp-ai-msg') : null;
+    var text = row ? row.getAttribute('data-copy') : '';
+    if (!text) {
+      return;
+    }
+    function done() {
+      btn.classList.add('copied');
+      btn.setAttribute('aria-label', 'Copied');
+      setTimeout(function () {
+        btn.classList.remove('copied');
+        btn.setAttribute('aria-label', 'Copy this answer');
+      }, 1600);
+    }
+    var U = window.MMGR && window.MMGR.Utils;
+    if (U && typeof U.copyToClipboard === 'function') {
+      U.copyToClipboard(text);
+      done();
+    } else if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(text).then(done, done);
+    } else {
+      var ta = document.createElement('textarea');
+      ta.value = text;
+      ta.style.position = 'fixed';
+      ta.style.left = '-9999px';
+      document.body.appendChild(ta);
+      ta.select();
+      try {
+        document.execCommand('copy');
+      } catch (e) {}
+      document.body.removeChild(ta);
+      done();
+    }
   }
 
   /* OWNER 2026-10-10 (T3, R9): the in-flight indicator is a real assistant
@@ -2149,6 +2202,7 @@
     }
     busy = true;
     els.input.value = '';
+    growInput();
     push('user', text);
     draft.push({ role: 'user', content: text });
     showTyping();
@@ -2262,6 +2316,10 @@
       return;
     }
     var what = t.getAttribute('data-cai');
+    if (what === 'copy') {
+      copyAnswer(t);
+      return;
+    }
     if (what === 'hist') {
       toggleHistory();
       return;
@@ -2367,6 +2425,23 @@
     }
   }
 
+  /* OWNER 2026-11-29: the composer grows with the message instead of showing
+     a fixed box with its own scrollbar and resize handle. Height follows the
+     content up to a cap (matching the CSS max-height); past the cap the
+     textarea scrolls, so a very long paste never pushes the tools row off the
+     panel. */
+  function growInput() {
+    var ta = els.input;
+    if (!ta) {
+      return;
+    }
+    var max = 160;
+    ta.style.height = 'auto';
+    var next = Math.min(ta.scrollHeight, max);
+    ta.style.height = next + 'px';
+    ta.style.overflowY = ta.scrollHeight > max ? 'auto' : 'hidden';
+  }
+
   function mount(node) {
     if (!node || typeof node.appendChild !== 'function') {
       return false;
@@ -2421,6 +2496,10 @@
     root.addEventListener('click', onClick);
     root.addEventListener('keydown', onKey);
     root.addEventListener('change', onChange);
+    if (els.input) {
+      els.input.addEventListener('input', growInput);
+      growInput();
+    }
     if (els.form) {
       els.form.addEventListener('submit', onSubmit);
     }
@@ -2449,6 +2528,9 @@
     root.removeEventListener('click', onClick);
     root.removeEventListener('keydown', onKey);
     root.removeEventListener('change', onChange);
+    if (els.input) {
+      els.input.removeEventListener('input', growInput);
+    }
     if (els.form) {
       els.form.removeEventListener('submit', onSubmit);
     }

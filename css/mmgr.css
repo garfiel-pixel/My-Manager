@@ -25970,9 +25970,10 @@ body.rr-open {
   display: block;
   width: 100%;
   min-width: 0;
-  resize: vertical;
+  resize: none;
   min-height: 44px;
   max-height: 160px;
+  overflow-y: hidden;
   font: inherit;
   font-size: 0.88rem;
   line-height: 1.5;
@@ -25982,6 +25983,60 @@ body.rr-open {
   border: 0;
   border-radius: 0;
   box-sizing: border-box;
+}
+/* OWNER 2026-11-29: the theme skins paint a generic textarea at
+   body.db-page[data-skin=...] textarea (0-2-2), which outranked the bare
+   .bcp-ai-input and put a visible box back inside the composer on Departure,
+   Editorial, Obsidian and Vellum. The id wins outright, so the message box
+   stays a bare, auto-growing line on every skin - same fix as the in-project
+   composer (#ai-win). */
+#calc-ai-input {
+  border: 0;
+  border-bottom: 0;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+  resize: none;
+  font-family: inherit;
+}
+/* Copy affordance on each assistant answer: quiet until hover/focus, then a
+   small gold flash. Sized to the message so it never competes with the text. */
+.bcp-ai-copy {
+  align-self: flex-start;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 26px;
+  height: 26px;
+  margin-top: 2px;
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-control);
+  background: transparent;
+  color: var(--slate);
+  opacity: 0.55;
+  cursor: pointer;
+  transition:
+    opacity var(--tr),
+    color var(--tr),
+    background-color var(--tr);
+}
+.bcp-ai-copy .ico {
+  width: 15px;
+  height: 15px;
+}
+.bcp-ai-msg:hover .bcp-ai-copy,
+.bcp-ai-copy:focus-visible {
+  opacity: 1;
+}
+.bcp-ai-copy:hover,
+.bcp-ai-copy:focus-visible {
+  color: var(--gold-text);
+  background: color-mix(in oklch, var(--gold) 14%, transparent);
+}
+.bcp-ai-copy.copied {
+  color: var(--gold-text);
+  opacity: 1;
 }
 .bcp-ai-input:focus {
   outline: none;

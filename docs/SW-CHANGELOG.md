@@ -1696,3 +1696,16 @@ provider defaults, probe via /api/v1/key, CSP origin, field guide). project.html
 and the rebuilt dist bundles are SHELL assets, so returning clients must
 refetch the BYO select and relay code. No inline script changed - CSP hashes
 stay.
+
+v728 - CALCULATOR ASSISTANT: COPY + BARE AUTO-GROWING COMPOSER (owner
+2026-11-29). Every assistant answer now carries a copy button that writes the
+exact answer to the clipboard and flashes Copied, so a figure can leave the
+panel without hand-selecting text. The message box is a bare, auto-growing
+line: the theme skins painted a generic textarea at
+body.db-page[data-skin=...] textarea (0-2-2), which outranked .bcp-ai-input and
+put a visible box back inside the composer on Departure, Editorial, Obsidian
+and Vellum; an id-scoped #calc-ai-input wins outright. The textarea drops its
+resize handle, grows with the message to a 160px cap and scrolls past it.
+js/calc-ai.js and dist/mmgr.min.css are SHELL assets, so returning clients
+must refetch; calculator.html bumps calc-ai.js?v=13 to v=14 for non-SW
+browsers. No inline script changed - CSP hashes stay.

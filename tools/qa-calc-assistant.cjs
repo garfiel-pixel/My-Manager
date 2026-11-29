@@ -22,6 +22,10 @@
    OWNER 2026-11-29: a path button the JS hid must not paint (the settings and
    takeoff buttons did, and silently no-opped), and a refused 60-line bill must
    be named by the panel instead of announced as "Added to the bill".
+   OWNER 2026-11-29 (CA1-CA4): the composer is a bare, auto-growing line (no
+   border, no resize handle, grows with the message and shrinks when cleared)
+   and every assistant answer carries a copy button that writes its exact text
+   to the clipboard and flashes Copied.
 
    Usage: node tools/qa-calc-assistant.cjs
    Registry: docs/CI-TEST-COVERAGE.md -> CI row.
@@ -893,6 +897,133 @@ const CONTRAST_FN = () => {
   };
   return true;
 };
+
+// OWNER 2026-11-29: the calculator composer is a bare, auto-growing line and
+// every assistant answer can be copied. Guards both so a future skin or
+// refactor cannot silently re-box the input or drop the copy affordance.
+async function copyAndAutogrow(browser, errors) {
+  const ctx = await browser.newContext({ viewport: { width: 1280, height: 900 } });
+  const page = await ctx.newPage();
+  page.on('pageerror', e => errors.push('calc-ai-copy: ' + String(e).slice(0, 140)));
+  await page.addInitScript(() => {
+    window.__copied = null;
+    try {
+      Object.defineProperty(navigator, 'clipboard', {
+        configurable: true,
+        value: {
+          writeText: function (t) {
+            window.__copied = String(t);
+            return Promise.resolve();
+          }
+        }
+      });
+    } catch (e) {}
+  });
+  await page.route('**/api/auth/me', route =>
+    route.fulfill({
+      status: 200,
+      contentType: 'application/json',
+      body: JSON.stringify({ ok: true, user: { email: 'owner@example.com' } })
+    })
+  );
+  const ANSWER = 'The net wall area is 37.25 m2 after four windows.';
+  await page.route('**/api/ai/chat', route =>
+    route.fulfill({
+      status: 200,
+      contentType: 'application/json',
+      body: JSON.stringify({ ok: true, text: ANSWER, remaining: 4 })
+    })
+  );
+  await seedCalcFx(page);
+  await page.goto(BASE + '/calculator.html', { waitUntil: 'load' });
+  await page.waitForFunction(
+    () => {
+      const b = document.querySelector('[data-cai=send]');
+      return b && !b.disabled;
+    },
+    null,
+    { timeout: 20000 }
+  );
+
+  // CA1: the input is invisible - no border, transparent, no resize handle.
+  const inputStyle = await page.evaluate(() => {
+    const ta = document.querySelector('[data-cai=input]');
+    const cs = getComputedStyle(ta);
+    return { border: cs.borderTopWidth, bg: cs.backgroundColor, resize: cs.resize };
+  });
+  check(
+    'CA1 composer input is invisible (0 border, transparent, no resize handle)',
+    inputStyle.border === '0px' &&
+      (inputStyle.bg === 'rgba(0, 0, 0, 0)' || inputStyle.bg === 'transparent') &&
+      inputStyle.resize === 'none',
+    inputStyle
+  );
+
+  // CA2: auto-grow - a long paste raises the height, clearing it shrinks back.
+  const grow = await page.evaluate(() => {
+    const ta = document.querySelector('[data-cai=input]');
+    const h0 = ta.getBoundingClientRect().height;
+    ta.value = 'line one\nline two\nline three\nline four\nline five';
+    ta.dispatchEvent(new Event('input', { bubbles: true }));
+    const h1 = ta.getBoundingClientRect().height;
+    ta.value = '';
+    ta.dispatchEvent(new Event('input', { bubbles: true }));
+    const h2 = ta.getBoundingClientRect().height;
+    return { h0, h1, h2 };
+  });
+  check(
+    'CA2 composer auto-grows with the message and shrinks when cleared',
+    grow.h1 > grow.h0 && grow.h2 <= grow.h0 + 1,
+    grow
+  );
+
+  // CA3/CA4: send a question, then the answer carries a working copy button.
+  await page.fill('[data-cai=input]', 'what is the net wall area?');
+  await page.click('[data-cai=send]');
+  await page.waitForSelector('.bcp-ai-log .bcp-ai-msg.ai .bcp-ai-copy', { timeout: 15000 });
+  const wired = await page.evaluate(() => {
+    // The first assistant row is the standing greeting; the answer to the
+    // question is the LAST one, which is what must carry the copy affordance.
+    const rows = document.querySelectorAll('.bcp-ai-log .bcp-ai-msg.ai');
+    const row = rows.length ? rows[rows.length - 1] : null;
+    const btn = row ? row.querySelector('.bcp-ai-copy') : null;
+    return {
+      hasBtn: !!btn,
+      hook: btn ? btn.getAttribute('data-cai') : '',
+      copyText: row ? row.getAttribute('data-copy') : ''
+    };
+  });
+  check(
+    'CA3 every assistant answer carries a copy button bound to its exact text',
+    wired.hasBtn && wired.hook === 'copy' && wired.copyText === ANSWER,
+    wired
+  );
+  // Make the clipboard deterministic whichever path the module takes.
+  await page.evaluate(() => {
+    window.__copied = null;
+    if (window.MMGR && window.MMGR.Utils) {
+      window.MMGR.Utils.copyToClipboard = function (t) {
+        window.__copied = String(t);
+        return true;
+      };
+    }
+  });
+  await page.locator('.bcp-ai-log .bcp-ai-msg.ai .bcp-ai-copy').last().click();
+  await page.waitForTimeout(150);
+  const copied = await page.evaluate(() => {
+    const rows = document.querySelectorAll('.bcp-ai-log .bcp-ai-msg.ai');
+    const row = rows.length ? rows[rows.length - 1] : null;
+    const btn = row ? row.querySelector('.bcp-ai-copy') : null;
+    return { text: window.__copied, flashed: !!(btn && btn.classList.contains('copied')) };
+  });
+  check(
+    'CA4 clicking copy writes the exact answer to the clipboard and flashes Copied',
+    copied.text === ANSWER && copied.flashed,
+    copied
+  );
+
+  await ctx.close();
+}
 
 async function contrastGates(browser, errors) {
   const ctx = await browser.newContext({ viewport: { width: 1280, height: 900 } });
@@ -3073,6 +3204,7 @@ async function g9PrintPointer(browser, errors) {
     await g6PlainWords(browser, errors);
     await g7KeepMeasurement(browser, errors);
     await g9PrintPointer(browser, errors);
+    await copyAndAutogrow(browser, errors);
     await contrastGates(browser, errors);
 
     const real = errors.filter(e => !/\/api\//.test(e));
