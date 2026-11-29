@@ -34,6 +34,10 @@
      8. the empty state shows four pill prompt rows; the first message
         retires them and the chip strip takes over
      9. the Cloud key popover is absolute and stays inside the window
+    10. the composer stays ONE card on all five theme skins (bare textarea,
+        borderless tier control) and the message box still auto-grows to
+        its 160px cap - the skin layer paints every textarea/select with a
+        1px box at 0-2-1, which used to outrank .ai-q / .ai-tier-badge
 
    Usage:  node tools/qa-ai-window-layout.cjs
    Registry: docs/CI-TEST-COVERAGE.md -> CI row (browser-app group).
@@ -566,6 +570,57 @@ async function sheetAt(page, width, height) {
           MMGR.AiWin.syncSettingsUI();
           return true;
         });
+
+        // ---- OWNER 2026-11-29: one card on every theme skin ----
+        // The skin layer (86-theme-*.css) paints EVERY textarea and select
+        // with a 1px border and its own fill at 0-2-1 specificity, which used
+        // to outrank .ai-q / .ai-tier-badge: the message box came back as a
+        // rectangle inside the composer and "On this device" became a chip.
+        // The composer must stay bare on all five skins, and the box must
+        // still auto-grow with the message up to its 160px cap.
+        await page.setViewportSize({ width: 1440, height: 900 });
+        await openAt(page, 520);
+        const skin = await page.evaluate(() => {
+          const q = document.getElementById('ai-q');
+          const tier = document.getElementById('ai-tier');
+          const out = {};
+          ['none', 'vellum', 'departure', 'editorial', 'obsidian'].forEach(function (s) {
+            if (s === 'none') {
+              document.body.removeAttribute('data-skin');
+            } else {
+              document.body.setAttribute('data-skin', s);
+            }
+            const qs = getComputedStyle(q);
+            const ts = getComputedStyle(tier);
+            out[s] = {
+              qBorder: parseFloat(qs.borderTopWidth) || 0,
+              qBg: qs.backgroundColor,
+              tBorder: parseFloat(ts.borderTopWidth) || 0,
+              tBg: ts.backgroundColor
+            };
+          });
+          document.body.removeAttribute('data-skin');
+          q.value = 'one\ntwo\nthree\nfour\nfive\nsix\nseven\neight';
+          q.dispatchEvent(new Event('input', { bubbles: true }));
+          const grown = Math.round(q.getBoundingClientRect().height);
+          q.value = '';
+          q.dispatchEvent(new Event('input', { bubbles: true }));
+          return { skins: out, grown: grown };
+        });
+        const bareSkins = Object.keys(skin.skins).filter(function (k) {
+          const s = skin.skins[k];
+          return s.qBorder !== 0 || s.qBg !== 'rgba(0, 0, 0, 0)' || s.tBorder !== 0;
+        });
+        check(
+          'skins: the composer stays one card on none, vellum, departure, editorial and obsidian',
+          bareSkins.length === 0,
+          { failing: bareSkins, skins: skin.skins }
+        );
+        check(
+          'skins: the message box still auto-grows to its 160px cap',
+          skin.grown > 44 && skin.grown <= 162,
+          { grown: skin.grown }
+        );
 
         // ---- Wide screenshots (1400) ----
         await page.setViewportSize({ width: 1400, height: 900 });

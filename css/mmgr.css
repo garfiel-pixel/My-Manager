@@ -18048,12 +18048,8 @@ body.dark-mode .ai-hist-when {
 }
 
 /* ---- Composer ---- */
-/* OWNER 2026-11-29: the composer is ONE free-floating card, exactly like the
-   calculator's (.bcp-ai-composer). The .mf wrapper used to paint its own card
-   fill and a full-width top rule, so the rounded composer sat inside a second
-   box and the tier control read as a box inside a box inside the text. The bar
-   is now a transparent, borderless holder - .ai-composer-row is the only
-   frame, and the drawer's own surface shows around it. */
+/* OWNER 2026-11-29: the bar is a transparent, borderless holder so the
+   composer card is the only frame (the calculator's single-card shape). */
 .ai-inputbar {
   flex-direction: column;
   align-items: stretch;
@@ -18137,10 +18133,18 @@ body.dark-mode .ai-hist-when {
   width: 17px;
   height: 17px;
 }
+/* OWNER 2026-11-29: the skin layer boxes every textarea/select at 0-2-1,
+   which outranked these bare rules and put a rectangle back inside the
+   composer. Id-scope them so all five skins keep one card. */
+#ai-win .ai-q {
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+}
 /* OWNER 2026-11-22: "On this device" is plain text inside the composer,
    not a bordered box. It reveals a soft highlight on hover/focus so it still
    reads as clickable, matching the mic and send arrows. */
-.ai-tier-badge {
+#ai-win .ai-tier-badge {
   flex-shrink: 0;
   height: 32px;
   max-width: 128px;
@@ -18154,11 +18158,11 @@ body.dark-mode .ai-hist-when {
   cursor: pointer;
   transition: var(--tr-ui);
 }
-.ai-tier-badge:hover {
+#ai-win .ai-tier-badge:hover {
   color: var(--gold-text);
   background: color-mix(in oklch, var(--gold) 14%, transparent);
 }
-.ai-tier-badge:focus-visible {
+#ai-win .ai-tier-badge:focus-visible {
   outline: 2px solid var(--focus-ring);
   outline-offset: 2px;
 }

@@ -1661,3 +1661,13 @@ tinted .ai-q backgrounds are gone). dist/mmgr.min.css is a SHELL asset, so
 returning clients must refetch it. No inline script changed - CSP hashes stay.
 
 v723 - PROGRESS PERCENTAGES ON SLOW WAITS (owner 2026-11-29). Long AI replies and cloud/team list reads showed only dots or a travelling line, so "working" read as "frozen". MMGR.Utils now exposes Progress: an elapsed-time ESTIMATE capped at 92% (never a false 100%) with a visible percentage and aria-valuenow, wired into the in-project AI bubble, the calculator AI bubble, the cloud list, and the team/shared lists. Exact byte/item percentages (photos, transcription) are untouched. calculator.html loads mmgr-utils.js standalone, so it joins SHELL for offline use. The generated CSS changed, and reduced motion stops the fill transition. No inline script changed - CSP hashes stay.
+
+v724 - THE AI COMPOSER IS BARE ON EVERY THEME SKIN (owner 2026-11-29). The
+skin layer (86-theme-*.css) paints every textarea and select with a 1px border
+and its own fill at 0-2-1 specificity, which outranked the bare .ai-q and
+.ai-tier-badge rules: on Vellum, Departure and Obsidian the message box came
+back as a visible rectangle inside the composer card and "On this device"
+turned into a bordered chip. Both rules are now id-scoped to #ai-win, so the
+composer is one card on all five skins and the textarea still auto-grows to
+its 160px cap. dist/mmgr.min.css is a SHELL asset, so returning clients must
+refetch it. No inline script changed - CSP hashes stay.
