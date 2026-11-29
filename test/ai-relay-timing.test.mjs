@@ -28,10 +28,17 @@ test('the pool answers inside the browser window, with room to spare', () => {
   const clientTimeout = 30000; // the relay post's timeoutMs in mmgr-ai.js
   const budget = constant(proxy, 'POOL_BUDGET_MS');
   const attempt = constant(proxy, 'POOL_ATTEMPT_TIMEOUT_MS');
+  const openRouter = constant(proxy, 'OPENROUTER_TIMEOUT_MS');
   const edge = constant(proxy, 'WORKERS_AI_TIMEOUT_MS');
   assert.ok(budget < clientTimeout, 'pool budget must be under the client timeout');
   assert.ok(attempt <= budget, 'a single attempt cannot outlast the budget');
   assert.ok(budget + edge < clientTimeout, 'pool + Workers AI must still fit the window');
+  // 2026-11-29: OpenRouter joined the no-key chain. Every rung is bounded, so
+  // a slow second provider cannot push the answer past the browser's wait.
+  assert.ok(
+    budget + openRouter + edge < clientTimeout,
+    'pool + OpenRouter + Workers AI must fit the whole window'
+  );
 });
 
 test('the pool ladder is called with the budget', () => {

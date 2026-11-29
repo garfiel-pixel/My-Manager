@@ -108,7 +108,9 @@ var MMGR = window.MMGR || {};
   const TIERS = {
     off: { label: 'Off , copy-first only' },
     local: { label: 'Local (zero-key, offline, zero-fabrication)' },
-    cloud: { label: 'Cloud (BYO key, session-only , OpenAI / Google Gemini / Anthropic)' }
+    cloud: {
+      label: 'Cloud (BYO key, session-only , OpenAI / Google Gemini / Anthropic / OpenRouter)'
+    }
   };
 
   function toast(msg, type) {
@@ -126,6 +128,9 @@ var MMGR = window.MMGR || {};
     }
     if (provider === 'anthropic') {
       return 'Anthropic Claude';
+    }
+    if (provider === 'openrouter') {
+      return 'OpenRouter';
     }
     return 'OpenAI';
   }
@@ -987,11 +992,16 @@ var MMGR = window.MMGR || {};
     }
     const isGemini = provider === 'google-gemini';
     const isAnthropic = provider === 'anthropic';
+    const isOpenRouter = provider === 'openrouter';
+    // OpenRouter's /key endpoint verifies the key AND reports the free-model
+    // allowance; /models is public and would accept a typo'd key as connected.
     const url = isGemini
       ? 'https://generativelanguage.googleapis.com/v1beta/models?key=' + encodeURIComponent(key)
       : isAnthropic
         ? 'https://api.anthropic.com/v1/models'
-        : 'https://api.openai.com/v1/models';
+        : isOpenRouter
+          ? 'https://openrouter.ai/api/v1/key'
+          : 'https://api.openai.com/v1/models';
     const headers = isGemini
       ? {}
       : isAnthropic
@@ -2005,10 +2015,14 @@ var MMGR = window.MMGR || {};
   // SAME model before the ladder advances. Both hosting modes therefore get
   // identical fallback behavior from this one function.
 
-  // Single DIRECT OpenAI attempt at ONE model. Key rides the Authorization
-  // Bearer header. Throws errors with .status set (429/503 capacity, 401 auth).
-  async function openaiDirectAttempt(key, model, messages) {
-    const def = ns.Net && ns.Net.PROVIDER_DEFAULTS ? ns.Net.PROVIDER_DEFAULTS.openai : {};
+  // Single DIRECT attempt at ONE model against an OpenAI-shaped provider.
+  // Key rides the Authorization Bearer header. 2026-11-29: OpenRouter uses
+  // this same shape, so the endpoint must come from the SELECTED provider,
+  // never the hard-coded OpenAI one, or a user's OpenRouter key would be sent
+  // to OpenAI. Throws errors with .status set (429/503 capacity, 401 auth).
+  async function openaiDirectAttempt(key, model, messages, provider) {
+    const defaults = ns.Net && ns.Net.PROVIDER_DEFAULTS ? ns.Net.PROVIDER_DEFAULTS : {};
+    const def = defaults[provider] || defaults.openai || {};
     if (!def || !def.endpoint) {
       throw new Error('no AI endpoint configured');
     }
@@ -2022,7 +2036,7 @@ var MMGR = window.MMGR || {};
       }
     );
     if (res.status === 429 || res.status === 503) {
-      const e = new Error('OpenAI rate limited (HTTP ' + res.status + ')');
+      const e = new Error('AI provider rate limited (HTTP ' + res.status + ')');
       e.status = res.status;
       throw e;
     }
@@ -2184,7 +2198,7 @@ var MMGR = window.MMGR || {};
       if (provider === 'anthropic') {
         return anthropicDirectAttempt(key, model, messages);
       }
-      return openaiDirectAttempt(key, model, messages);
+      return openaiDirectAttempt(key, model, messages, provider);
     };
     if (!directOnly) {
       let res;

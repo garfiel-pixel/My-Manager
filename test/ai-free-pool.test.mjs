@@ -597,3 +597,157 @@ test('quota: an exhausted allowance refuses BEFORE Workers AI (the cap is a cap)
     }
   );
 });
+
+// ---------------------------------------------------------------------------
+// OPENROUTER FALLBACK (owner 2026-11-29). A second provider with its own free
+// allowance, wired between the Google pool and Workers AI. The incident was a
+// paying account hearing "at capacity" while a second engine sat idle, so
+// these tests prove the rung is REACHED, USES THE ROUTER ID, spends the same
+// cap as the other free rungs, and still degrades cleanly when it is absent
+// or refused (skeptical-code-audit: assert the degraded path too).
+// ---------------------------------------------------------------------------
+
+const OPENROUTER_KEY = 'sk-or-v1-test-key'; // value stands in for the uploaded OPENROUTER_API_KEY secret
+function openAiOk(text, model) {
+  return new Response(
+    JSON.stringify({
+      choices: [{ message: { role: 'assistant', content: text } }],
+      model: model || 'openrouter/free'
+    }),
+    { status: 200, headers: { 'Content-Type': 'application/json' } }
+  );
+}
+function isOpenRouter(url) {
+  return /openrouter\.ai\/api\/v1\/chat\/completions/.test(url);
+}
+
+test('openrouter: an enterprise account answers from the second provider when the pool is throttled', async () => {
+  const env = envWith({ OPENROUTER_API_KEY: OPENROUTER_KEY });
+  env._rows.sub = { status: 'active', tier: 'enterprise' };
+  await withFetch(
+    url => {
+      if (isOpenRouter(url)) {
+        return openAiOk('second provider answer', 'nvidia/nemotron-3-ultra-550b-a55b:free');
+      }
+      return new Response('{"error":"quota"}', { status: 429 });
+    },
+    async calls => {
+      const res = await handleAiChat(await chatRequest(env, {}), env);
+      assert.equal(res.status, 200);
+      const data = await res.json();
+      assert.equal(data.ok, true);
+      assert.equal(data.text, 'second provider answer');
+      assert.equal(data.source, 'openrouter');
+      assert.equal(
+        data.model,
+        'nvidia/nemotron-3-ultra-550b-a55b:free',
+        'echo the model that answered'
+      );
+      assert.equal(data.remaining, null, 'a paying account has no daily cap');
+      const or = calls.find(c => isOpenRouter(c.url));
+      assert.ok(or, 'the OpenRouter rung must be called');
+      assert.equal(or.init.headers.Authorization, 'Bearer ' + OPENROUTER_KEY);
+      const orBody = JSON.parse(or.init.body);
+      assert.equal(orBody.model, 'openrouter/free', 'use the no-fallback router id');
+      assert.ok(
+        !calls.some(c => /gemini-3\.1-pro-preview/.test(c.url)),
+        'never probe Pro on pool keys'
+      );
+    }
+  );
+});
+
+test('openrouter: without the secret the chain still ends honestly', async () => {
+  const env = envWith(); // no OPENROUTER_API_KEY
+  await withFetch(
+    () => new Response('{"error":"quota"}', { status: 429 }),
+    async calls => {
+      const res = await handleAiChat(await chatRequest(env, {}), env);
+      assert.equal(res.status, 503);
+      assert.match((await res.json()).error, /at capacity/);
+      assert.ok(!calls.some(c => isOpenRouter(c.url)), 'an unset key must not call OpenRouter');
+    }
+  );
+});
+
+test('openrouter: a refusal falls through to the Workers AI safety net', async () => {
+  let aiCalls = 0;
+  const env = envWith({
+    OPENROUTER_API_KEY: OPENROUTER_KEY,
+    AI: {
+      async run() {
+        aiCalls += 1;
+        return { response: 'edge answer' };
+      }
+    }
+  });
+  await withFetch(
+    url => {
+      if (isOpenRouter(url)) {
+        return new Response('{"error":"rate_limit_exceeded"}', { status: 429 });
+      }
+      return new Response('{"error":"quota"}', { status: 429 });
+    },
+    async () => {
+      const res = await handleAiChat(await chatRequest(env, {}), env);
+      assert.equal(res.status, 200);
+      const data = await res.json();
+      assert.equal(data.source, 'workers-ai');
+      assert.equal(data.text, 'edge answer');
+      assert.equal(aiCalls, 1, 'Workers AI is still the last rung');
+    }
+  );
+});
+
+test('openrouter: a free account spends the SAME daily allowance there', async () => {
+  const env = envWith({ OPENROUTER_API_KEY: OPENROUTER_KEY, KV: fakeKv() });
+  await withFetch(
+    url => {
+      if (isOpenRouter(url)) {
+        return openAiOk('free answer');
+      }
+      return new Response('{"error":"quota"}', { status: 429 });
+    },
+    async () => {
+      const res = await handleAiChat(await chatRequest(env, {}), env);
+      assert.equal(res.status, 200);
+      const data = await res.json();
+      assert.equal(data.source, 'openrouter');
+      assert.equal(data.remaining, 4);
+      assert.equal(env.KV.store.get('aifree:owner-1'), '1', 'no free ride through the new rung');
+    }
+  );
+});
+
+test('openrouter: the secret is never echoed back to the caller', async () => {
+  const env = envWith({ OPENROUTER_API_KEY: OPENROUTER_KEY });
+  await withFetch(
+    url =>
+      isOpenRouter(url) ? openAiOk('safe') : new Response('{"error":"quota"}', { status: 429 }),
+    async () => {
+      const res = await handleAiChat(await chatRequest(env, {}), env);
+      const raw = await res.text();
+      assert.doesNotMatch(raw, /sk-or-v1-test-key/);
+      assert.doesNotMatch(raw, /OPENROUTER_API_KEY/);
+    }
+  );
+});
+
+test('byo: an OpenRouter key routes through the relay on the router model', async () => {
+  const env = envWith(); // no managed key: this is the user's own key
+  await withFetch(
+    () => openAiOk('byo openrouter answer'),
+    async calls => {
+      const req = await chatRequest(env, { provider: 'openrouter' }, { anon: true });
+      req.headers.set('X-User-Api-Key', OPENROUTER_KEY);
+      const res = await handleAiChat(req, env);
+      assert.equal(res.status, 200);
+      const data = await res.json();
+      assert.equal(data.text, 'byo openrouter answer');
+      assert.equal(calls.length, 1);
+      assert.ok(isOpenRouter(calls[0].url));
+      assert.equal(calls[0].init.headers.Authorization, 'Bearer ' + OPENROUTER_KEY);
+      assert.equal(JSON.parse(calls[0].init.body).model, 'openrouter/free');
+    }
+  );
+});

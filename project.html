@@ -1816,6 +1816,7 @@
           <option value="openai">OpenAI</option>
           <option value="google-gemini">Google Gemini</option>
           <option value="anthropic">Anthropic Claude</option>
+          <option value="openrouter">OpenRouter</option>
         </select>
         <input type="text" id="ai-byo-key" class="ai-byo-key" placeholder="Paste your API key (session-only)" autocomplete="off" spellcheck="false" title="Session-only: your key stays in this browser, is never exported, and clears when you close the tab">
         <button class="btn btn-g btn-s" id="ai-byo-connect" title="Save this session key and verify it with a live provider check"><svg class="ico" aria-hidden="true"><use href="css/mmgr-icons.svg#i-link"></use></svg> Connect &amp; Test</button>
@@ -1916,7 +1917,7 @@
               <button class="btn btn-n btn-s" data-action="aiCopyOut"><svg class="ico" aria-hidden="true"><use href="css/mmgr-icons.svg#i-clipboard"></use></svg> Copy Result</button>
               <button class="btn btn-n btn-s" data-action="aiClear">Clear</button>
             </div>
-            <p class="ai-note">Tier A runs a zero-key engine in this browser , every line traces to a real project field, offline. Tier B uses your own OpenAI / Google Gemini / Anthropic Claude key for this session only (never stored, never exported, cleared on close) through the Worker relay or the same circuit-broken network path as weather. Connect &amp; Test verifies the key with a live provider check before Send unlocks. The copy-first flow still works for any external tool.</p>
+            <p class="ai-note">Tier A runs a zero-key engine in this browser , every line traces to a real project field, offline. Tier B uses your own OpenAI / Google Gemini / Anthropic Claude / OpenRouter key for this session only (never stored, never exported, cleared on close) through the Worker relay or the same circuit-broken network path as weather. Connect &amp; Test verifies the key with a live provider check before Send unlocks. The copy-first flow still works for any external tool.</p>
           </div>
         </details>
     </div>

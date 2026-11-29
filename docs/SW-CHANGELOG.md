@@ -1683,3 +1683,16 @@ the panel as "The bill is full - 60 lines. Remove a line and try again."
 `qa-calc-assistant` re-baselined for both contracts. The generated CSS and
 calculator-page.js are SHELL assets, so returning clients must refetch. No
 inline script changed - CSP hashes stay.
+
+v727 - OPENROUTER FALLBACK + BYO PROVIDER (owner 2026-11-29). Top-tier accounts
+were told "at capacity" while a second free engine sat idle: the owner-key
+pool ladder led with a Pro alias the free-tier Google keys cannot serve, and
+the 18s budget burned before Flash/lite answered. The paid pool ladder now
+starts at Flash -> lite, and a managed OPENROUTER_API_KEY secret adds a
+second free rung (`openrouter/free` router) between the pool and Workers AI,
+bounded to 5s so the whole chain fits the browser's 30s window. OpenRouter is
+also a selectable BYO provider in the project AI window (vault whitelist,
+provider defaults, probe via /api/v1/key, CSP origin, field guide). project.html
+and the rebuilt dist bundles are SHELL assets, so returning clients must
+refetch the BYO select and relay code. No inline script changed - CSP hashes
+stay.

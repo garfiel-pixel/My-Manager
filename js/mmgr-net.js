@@ -87,6 +87,16 @@ var MMGR = window.MMGR || {};
         'https://generativelanguage.googleapis.com/v1beta/models/gemini-flash-latest:generateContent',
       model: 'gemini-flash-latest',
       fallbackModels: ['gemini-flash-lite-latest']
+    },
+    // OWNER 2026-11-29: OpenRouter is a selectable BYO provider in the
+    // project's AI window. It speaks the OpenAI chat shape; `openrouter/free`
+    // routes each request to a free model that currently has capacity, so a
+    // retired model id cannot hard-fail the ladder. A user's own OpenRouter
+    // key stays in the session vault like every other BYO key.
+    openrouter: {
+      endpoint: 'https://openrouter.ai/api/v1/chat/completions',
+      model: 'openrouter/free',
+      fallbackModels: []
     }
   };
 

@@ -1,8 +1,10 @@
 /* OWNER 2026-11-22: "ensure the higher paid tier actually has a proper AI
    and the AI actually runs through an AI". Proves against the REAL handler
-   that a paying account reaches a real Gemini model (and company/enterprise
-   step up to the stronger rung), while free stays on lite and no account is
-   handed a canned local answer. */
+   that a paying account reaches a real Gemini model (company/enterprise on
+   Flash, the owner-key pool's strongest dependable rung), while free stays
+   on lite and no account is handed a canned local answer. 2026-11-29: the
+   pool ladder no longer leads with Pro - free-tier Google keys cannot serve
+   it, so probing it first produced the "at capacity" incident. */
 import { test, beforeEach } from 'node:test';
 import assert from 'node:assert/strict';
 import { handleAiChat } from '../src/ai-proxy.js';
@@ -114,22 +116,28 @@ test('estimator and contractor paid accounts step up to gemini-flash-latest', as
   }
 });
 
-test('company and enterprise step UP to the strongest model on the real endpoint', async () => {
+// 2026-11-29 RE-BASELINE: the paid pool ladder no longer LEADS with Pro.
+// Google's free-tier keys cannot reliably serve Pro, so probing it first
+// burned the budget before flash/lite answered and top-tier accounts were
+// told "at capacity". Flash is still a real Gemini model (the 2026-11-22
+// "proper AI" promise); paying callers with THEIR OWN key step up to Pro on
+// that key's own quota. The owner-key pool ladder now degrades flash -> lite.
+test('company and enterprise reach a real Gemini model on the OWNER-KEY pool', async () => {
   for (const tier of ['company', 'enterprise']) {
     const r = await modelFor(tier);
     assert.equal(r.status, 200, tier);
-    assert.equal(r.data.model, 'gemini-3.1-pro-preview', tier);
-    assert.match(r.url, /models\/gemini-3\.1-pro-preview:generateContent/, tier);
-    assert.doesNotMatch(r.url, /gemini-flash-lite-latest/, tier);
+    assert.equal(r.data.text, 'real model answer', tier);
+    assert.equal(r.data.model, 'gemini-flash-latest', tier);
+    assert.match(r.url, /models\/gemini-flash-latest:generateContent/, tier);
+    assert.doesNotMatch(r.url, /gemini-3\.1-pro-preview/, tier);
   }
 });
 
-// 2026-11-29 REGRESSION: the pool rung had no model fallback, so when the
-// strong model was refused (retired alias -> 404, or Pro not served on the
-// free-tier pool keys -> 429) every key failed and the TOP-PAYING account was
-// told "the free built-in AI is at capacity". The ladder must step DOWN to a
-// model the pool keys serve, and report the model that actually answered.
-test('the paid pool ladder steps DOWN when the strong model is refused', async () => {
+// 2026-11-29 REGRESSION: a single-id rung is a single point of failure. If
+// Flash is refused (404 retired alias, 429 throttled on every pool key), the
+// ladder must step DOWN to lite and report the model that actually answered
+// instead of letting the top-paying account fall through to "at capacity".
+test('the paid pool ladder steps DOWN to lite when Flash is refused', async () => {
   for (const status of [404, 429]) {
     const env = {
       DB: fakeDb({ status: 'active', tier: 'enterprise' }),
@@ -138,18 +146,16 @@ test('the paid pool ladder steps DOWN when the strong model is refused', async (
       GEMINI_KEY_1: 'POOL-KEY'
     };
     const h = withFetch(url =>
-      /gemini-3\.1-pro-preview/.test(url)
-        ? new Response('{"error":"not served"}', { status })
-        : ok()
+      /gemini-flash-latest/.test(url) ? new Response('{"error":"not served"}', { status }) : ok()
     );
     try {
       const res = await handleAiChat(await request(env, {}), env);
       const data = await res.json();
       assert.equal(res.status, 200, 'HTTP ' + status);
       assert.equal(data.ok, true, 'HTTP ' + status);
-      assert.equal(data.model, 'gemini-flash-latest', 'HTTP ' + status);
+      assert.equal(data.model, 'gemini-flash-lite-latest', 'HTTP ' + status);
       assert.equal(data.text, 'real model answer', 'HTTP ' + status);
-      assert.match(h.calls[h.calls.length - 1], /gemini-flash-latest/, 'HTTP ' + status);
+      assert.match(h.calls[h.calls.length - 1], /gemini-flash-lite-latest/, 'HTTP ' + status);
     } finally {
       h.done();
     }
