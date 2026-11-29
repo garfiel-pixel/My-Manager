@@ -762,6 +762,10 @@ var MMGR = window.MMGR || {};
     root.setAttribute('aria-valuemin', '0');
     root.setAttribute('aria-valuemax', '100');
     root.setAttribute('aria-valuenow', '0');
+    // The meter can sit inside the calculator's role=status bubble. A ticking
+    // percentage must not be re-announced every tick, so the readout is not
+    // itself a live region; the caller's own status text stays the announcement.
+    root.setAttribute('aria-live', 'off');
 
     var caption = document.createElement('div');
     caption.className = 'mm-progress-label';
