@@ -17990,11 +17990,19 @@ body.dark-mode .ai-hist-when {
 }
 
 /* ---- Composer ---- */
+/* OWNER 2026-11-29: the composer is ONE free-floating card, exactly like the
+   calculator's (.bcp-ai-composer). The .mf wrapper used to paint its own card
+   fill and a full-width top rule, so the rounded composer sat inside a second
+   box and the tier control read as a box inside a box inside the text. The bar
+   is now a transparent, borderless holder - .ai-composer-row is the only
+   frame, and the drawer's own surface shows around it. */
 .ai-inputbar {
   flex-direction: column;
   align-items: stretch;
   gap: 8px;
   padding: 10px 12px 12px;
+  background: transparent;
+  border-top: 0;
 }
 .ai-quick-presets {
   display: flex;
@@ -18200,8 +18208,10 @@ body.dark-mode .ai-bot-body {
   background: var(--lit-white-05);
   border-color: var(--lit-white-08);
 }
+/* OWNER 2026-11-29: the textarea is bare in dark mode too - the composer card
+   carries the only fill, so a tinted .ai-q would read as a box inside the text. */
 body.dark-mode .ai-q {
-  background: var(--lit-black-30);
+  background: transparent;
 }
 body.dark-mode .ai-chip {
   background: var(--lit-white-05);
@@ -18331,9 +18341,12 @@ body.dark-mode .panel.vp-simple table.dt tr {
 
 /* dark-mode companions for the new surfaces */
 body.dark-mode .wx-dist input,
-body.dark-mode .ai-q,
 body.dark-mode .ai-ctx {
   background: var(--lit-black-25);
+}
+/* the composer textarea stays bare in dark mode (see the .ai-q note above) */
+body.dark-mode .ai-q {
+  background: transparent;
 }
 body.dark-mode .ltr-seg {
   background: #222533;
