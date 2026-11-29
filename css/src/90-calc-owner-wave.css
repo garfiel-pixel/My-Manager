@@ -1287,6 +1287,12 @@ body.rr-open {
   align-items: center;
   gap: 6px;
 }
+/* OWNER 2026-11-29: .btn[hidden] in 30-panels.css ties this rule at 0-2-0 but
+   loads earlier, so a button the JS hid (settings, takeoff) still painted and
+   no-opped when clicked. Re-assert hidden here, where it is actually used. */
+.bcp-ai-pathrow .btn[hidden] {
+  display: none;
+}
 .bcp-ai-pathrow .ico {
   width: 14px;
   height: 14px;

@@ -2770,11 +2770,6 @@ body.dark-mode .ai-bot-body {
   background: var(--lit-white-05);
   border-color: var(--lit-white-08);
 }
-/* OWNER 2026-11-29: the textarea is bare in dark mode too - the composer card
-   carries the only fill, so a tinted .ai-q would read as a box inside the text. */
-body.dark-mode .ai-q {
-  background: transparent;
-}
 body.dark-mode .ai-chip {
   background: var(--lit-white-05);
 }
@@ -2905,10 +2900,6 @@ body.dark-mode .panel.vp-simple table.dt tr {
 body.dark-mode .wx-dist input,
 body.dark-mode .ai-ctx {
   background: var(--lit-black-25);
-}
-/* the composer textarea stays bare in dark mode (see the .ai-q note above) */
-body.dark-mode .ai-q {
-  background: transparent;
 }
 body.dark-mode .ltr-seg {
   background: #222533;
