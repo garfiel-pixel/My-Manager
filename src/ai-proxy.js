@@ -636,10 +636,14 @@ export async function handleAiChat(request, env) {
         // same client window - bound it so a stalled binding cannot hold the
         // request past the browser's own timeout (2026-11-29).
         const aiResult = await Promise.race([
+          // .catch keeps a late rejection from becoming an unhandled one when
+          // the timeout wins the race.
           env.AI.run(aiModel, {
             messages: body.messages.map(function (m) {
               return { role: m.role || 'user', content: m.content || '' };
             })
+          }).catch(function () {
+            return null;
           }),
           new Promise(function (resolve) {
             setTimeout(function () {
