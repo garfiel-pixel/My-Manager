@@ -1671,3 +1671,15 @@ turned into a bordered chip. Both rules are now id-scoped to #ai-win, so the
 composer is one card on all five skins and the textarea still auto-grows to
 its 160px cap. dist/mmgr.min.css is a SHELL asset, so returning clients must
 refetch it. No inline script changed - CSP hashes stay.
+
+v726 - THE CALCULATOR ASSISTANT'S BUTTONS ONLY SHOW WHEN THEY HAVE A JOB
+(owner 2026-11-29). `.bcp-ai-pathrow .btn { display:inline-flex }` tied
+`.btn[hidden] { display:none }` at 0-2-0 but loaded later, so the settings and
+takeoff buttons the JS had hidden still painted - and clicking them did
+nothing. Hidden path buttons are now re-hidden at their point of use.
+Also: `calcBoqAdd()` used to refuse a full 60-line bill in silence while
+`calcPopulate()` reported "Added to the bill"; the refusal now travels back to
+the panel as "The bill is full - 60 lines. Remove a line and try again."
+`qa-calc-assistant` re-baselined for both contracts. The generated CSS and
+calculator-page.js are SHELL assets, so returning clients must refetch. No
+inline script changed - CSP hashes stay.

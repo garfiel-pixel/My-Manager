@@ -13160,15 +13160,15 @@
       // B2: a custom line must pass the page's OWN validation first - a
       // bad field shows its message beside the input and nothing is added.
       if (!validateCustomFields()) {
-        return;
+        return { ok: false, error: 'Check the highlighted fields and try again.' };
       }
       const r = render();
       if (!r || r.error) {
-        return;
+        return { ok: false, error: (r && r.error) || 'that line could not be priced' };
       }
       const lines = loadBoq();
       if (lines.length >= 60) {
-        return;
+        return { ok: false, error: 'The bill is full - 60 lines. Remove a line and try again.' };
       }
       lines.push({ st: readState(), name: r.name });
       persistBoq(lines);
@@ -13177,6 +13177,8 @@
       if (card) {
         card.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
       }
+      // OWNER 2026-11-29: the assistant must hear a refusal, not a false "ok".
+      return { ok: true };
     },
     calcBoqRecall: function (el) {
       const line = loadBoq()[parseInt(el.getAttribute('data-idx'), 10)];
@@ -17029,7 +17031,10 @@
           };
         }
       }
-      ACTIONS.calcBoqAdd();
+      var added = ACTIONS.calcBoqAdd();
+      if (added && added.ok === false) {
+        return { ok: false, error: added.error };
+      }
       return { ok: true, name: r.name, total: r.total, currency: r.currency || '' };
     } catch (e) {
       return { ok: false, error: 'could not add that line' };

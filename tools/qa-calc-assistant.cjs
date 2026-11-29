@@ -19,6 +19,9 @@
        - dark mode: its own border/text tokens
        - the rail buttons and other green buttons are untouched
        - the click handler still loads the project
+   OWNER 2026-11-29: a path button the JS hid must not paint (the settings and
+   takeoff buttons did, and silently no-opped), and a refused 60-line bill must
+   be named by the panel instead of announced as "Added to the bill".
 
    Usage: node tools/qa-calc-assistant.cjs
    Registry: docs/CI-TEST-COVERAGE.md -> CI row.
@@ -1031,7 +1034,15 @@ async function assistantDiagnosis(page) {
   check('B1 MMGR_CALC_CHECK is a pure dry run (form and bill untouched)', pure);
 
   // Over every work item, a lump v1 proposal must price or NAME its missing box.
+  // OWNER 2026-11-29: start with an empty bill. The walk adds a line per
+  // priced item, and a full 60-line bill now honestly refuses instead of
+  // claiming a false success - which would turn the tail of this loop into
+  // "bare" failures that say nothing about the work keys.
   const m = await page.evaluate(() => {
+    const clear = document.querySelector('[data-action="calcBoqClear"]');
+    if (clear) {
+      clear.click();
+    }
     const sel = document.getElementById('calc-work');
     const works = Array.from(sel.options)
       .map(o => o.value)
@@ -2029,6 +2040,25 @@ async function partBCustomLine(browser, errors) {
 
     // C11: both proposal forms back to back, then the 60-line cap.
     await sendQ(page, 'and price one wall twelve by two point four');
+    // OWNER 2026-11-29: .bcp-ai-pathrow .btn used to outrank .btn[hidden],
+    // so the settings/takeoff buttons the JS hid still painted and no-opped
+    // when clicked. Only buttons with a job may be on screen.
+    const pathBtns = await page.evaluate(() =>
+      Array.prototype.slice.call(document.querySelectorAll('.bcp-ai-pathrow button')).map(b => ({
+        cai: b.getAttribute('data-cai'),
+        hidden: b.hidden,
+        display: getComputedStyle(b).display,
+        w: Math.round(b.getBoundingClientRect().width)
+      }))
+    );
+    check(
+      'C11 hidden path buttons are gone; the ones on screen have a job',
+      pathBtns.length >= 4 &&
+        pathBtns.every(b =>
+          b.hidden ? b.display === 'none' && b.w === 0 : b.display !== 'none' && b.w > 0
+        ),
+      pathBtns
+    );
     await pop();
     rows = await rowCount();
     note = await lastNote();
@@ -2050,13 +2080,26 @@ async function partBCustomLine(browser, errors) {
         }
       }
       const before = document.querySelectorAll('[data-action="calcBoqRecall"]').length;
-      window.MMGR_CALC_POPULATE({
-        custom: { label: 'Cap test', unit: 'm2', qty: 1, rate: 100, source: 'user' }
+      // OWNER 2026-11-29: a refused add must be REPORTED, never announced as
+      // "Added to the bill" with an unchanged bill.
+      const refused = window.MMGR_CALC_POPULATE({
+        work: 'blockwall',
+        units: 'metric',
+        d1: 12,
+        d2: 2.4
       });
       const after = document.querySelectorAll('[data-action="calcBoqRecall"]').length;
-      return { before, after };
+      return { before, after, refused };
     });
-    check('C11 the 60-line bill cap is respected', cap.before === 60 && cap.after === 60, cap);
+    check(
+      'C11 the 60-line bill cap is respected and Populate names the refusal',
+      cap.before === 60 &&
+        cap.after === 60 &&
+        !!cap.refused &&
+        cap.refused.ok === false &&
+        /full/i.test(cap.refused.error || ''),
+      cap
+    );
     await ctx.close();
   }
 }
