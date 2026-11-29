@@ -118,10 +118,48 @@ test('company and enterprise step UP to the strongest model on the real endpoint
   for (const tier of ['company', 'enterprise']) {
     const r = await modelFor(tier);
     assert.equal(r.status, 200, tier);
-    assert.equal(r.data.model, 'gemini-pro-latest', tier);
-    assert.match(r.url, /models\/gemini-pro-latest:generateContent/, tier);
+    assert.equal(r.data.model, 'gemini-3.1-pro-preview', tier);
+    assert.match(r.url, /models\/gemini-3\.1-pro-preview:generateContent/, tier);
     assert.doesNotMatch(r.url, /gemini-flash-lite-latest/, tier);
   }
+});
+
+// 2026-11-29 REGRESSION: the pool rung had no model fallback, so when the
+// strong model was refused (retired alias -> 404, or Pro not served on the
+// free-tier pool keys -> 429) every key failed and the TOP-PAYING account was
+// told "the free built-in AI is at capacity". The ladder must step DOWN to a
+// model the pool keys serve, and report the model that actually answered.
+test('the paid pool ladder steps DOWN when the strong model is refused', async () => {
+  for (const status of [404, 429]) {
+    const env = {
+      DB: fakeDb({ status: 'active', tier: 'enterprise' }),
+      KV: fakeKv(),
+      GOOGLE_CLIENT_SECRET: SECRET,
+      GEMINI_KEY_1: 'POOL-KEY'
+    };
+    const h = withFetch(url =>
+      /gemini-3\.1-pro-preview/.test(url)
+        ? new Response('{"error":"not served"}', { status })
+        : ok()
+    );
+    try {
+      const res = await handleAiChat(await request(env, {}), env);
+      const data = await res.json();
+      assert.equal(res.status, 200, 'HTTP ' + status);
+      assert.equal(data.ok, true, 'HTTP ' + status);
+      assert.equal(data.model, 'gemini-flash-latest', 'HTTP ' + status);
+      assert.equal(data.text, 'real model answer', 'HTTP ' + status);
+      assert.match(h.calls[h.calls.length - 1], /gemini-flash-latest/, 'HTTP ' + status);
+    } finally {
+      h.done();
+    }
+  }
+});
+
+test('a free account never probes the paid strong rung', async () => {
+  const r = await modelFor(null);
+  assert.equal(r.status, 200);
+  assert.doesNotMatch(r.url, /gemini-3\.1-pro-preview/);
 });
 
 test('a free account cannot pin itself to the stronger model by asking', async () => {

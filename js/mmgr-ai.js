@@ -1282,8 +1282,7 @@ var MMGR = window.MMGR || {};
         if (e && (e.status === 429 || e.status === 503)) {
           return {
             ok: false,
-            error:
-              'The free built-in AI is at capacity right now - try again in a few minutes, or connect your own key in Settings \u25B8 AI Engine for unlimited questions.',
+            error: e.serverSaid ? e.message : capacityMessage(),
             tier: 'local'
           };
         }
@@ -1902,6 +1901,24 @@ var MMGR = window.MMGR || {};
   // Read the tier AT SEND TIME, not at load: the billing status fetch can
   // land after this file is parsed. Falls back to the strict prompt if the
   // persona module is absent (offline copy, stale bundle).
+  // The no-key capacity line. A PAYING account is never told it is on the
+  // free AI and is never pushed to connect a key - it pays for this engine
+  // (2026-11-29: the top tiers were being handed the free-tier copy while
+  // their own model rung was the thing failing).
+  function capacityMessage() {
+    try {
+      const E = ns.Entitlements;
+      const P = ns.AiPersona;
+      const tier = E && typeof E.tier === 'function' ? E.tier() : 'free';
+      if (P && typeof P.isPaidTier === 'function' && P.isPaidTier(tier)) {
+        return 'The assistant is at capacity right now - give it a minute and ask again.';
+      }
+    } catch (e) {
+      /* fall through to the free line */
+    }
+    return 'The built-in free AI is at capacity right now - try again in a few minutes, or connect your own key in Settings \u25B8 AI Engine for unlimited questions.';
+  }
+
   function assistantSystemPrompt() {
     try {
       const P = ns.AiPersona;
@@ -2188,9 +2205,18 @@ var MMGR = window.MMGR || {};
         return direct();
       }
       if (res.status === 429 || res.status === 503) {
-        const e = new Error('provider rate limited (HTTP ' + res.status + ')');
-        e.status = res.status;
-        throw e;
+        // Carry the RELAY'S OWN sentence. "That is a lot of questions at once"
+        // and the paid capacity line are real answers; a generic status code
+        // would make the caller reword them into something untrue.
+        let msg = '';
+        try {
+          const b = await res.json();
+          msg = (b && typeof b.error === 'string' && b.error) || '';
+        } catch (e) {}
+        const err = new Error(msg || 'provider rate limited (HTTP ' + res.status + ')');
+        err.status = res.status;
+        err.serverSaid = !!msg;
+        throw err;
       }
       if (res.status === 401 || res.status === 403) {
         const e = new Error('provider rejected the key');
