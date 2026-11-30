@@ -400,13 +400,32 @@
   // ---- Content-Security-Policy --------------------------------------------
   // A blocked resource means the page is missing code the deploy expected to
   // be there - a class of fault that otherwise only appears in DevTools.
+  //
+  // Two filters keep this honest (measured live 2026-11-30): a REPORT-ONLY
+  // policy changed nothing, so the resource ran and the page is fine; and a
+  // blocked THIRD PARTY is not ours to fix - Cloudflare's injected analytics
+  // beacon is refused on purpose until the visitor accepts analytics, and
+  // reporting that would log the privacy gate as an error on every visit.
+  // Only our own code being blocked is a fault.
   if (document.addEventListener) {
     document.addEventListener('securitypolicyviolation', function (e) {
       try {
+        if (e && e.disposition === 'report') {
+          return;
+        }
+        var uri = String((e && e.blockedURI) || '');
+        var ours =
+          uri === 'inline' ||
+          uri === 'eval' ||
+          uri === 'wasm-eval' ||
+          uri === location.origin ||
+          uri.indexOf(location.origin + '/') === 0;
+        if (!ours) {
+          return;
+        }
         var directive = (e && e.violatedDirective) || 'a policy';
-        var blocked = basename(e && e.blockedURI);
         capture(
-          'CSP blocked ' + directive + (blocked ? ': ' + blocked : ''),
+          'CSP blocked ' + directive + (uri ? ': ' + basename(uri) : ''),
           'csp',
           KIND_CSP,
           'once'

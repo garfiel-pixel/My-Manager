@@ -278,7 +278,12 @@ is broken".
 The mirror rule: a reporter that cries wolf gets ignored, so the noise filter is
 part of the feature, not an optimisation. Chrome's `ResizeObserver loop` warning,
 the opaque `Script error.` from a cross-origin script, faults raised inside a
-browser extension, and a request the user aborted are NOT faults. Give the
+browser extension, and a request the user aborted are NOT faults. A CSP
+violation is only a fault when the blocked resource is OUR OWN: a third party
+the policy excludes on purpose (the consent-gated analytics beacon) is the
+privacy gate working, and a report-only policy changed nothing at all. Prove
+the filters in a browser harness with BOTH directions - the fault is captured
+AND the near-miss is not - or the filter will eventually swallow the signal. Give the
 automatic modes separate capture budgets (a page that sprays console warnings
 must not exhaust the budget that would have reported the exception), and give
 deliberate `reportError`/`reportHandled` calls a bypass so a real report can

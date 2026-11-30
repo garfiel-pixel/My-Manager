@@ -192,7 +192,8 @@ function launchOptions() {
       document.dispatchEvent(
         new SecurityPolicyViolationEvent('securitypolicyviolation', {
           violatedDirective: 'script-src',
-          blockedURI: 'https://evil.example/tracker.js'
+          blockedURI: location.origin + '/blocked-by-policy.js',
+          disposition: 'enforce'
         })
       );
       return true;
@@ -202,7 +203,33 @@ function launchOptions() {
   });
   ok('the browser can raise a CSP violation event', cspSupported === true);
   const csp = await kindAfter(mark, 'csp');
-  ok('a CSP violation is captured', !!csp, JSON.stringify(csp && csp.msg));
+  ok('a blocked OWN script is captured', !!csp, JSON.stringify(csp && csp.msg));
+
+  // The privacy gate blocks Cloudflare's injected beacon until analytics is
+  // accepted. That is the gate working, not a fault, and it must not be logged.
+  mark = before();
+  await page.evaluate(() => {
+    document.dispatchEvent(
+      new SecurityPolicyViolationEvent('securitypolicyviolation', {
+        violatedDirective: 'script-src-elem',
+        blockedURI: 'https://static.cloudflareinsights.com/beacon.min.js',
+        disposition: 'enforce'
+      })
+    );
+    document.dispatchEvent(
+      new SecurityPolicyViolationEvent('securitypolicyviolation', {
+        violatedDirective: 'script-src',
+        blockedURI: location.origin + '/report-only-candidate.js',
+        disposition: 'report'
+      })
+    );
+  });
+  await page.waitForTimeout(450);
+  ok(
+    'a blocked third party and a report-only violation are NOT reported',
+    reports.slice(mark).filter(r => r.kind === 'csp').length === 0,
+    JSON.stringify(reports.slice(mark).map(r => r.kind))
+  );
 
   mark = before();
   await page.evaluate(() => console.error('smoke-console-error something broke'));
