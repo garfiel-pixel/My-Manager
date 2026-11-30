@@ -3249,6 +3249,125 @@ async function g9PrintPointer(browser, errors) {
   await ctx.close();
 }
 
+/* OWNER 2026-11-30 - the reported failure and the unit promise:
+   - Populate refused blockwall with "I could not select blockwall" because a
+     saved 'measured' basis ignored the JMD book figure sitting in #calc-allin
+     and the USD-model FX guard then refused the line. The dry-run probe hid the
+     real reason by calling the pure engine without the FX flag.
+   - A unit word the user typed (square feet / square metres) must switch the
+     calculator to that system and copy the stated figure verbatim. */
+async function bookRateAndUnits(browser, errors) {
+  const ctx = await browser.newContext({ viewport: { width: 1280, height: 900 } });
+  const page = await ctx.newPage();
+  page.on('pageerror', e => errors.push(String(e).slice(0, 140)));
+  await page.goto(BASE + '/calculator.html', { waitUntil: 'load' });
+  await page.waitForFunction(() => !!window.MMGR_CALC_POPULATE, null, { timeout: 20000 });
+
+  // Fresh profile: the shipped JMD book installs at boot on the all-in basis.
+  // Move back to the saved 'measured' basis that reproduced the refusal, with
+  // NO exchange rate seeded - exactly the condition the owner reported.
+  const setup = await page.evaluate(() => {
+    const basis = document.getElementById('calc-basis');
+    if (basis) {
+      basis.value = 'measured';
+      basis.dispatchEvent(new Event('change', { bubbles: true }));
+    }
+    let books = [];
+    try {
+      books = JSON.parse(localStorage.getItem('mmgr_calc_books') || '[]') || [];
+    } catch (e) {}
+    return {
+      basis: basis ? basis.value : '',
+      fx: localStorage.getItem('mmgr_calc_fx') || '',
+      books: books.length,
+      active: !!localStorage.getItem('mmgr_calc_book_active')
+    };
+  });
+  check(
+    'BR1 book active, no FX rate, saved measured basis (the failure condition)',
+    setup.basis === 'measured' && !setup.fx && setup.books > 0 && setup.active,
+    setup
+  );
+
+  const first = await page.evaluate(() => {
+    const out = window.MMGR_CALC_POPULATE({
+      work: 'blockwall',
+      units: 'imperial',
+      measuredQty: 6600,
+      note: '6600 square feet of blockwork'
+    });
+    const q = document.getElementById('calc-measured-qty');
+    const on = document.querySelector('.bcp-seg-btn[data-units="imperial"]');
+    return {
+      ok: !!(out && out.ok),
+      error: (out && out.error) || '',
+      total: out && out.total,
+      basis: (document.getElementById('calc-basis') || {}).value || '',
+      qty: q ? q.value : '',
+      entry: q ? q.dataset.entry || '' : '',
+      imperialOn: !!(on && on.classList.contains('active'))
+    };
+  });
+  check(
+    'BR2 Populate prices the blockwall book rate instead of blaming the selection',
+    first.ok === true && Number(first.total) > 0,
+    first
+  );
+  check(
+    'BR3 a stated square-foot total is copied verbatim and marked imperial',
+    first.qty === '6600' && first.entry === 'imp' && first.imperialOn === true,
+    first
+  );
+  check(
+    'BR4 the book rate moves the basis to its own all-in pricing',
+    first.basis === 'allin',
+    first
+  );
+
+  const second = await page.evaluate(() => {
+    const out = window.MMGR_CALC_POPULATE({
+      work: 'blockwall',
+      units: 'metric',
+      measuredQty: 613.16,
+      note: '613.16 square metres of blockwork'
+    });
+    const q = document.getElementById('calc-measured-qty');
+    const on = document.querySelector('.bcp-seg-btn[data-units="metric"]');
+    return {
+      ok: !!(out && out.ok),
+      error: (out && out.error) || '',
+      qty: q ? q.value : '',
+      entry: q ? q.dataset.entry || '' : '',
+      metricOn: !!(on && on.classList.contains('active'))
+    };
+  });
+  check(
+    'BR5 the next proposal switches the calculator back to metric',
+    second.ok === true &&
+      second.qty === '613.16' &&
+      second.entry === 'eng' &&
+      second.metricOn === true,
+    second
+  );
+
+  // The prompt is the other half: the model must detect unit words itself and
+  // treat the book as labour. Static assertion so a later edit cannot silently
+  // drop either rule.
+  const ai = fs.readFileSync(path.join(ROOT, 'js', 'calc-ai.js'), 'utf8');
+  check(
+    'BR6 the prompt makes explicit unit words authoritative',
+    /unit word the user typed is authoritative/.test(ai) && /Square feet, sq ft, ft2/.test(ai),
+    'unit rule missing from the prompt'
+  );
+  check(
+    'BR7 the prompt calls book figures labour rates and never blocks on materials',
+    /Every figure in the rate book is a LABOUR rate/.test(ai) &&
+      /must never stop you from populating the labour line/.test(ai),
+    'labour rule missing from the prompt'
+  );
+  await ctx.close();
+}
+
 (async () => {
   let srv = null;
   const { chromium } = resolvePlaywright();
@@ -3283,6 +3402,7 @@ async function g9PrintPointer(browser, errors) {
     await g6PlainWords(browser, errors);
     await g7KeepMeasurement(browser, errors);
     await g9PrintPointer(browser, errors);
+    await bookRateAndUnits(browser, errors);
     await copyAndAutogrow(browser, errors);
     await contrastGates(browser, errors);
 

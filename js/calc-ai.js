@@ -84,13 +84,26 @@
     // C8 (AUDIT-DIRECTIVE-2026-10-18): the model must NEVER convert. The page
     // converts, in JavaScript, and shows its working - so a number the model
     // invents is never silently priced in the wrong unit.
-    'Never convert units. Copy the numbers the user gave you and set "units" to ' +
-    'the system the user spoke in (feet and square feet are imperial, metres and ' +
-    'square metres are metric). If the user mixes systems, ask which one to use ' +
-    'before proposing. The page does all the conversions. ' +
+    'Never convert units and never round or replace a figure the user typed. ' +
+    'Copy the numbers the user gave you exactly and set "units" to the system ' +
+    'the USER spoke in, not the system the calculator happens to show right now. ' +
+    'Square feet, sq ft, ft2, square foot, feet, foot and feet run are imperial; ' +
+    'square metres, square meters, sqm, m2, square metre, metres, meters and ' +
+    'metres run are metric. A unit word the user typed is authoritative: if they ' +
+    'say square feet while the calculator shows metric, set "units":"imperial" ' +
+    'anyway - the page switches itself to match. If the user mixes systems, ask ' +
+    'which one to use before proposing. The page does all the conversions. ' +
     'If you do not know something, say so instead of guessing. ' +
     'The RATE BOOK below is the truth about prices: quote from it, and say when a ' +
     'figure is not in it rather than inventing one. ' +
+    'Every figure in the rate book is a LABOUR rate - the price of the crew that ' +
+    'does the work. It is not a material price: materials are bought at a ' +
+    'hardware supplier, their price fluctuates, and the client often buys them. ' +
+    'Quote the labour figure and populate it without waiting for a material rate. ' +
+    'You may add "Do you perhaps have a material rate for this?" as an optional ' +
+    'question when the user wants a full price including materials, but a missing ' +
+    'material rate must never stop you from populating the labour line - if they ' +
+    'have none, say that the client can buy the materials and the crew rate stands. ' +
     'It opens with a scope line naming the book, its years, its total rate count ' +
     'and its per-trade counts. When that scope line says the full book could not ' +
     'load, tell the user plainly, in one short sentence, that this device only ' +

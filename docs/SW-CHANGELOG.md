@@ -1723,3 +1723,19 @@ boolean (never the address) for the viewer gate. js/calculator-page.js,
 js/calc-ai.js and calculator.html are SHELL assets, so returning clients must
 refetch; calculator.html bumps the two script query
 strings to v=57 and v=15. No inline script changed - CSP hashes stay.
+
+v731 - LABOUR-RATE POPULATE + EXPLICIT UNIT WORDS (owner 2026-11-30). A
+saved 'measured' basis made Populate refuse a blockwall line with "I could not
+select blockwall": the JMD book figure lives only in #calc-allin, the split
+boxes are empty, and the USD-model FX guard refused the line. Populate now
+follows the book's own basis when a book-filled all-in figure is present and
+no split rate was typed, and its failure probe calls the same compute() entry
+point the render used so the real reason is named instead of masked. The
+assistant now calls every book figure a LABOUR rate (the client buys the
+materials; a material rate is optional and never blocks a proposal), and
+treats an explicit unit word the user typed as authoritative over the current
+calculator selector - square feet/ft2 are imperial, square metres/m2 metric,
+and the number is copied verbatim. js/calculator-page.js, js/calc-ai.js and
+calculator.html are SHELL assets, so returning clients must refetch;
+calculator.html bumps the two script query strings to v=58 and v=16. No inline
+script changed - CSP hashes stay.
