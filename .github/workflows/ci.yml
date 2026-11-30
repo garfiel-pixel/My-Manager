@@ -501,7 +501,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        shard: [1]
+        shard: [1, 2, 3]
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
@@ -548,14 +548,14 @@ jobs:
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
 
       - name: "T2: Cloud phase 1 (create/save/load/meta)"
-        if: success() && steps.wrangler-start.outcome == 'success' && matrix.shard == 1
+        if: success() && steps.wrangler-start.outcome == 'success' && matrix.shard == 3
         run: node tools/qa-cloud-phase1.cjs
         env:
           WRANGLER_DEV_URL: http://127.0.0.1:8787
           QA_BASE: http://127.0.0.1:8787
 
       - name: "T2: Cloud phase 2 (editors, scope, changelog)"
-        if: success() && steps.wrangler-start.outcome == 'success' && matrix.shard == 1
+        if: success() && steps.wrangler-start.outcome == 'success' && matrix.shard == 2
         run: node tools/qa-cloud-phase2.cjs
         env:
           WRANGLER_DEV_URL: http://127.0.0.1:8787
@@ -563,20 +563,20 @@ jobs:
           ADMIN_CODE: QA-ADMIN-CI
 
       - name: "T2: Cloud photos (R2 blobs + D1 metadata)"
-        if: success() && steps.wrangler-start.outcome == 'success' && matrix.shard == 1
+        if: success() && steps.wrangler-start.outcome == 'success' && matrix.shard == 3
         run: node tools/qa-cloud-photos.cjs
         env:
           WRANGLER_DEV_URL: http://127.0.0.1:8787
           QA_BASE: http://127.0.0.1:8787
 
       - name: "T2: Cloud codes + delete"
-        if: success() && steps.wrangler-start.outcome == 'success' && matrix.shard == 1
+        if: success() && steps.wrangler-start.outcome == 'success' && matrix.shard == 2
         run: node tools/qa-cloud-codes-delete.cjs
         env:
           WRANGLER_DEV_URL: http://127.0.0.1:8787
 
       - name: "T2: Project MCP write path (empty/1/30/200 diffs, cap, scope, P1/P2 semantics)"
-        if: matrix.shard == 1
+        if: matrix.shard == 3
         id: qa-mcp-write-path
         run: node tools/qa-mcp-write-path.cjs
 
@@ -589,13 +589,13 @@ jobs:
 
       - name: "T2: Billing cancel contract"
         id: qa-billing-cancel
-        if: success() && steps.wrangler-start.outcome == 'success' && matrix.shard == 1
+        if: success() && steps.wrangler-start.outcome == 'success' && matrix.shard == 3
         run: node tools/qa-billing-cancel.cjs
         env:
           QA_BILLING_CANCEL_URL: http://127.0.0.1:8787/
 
       - name: "T2: Cloud import"
-        if: success() && steps.wrangler-start.outcome == 'success' && matrix.shard == 1
+        if: success() && steps.wrangler-start.outcome == 'success' && matrix.shard == 3
         run: node tools/qa-cloud-import.cjs
         env:
           WRANGLER_DEV_URL: http://127.0.0.1:8787
@@ -609,7 +609,7 @@ jobs:
 
       - name: "T2: Page health sweep (console/CSP/emoji/CSS coverage)"
         id: health
-        if: success() && steps.wrangler-start.outcome == 'success' && matrix.shard == 1
+        if: success() && steps.wrangler-start.outcome == 'success' && matrix.shard == 2
         run: node tools/qa-health-sweep.cjs http://127.0.0.1:8787
 
       # NOTE: email-auth, reviews, rank9, t9, presence, prefs, offline-copies each
@@ -633,7 +633,7 @@ jobs:
       # a client-side upload/boot defect.
       - name: "T2: Cloud project list cross-device (T-CLOUDLIST)"
         id: qa-cloudlist
-        if: success() && matrix.shard == 1
+        if: success() && matrix.shard == 3
         run: node tools/qa-cloudlist.cjs
 
       # 5.2 orphaned-subscription cleanup. Self-hosting like Team RBAC: its own
@@ -643,7 +643,7 @@ jobs:
       # true while this step exists.
 
       - name: "T2: Billing orphan cleanup (stubbed Paddle)"
-        if: success() && steps.wrangler-start.outcome == 'success' && matrix.shard == 1
+        if: success() && steps.wrangler-start.outcome == 'success' && matrix.shard == 2
         run: node tools/qa-billing-orphan.cjs
         env:
           QA_PORT: 8816
@@ -654,14 +654,14 @@ jobs:
       # save, a read-only client, and a live revoke. Ports are unique.
 
       - name: "T2: AI badge E2E"
-        if: success() && steps.wrangler-start.outcome == 'success' && matrix.shard == 1
+        if: success() && steps.wrangler-start.outcome == 'success' && matrix.shard == 3
         run: node tools/qa-ai-badge-e2e.cjs
         env:
           MMGR_QA_NO_BROWSER: 1
           WRANGLER_DEV_URL: http://127.0.0.1:8787
 
       - name: "T2: Market features"
-        if: success() && steps.wrangler-start.outcome == 'success' && matrix.shard == 1
+        if: success() && steps.wrangler-start.outcome == 'success' && matrix.shard == 3
         run: node tools/qa-market-features.cjs
         env:
           WRANGLER_DEV_URL: http://127.0.0.1:8787
@@ -683,7 +683,7 @@ jobs:
       - name: Job summary (cloud-core)
         if: always()
         run: |
-          echo "### cloud-core: ${{ job.status }}" >> "$GITHUB_STEP_SUMMARY"
+          echo "### cloud-core (shard ${{ matrix.shard }}/3): ${{ job.status }}" >> "$GITHUB_STEP_SUMMARY"
 
   cloud-auth:
     name: cloud-auth
@@ -691,7 +691,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        shard: [1]
+        shard: [1, 2, 3]
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
@@ -738,7 +738,7 @@ jobs:
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
 
       - name: "T2: Email auth"
-        if: success() && steps.wrangler-start.outcome == 'success' && matrix.shard == 1
+        if: success() && steps.wrangler-start.outcome == 'success' && matrix.shard == 3
         run: node tools/qa-email-auth.cjs
         env:
           MMGR_QA_NO_BROWSER: 1
@@ -761,7 +761,7 @@ jobs:
 
       - name: "T2: Team Enterprise (matrix, expiry, templates, bulk, audit)"
         id: qa-team-enterprise
-        if: success() && steps.wrangler-start.outcome == 'success' && matrix.shard == 1
+        if: success() && steps.wrangler-start.outcome == 'success' && matrix.shard == 2
         run: node tools/qa-team-enterprise.cjs
         env:
           QA_PORT: 8814
@@ -770,19 +770,19 @@ jobs:
       # Self-contained (its own wrangler dev on 8799), so it does not share the
       # job's state and cannot pass by accident on another tenant's rows.
       - name: "T2: Tenant isolation (F1 - B cannot touch A)"
-        if: success() && matrix.shard == 1
+        if: success() && matrix.shard == 2
         run: node tools/qa-tenant-isolation.cjs
         env:
           QA_PORT: 8799
 
       - name: "T2: Reviews"
-        if: success() && steps.wrangler-start.outcome == 'success' && matrix.shard == 1
+        if: success() && steps.wrangler-start.outcome == 'success' && matrix.shard == 3
         run: node tools/qa-reviews.cjs
         env:
           QA_PORT: 8802
 
       - name: "T2: Approval preview (H-6)"
-        if: success() && steps.wrangler-start.outcome == 'success' && matrix.shard == 1
+        if: success() && steps.wrangler-start.outcome == 'success' && matrix.shard == 3
         run: node tools/qa-approval.cjs
         env:
           QA_PORT: 8818
@@ -800,25 +800,25 @@ jobs:
           QA_PORT: 8812
 
       - name: "T2: Rank 9 API"
-        if: success() && steps.wrangler-start.outcome == 'success' && matrix.shard == 1
+        if: success() && steps.wrangler-start.outcome == 'success' && matrix.shard == 3
         run: node tools/qa-rank9-api.cjs
         env:
           QA_PORT: 8803
 
       - name: "T2: T9 adoption"
-        if: success() && steps.wrangler-start.outcome == 'success' && matrix.shard == 1
+        if: success() && steps.wrangler-start.outcome == 'success' && matrix.shard == 2
         run: node tools/qa-t9-adoption.cjs
         env:
           QA_PORT: 8804
 
       - name: "T2: Presence"
-        if: success() && steps.wrangler-start.outcome == 'success' && matrix.shard == 1
+        if: success() && steps.wrangler-start.outcome == 'success' && matrix.shard == 3
         run: node tools/qa-presence.cjs
         env:
           QA_PORT: 8805
 
       - name: "T2: Prefs roundtrip"
-        if: success() && steps.wrangler-start.outcome == 'success' && matrix.shard == 1
+        if: success() && steps.wrangler-start.outcome == 'success' && matrix.shard == 3
         run: node tools/qa-prefs-roundtrip.cjs
         env:
           MMGR_QA_NO_BROWSER: 1
@@ -831,13 +831,13 @@ jobs:
           QA_PORT: 8807
 
       - name: "T2: Cloud autosave + signin"
-        if: success() && steps.wrangler-start.outcome == 'success' && matrix.shard == 1
+        if: success() && steps.wrangler-start.outcome == 'success' && matrix.shard == 2
         run: node tools/verify-cloud-autosave-signin.cjs
         env:
           QA_PORT: 8800
 
       - name: "T2: Wrangler restart for controls admin"
-        if: success() && steps.wrangler-start.outcome == 'success' && matrix.shard == 1
+        if: success() && steps.wrangler-start.outcome == 'success' && matrix.shard == 2
         run: |
           echo "Restarting wrangler with fresh state for controls admin..."
           pkill -f "wrangler" 2>/dev/null || true
@@ -858,7 +858,7 @@ jobs:
           echo "Wrangler fully ready (health + assets OK)"
 
       - name: "T2: Controls admin"
-        if: success() && steps.wrangler-start.outcome == 'success' && matrix.shard == 1
+        if: success() && steps.wrangler-start.outcome == 'success' && matrix.shard == 2
         run: node tools/verify-controls-admin.cjs
         env:
           WRANGLER_DEV_URL: http://127.0.0.1:8787
@@ -878,7 +878,7 @@ jobs:
       # so they run AFTER the shared :8787 wrangler is stopped) ───────────
 
       - name: "T3: Client codes E2E (launcher code-entry -> project client scope)"
-        if: matrix.shard == 1
+        if: matrix.shard == 3
         id: qa-client-codes
         run: node tools/qa-client-codes.cjs
         env:
@@ -886,36 +886,36 @@ jobs:
           QA_PORT: 8808
 
       - name: "T2: Project API keys E2E (scoped X-API-Key read + review-queue writes)"
-        if: matrix.shard == 1
+        if: matrix.shard == 3
         id: qa-api-keys
         run: node tools/qa-api-keys.cjs
         env:
           QA_PORT: 8809
 
       - name: "T2: MCP budget access (H-5: two switches, read tools, propose-only writes, decision feed)"
-        if: matrix.shard == 1
+        if: matrix.shard == 2
         id: qa-mcp-budget
         run: node tools/qa-mcp-budget.cjs
         env:
           QA_PORT: 8817
 
       - name: "T2: MCP parity (project vs app-wide catalog, schema, refusals, projected output)"
-        if: matrix.shard == 1
+        if: matrix.shard == 2
         id: qa-mcp-parity
         run: node tools/qa-mcp-parity.cjs
 
       - name: "T2: App-wide MCP (OAuth AS, PKCE, gates, write-path proposals)"
-        if: matrix.shard == 1
+        if: matrix.shard == 2
         id: qa-appwide-mcp
         run: node tools/qa-appwide-mcp.cjs
 
       - name: "T2: MCP admin API (account config, client revoke, project opt-out)"
-        if: matrix.shard == 1
+        if: matrix.shard == 2
         id: qa-mcp-admin
         run: node tools/qa-mcp-admin.cjs
 
       - name: "T3: Project Photos browser half (panel, uploader identity, stage, upload, download, delete, view read-only)"
-        if: matrix.shard == 1
+        if: matrix.shard == 2
         id: qa-project-photos
         run: node tools/qa-project-photos.cjs
         env:
@@ -924,7 +924,7 @@ jobs:
       - name: Job summary (cloud-auth)
         if: always()
         run: |
-          echo "### cloud-auth: ${{ job.status }}" >> "$GITHUB_STEP_SUMMARY"
+          echo "### cloud-auth (shard ${{ matrix.shard }}/3): ${{ job.status }}" >> "$GITHUB_STEP_SUMMARY"
 
   browser-calc:
     name: browser-calc
