@@ -3518,7 +3518,7 @@ async function withChrome(fn) {
     // pins the SIGNED-IN branch through the module's QA seam and still
     // measures the real book. The signed-out branch is RB-Auth1 right after
     // RB1; the seam is cleared again before F4.
-    await ev(`window.__MMGR_RR_AUTH = 'in'; true;`);
+    await ev(`window.__MMGR_RR_AUTH = 'owner'; true;`);
     const rb1 = await ev(`(function(){
       var btn = document.querySelector('.bcp-ratebook[data-action="openRateBook"]');
       return { hasBtn: !!btn, text: btn ? btn.textContent.replace(/\\s+/g,' ').trim() : '',
@@ -3533,11 +3533,10 @@ async function withChrome(fn) {
       rb1 && rb1.hasBtn && /My MaNaGeR Rate Book/i.test(rb1.text) && rb1.icon,
       rb1
     );
-    // RB-Auth1 (owner 2026-10-13): signed OUT, the button shows the sign-in
-    // card instead of the book - same overlay shell, plainly worded, with a
-    // Sign in CTA that lands in the app. Pinned through the seam; a real
-    // signed-out online visit answers {ok:false} from /api/auth/me the same
-    // way (serve.cjs mirrors that answer for every local run).
+    // RB-Auth1 (owner 2026-11-29, supersedes 2026-10-13): the raw book is
+    // owner-only. A signed-OUT visitor gets the no-access card, not the book
+    // and not a sign-in prompt (signing in does not grant access). Pinned
+    // through the seam; serve.cjs mirrors {ok:false} for a signed-out visit.
     await ev(`(function(){
       window.__MMGR_RR_AUTH = 'out';
       var c = document.getElementById('calc-ratebook-card');
@@ -3549,34 +3548,31 @@ async function withChrome(fn) {
     const rbaOut = await ev(`(function(){
       var c = document.getElementById('calc-ratebook-card');
       if (!c) return { shown: false };
-      var signin = c.querySelector('.rr-signin');
+      var body = c.querySelector('.rr-signin');
       var book = c.querySelector('#rr-q, .rr-table');
-      var cta = signin ? signin.querySelector('a[href*="/app"]') : null;
-      var h3 = signin && signin.querySelector('h3');
+      var h3 = body && body.querySelector('h3');
       var r = c.getBoundingClientRect();
       var cs = getComputedStyle(c);
-      return { shown: true, signin: !!signin, book: !!book, cta: !!cta,
+      return { shown: true, body: !!body, book: !!book,
                h3: h3 ? h3.textContent.trim() : '',
                visible: r.width > 0 && r.height > 0 && cs.display !== 'none' };
     })()`);
     check(
-      'RB-Auth1 signed out: the button shows the sign-in card (not the book) with a Sign in CTA',
+      'RB-Auth1 signed out: the button shows the no-access card (not the book)',
       rbaOut &&
         rbaOut.shown &&
-        rbaOut.signin &&
+        rbaOut.body &&
         !rbaOut.book &&
-        rbaOut.cta &&
         rbaOut.visible &&
-        /sign in/i.test(rbaOut.h3 || ''),
+        /don.t have access/i.test(rbaOut.h3 || ''),
       rbaOut
     );
-    // Close the gate and restore the signed-in seam for every RB gate below
-    // (RB0 loads the real 811-row book through that branch - it IS the
-    // signed-in gate assertion).
+    // Close the gate and restore the OWNER seam for every RB gate below (the
+    // owner is the only account allowed to open the raw book).
     await ev(`(function(){
       var c = document.getElementById('calc-ratebook-card');
       if (c) { c.remove(); document.body.classList.remove('rr-open'); }
-      window.__MMGR_RR_AUTH = 'in';
+      window.__MMGR_RR_AUTH = 'owner';
       return true;
     })()`);
     // OWNER 2026-11-17: there is no whole-book load. The card paints the 100
@@ -4000,21 +3996,23 @@ async function withChrome(fn) {
       }
       return true;
     })()`);
-    // OWNER 2026-11-17: the assistant is NOT given the whole book any more.
-    // The grounding must carry no row/trade counts and no whole-book rows; it
-    // states plainly that only the current estimate's rates are available.
+    // OWNER 2026-11-29 (#11): the assistant DOES read the book now. The
+    // grounding opens with the book's scope line (name, years, counts) and may
+    // quote ranked rows; the old "only the current estimate" withholding is
+    // gone. The raw book stays hidden in the VIEWER, not from the assistant.
     const wuA = await ev(`(function(){
       var fn = window.MMGR_CALC_RATEBOOK;
       var txt = typeof fn === 'function' ? (fn('What is the price of cement per cubic metre?') || '') : '';
+      var rows = txt.split('\\n').filter(function(l){ return l.indexOf(' | J$') > -1; });
       return {
-        noScope: txt.indexOf('811') === -1 && txt.indexOf('rates across') === -1,
-        honest: /Only the rates on the current estimate/i.test(txt),
-        hasRows: / \\| J\\$/.test(txt)
+        scope: /RATE BOOK: My MaNaGeR Rate Book 2025-2027 - \\d+ rates across \\d+ trades/.test(txt),
+        noWithhold: !/Only the rates on the current estimate/i.test(txt),
+        bounded: rows.length <= 12 && rows.every(function(l){ return l.indexOf('source:') > -1; })
       };
     })()`);
     check(
-      'WU4 assistant grounding is scoped to the current estimate (no whole-book scope or row dump)',
-      wuA && wuA.noScope && wuA.honest,
+      'WU4 assistant grounding names the book scope and quotes bounded, sourced rows',
+      wuA && wuA.scope && wuA.noWithhold && wuA.bounded,
       wuA
     );
 
@@ -4231,7 +4229,7 @@ async function withChrome(fn) {
     }
     // The reload cleared the RB auth seam; set it again so the card renders
     // the BOOK (not the sign-in shell) exactly like the RB family does.
-    await ev(`window.__MMGR_RR_AUTH = 'in'; true;`);
+    await ev(`window.__MMGR_RR_AUTH = 'owner'; true;`);
     await ev(`(function(){
       var btn = document.querySelector('.bcp-ratebook[data-action="openRateBook"]');
       if (btn) { btn.click(); }
@@ -4387,7 +4385,7 @@ async function withChrome(fn) {
       w.dispatchEvent(new Event('change', { bubbles: true }));
       return prev;
     })()`);
-    await ev(`window.__MMGR_RR_AUTH = 'in'; true;`);
+    await ev(`window.__MMGR_RR_AUTH = 'owner'; true;`);
     // JP0 structure: the choice exists under Other, hidden picker until the
     // pick, then the picker with all 11 book trades and a row select waiting.
     const jp0 = await ev(`(function(){
@@ -4421,26 +4419,32 @@ async function withChrome(fn) {
         /Pick a trade first/.test(jp0.rowPh),
       jp0
     );
-    // JP1 the gate: signed OUT online, the pick reverts to the previous work
-    // item and the SAME sign-in card the book uses appears.
+    // JP1 the gate: the "pick a planning rate" work item IS raw-book browsing,
+    // so a non-owner pick reverts to the previous item and shows the no-access
+    // card (owner 2026-11-29).
     await ev(`window.__MMGR_RR_AUTH = 'out'; true;`);
     const jp1 = await ev(`(function(){
       var w = document.getElementById('calc-work');
       w.value = 'book';
       w.dispatchEvent(new Event('change', { bubbles: true }));
       var c = document.getElementById('calc-ratebook-card');
-      var signin = c ? c.querySelector('.rr-signin') : null;
+      var body = c ? c.querySelector('.rr-signin') : null;
+      var h3 = body && body.querySelector('h3');
       var wrap = document.getElementById('calc-book-wrap');
-      var out = { work: w.value, signin: !!signin,
-        cta: !!(signin && signin.querySelector('a[href*="/app"]')),
+      var out = { work: w.value, card: !!body,
+        h3: h3 ? h3.textContent.trim() : '',
         wrapShown: wrap ? !wrap.hidden : false };
       if (c) { c.remove(); document.body.classList.remove('rr-open'); }
       return out;
     })()`);
-    await ev(`window.__MMGR_RR_AUTH = 'in'; true;`);
+    await ev(`window.__MMGR_RR_AUTH = 'owner'; true;`);
     check(
-      'JP1 the picker carries the book sign-in gate: signed out online it reverts to the previous item and shows the sign-in card',
-      jp1 && jp1.work !== 'book' && jp1.signin && jp1.cta && !jp1.wrapShown,
+      'JP1 the book picker is owner-only: a non-owner pick reverts and shows the no-access card',
+      jp1 &&
+        jp1.work !== 'book' &&
+        jp1.card &&
+        /don.t have access/i.test(jp1.h3 || '') &&
+        !jp1.wrapShown,
       jp1
     );
     // JP2 the seed: a picked trade lists its rows, the first row auto-seeds
@@ -4671,7 +4675,7 @@ async function withChrome(fn) {
       }
     }
     // The reload cleared the auth seam; set it again so the gate is pinned.
-    await ev(`window.__MMGR_RR_AUTH = 'in'; true;`);
+    await ev(`window.__MMGR_RR_AUTH = 'owner'; true;`);
 
     // C2 re-baseline (2026-10-18). The JP family priced in JMD, so the reload
     // restores a JMD form - and the calculator now (correctly) refuses to
@@ -4819,7 +4823,7 @@ async function withChrome(fn) {
     })()`);
     await delay(500);
     const ub1 = await ev(`(function(){
-      window.__MMGR_RR_AUTH = 'in';
+      window.__MMGR_RR_AUTH = 'owner';
       var sel = document.getElementById('calc-ubook-select');
       var w = document.getElementById('calc-work');
       var prevWork = w ? w.value : '';
@@ -4971,7 +4975,7 @@ async function withChrome(fn) {
 
     // Removing the active book drops it from the picker and from storage.
     const ub5 = await ev(`(function(){
-      window.__MMGR_RR_AUTH = 'in';
+      window.__MMGR_RR_AUTH = 'owner';
       document.querySelector('[data-action="calcUbookRemove"]').click();
       var sel = document.getElementById('calc-ubook-select');
       var books = [];

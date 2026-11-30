@@ -1709,3 +1709,17 @@ resize handle, grows with the message to a 160px cap and scrolls past it.
 js/calc-ai.js and dist/mmgr.min.css are SHELL assets, so returning clients
 must refetch; calculator.html bumps calc-ai.js?v=13 to v=14 for non-SW
 browsers. No inline script changed - CSP hashes stay.
+
+v730 - RATE-BOOK ACCESS: AI READS THE BOOK, VIEWER IS OWNER-ONLY (owner
+2026-11-29). The assistant's rate grounding now opens with a book scope line
+(name, years, total rate count, trade count) and quotes up to twelve ranked,
+source-tagged rows, so a fresh question gets a real book rate instead of the
+old "the book is silent" answer. The raw book popup stays, but only the
+owner/operator can open it; everyone else gets a "no access to view" card
+that says the rates still price their estimate. A stated total is now a
+measuredQty - named openings are deducted and the net figure is proposed,
+never a request for the wall height behind it. /api/auth/me exposes an owner
+boolean (never the address) for the viewer gate. js/calculator-page.js,
+js/calc-ai.js and calculator.html are SHELL assets, so returning clients must
+refetch; calculator.html bumps the two script query
+strings to v=57 and v=15. No inline script changed - CSP hashes stay.

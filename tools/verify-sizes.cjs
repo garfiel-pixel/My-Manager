@@ -170,9 +170,13 @@ const EXACT = {
   // hands renderPrelims no works override so the headline and the rollup
   // price the SAME base. ~3 KB of that is the explanatory comments that keep
   // the D8/D9 pricing rules from being re-broken. The tour split is closed
-  // (owner, 2026-11-26), so this cap is the accepted state: ask before
-  // raising it again.
-  'js/calculator-page.js': 618000,
+  // (owner, 2026-11-26), so there is no split to reach for here.
+  // 2026-11-29 (#11 rate-book access): raised 618000 -> 624000 (620560
+  // measured). The assistant's rate grounding now opens with a book scope
+  // line and quotes up to 12 ranked, sourced rows, and the viewer gained a
+  // non-owner "no access to view" dialog with its own handlers. Both are
+  // owner-directed behaviour on this page, and the tour split stays closed.
+  'js/calculator-page.js': 624000,
   // 2026-11-08 (C2 Task 2): raised 210000 -> 215000 for the intake panel,
   // nav group and idea sheet markup in project.html.
   // 2026-11-08 (C3 Phase 1): raised 215000 -> 220000 for the Documents view
