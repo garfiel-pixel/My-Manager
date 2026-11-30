@@ -4621,9 +4621,9 @@
       return {
         code: 'fx-missing',
         error:
-          'Nothing on this line is priced in ' +
+          'No exchange rate is set for ' +
           curName +
-          ' yet. ' +
+          ', so nothing on this line can be priced. ' +
           advice +
           ' Or add the ' +
           curName +
