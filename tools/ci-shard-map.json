@@ -1,8 +1,12 @@
 {
   "schema": 1,
-  "generated": "2026-11-30T10:05:18.764Z",
+  "generated": "2026-11-30T11:07:43.465Z",
   "measuredFrom": "cached tmp/ci-steps.json",
-  "phase": 0,
+  "phase": 1,
+  "promotedJobs": [
+    "browser-calc",
+    "browser-app"
+  ],
   "planShards": 3,
   "jobs": {
     "cloud-core": {
@@ -274,7 +278,9 @@
     },
     "browser-calc": {
       "shards": [
-        1
+        1,
+        2,
+        3
       ],
       "planShards": [
         1,
@@ -310,7 +316,7 @@
         {
           "name": "T4: Calculator Playwright UX audit (qa-calc-playwright-audit)",
           "seconds": 21,
-          "shard": 1,
+          "shard": 2,
           "planShard": 2
         },
         {
@@ -322,19 +328,19 @@
         {
           "name": "T4: Calculator golden-case gate (qa-calc-golden)",
           "seconds": 2,
-          "shard": 1,
+          "shard": 2,
           "planShard": 2
         },
         {
           "name": "T4: Quick total + dashboard card waves (qa-calc-assistant)",
           "seconds": 46,
-          "shard": 1,
+          "shard": 3,
           "planShard": 3
         },
         {
           "name": "T4: Itemised materials (qa-mat-items)",
           "seconds": 2,
-          "shard": 1,
+          "shard": 3,
           "planShard": 3
         },
         {
@@ -346,13 +352,13 @@
         {
           "name": "T4: Landing motion language (qa-motion)",
           "seconds": 12,
-          "shard": 1,
+          "shard": 2,
           "planShard": 2
         },
         {
           "name": "T4: Sign-in MMWRP outline (qa-signin-mmwrp)",
           "seconds": 5,
-          "shard": 1,
+          "shard": 2,
           "planShard": 2
         },
         {
@@ -376,61 +382,61 @@
         {
           "name": "T4: Pin, delete-account and removed animation (qa-what-is-this)",
           "seconds": 11,
-          "shard": 1,
+          "shard": 3,
           "planShard": 3
         },
         {
           "name": "T4: Populate every trade, both units, both paths (qa-populate)",
           "seconds": 4,
-          "shard": 1,
+          "shard": 2,
           "planShard": 2
         },
         {
           "name": "T4: Related items (qa-related-items)",
           "seconds": 2,
-          "shard": 1,
+          "shard": 2,
           "planShard": 2
         },
         {
           "name": "T4: Work package relations (qa-relations)",
           "seconds": 7,
-          "shard": 1,
+          "shard": 3,
           "planShard": 3
         },
         {
           "name": "T4: Custom task fields (qa-custom-fields)",
           "seconds": 9,
-          "shard": 1,
+          "shard": 2,
           "planShard": 2
         },
         {
           "name": "T4: Calculator listbox, setting rows, Performance Mode (qa-calc-controls)",
           "seconds": 33,
-          "shard": 1,
+          "shard": 2,
           "planShard": 2
         },
         {
           "name": "T2: Sync bond E2E (file trip keeps the cloud twin link + re-sync merge)",
           "seconds": 103,
-          "shard": 1,
+          "shard": 2,
           "planShard": 2
         },
         {
           "name": "T4: Fixed-element containment (qa-fixed-containment)",
           "seconds": 5,
-          "shard": 1,
+          "shard": 2,
           "planShard": 2
         },
         {
           "name": "T4: Assistant float and pin (qa-ai-float)",
           "seconds": 12,
-          "shard": 1,
+          "shard": 3,
           "planShard": 3
         },
         {
           "name": "T4: Quiet chrome, no pill boxes (qa-chrome)",
           "seconds": 25,
-          "shard": 1,
+          "shard": 3,
           "planShard": 3
         },
         {
@@ -442,7 +448,7 @@
         {
           "name": "T4: BOQ to budget bridge (qa-boq-bridge)",
           "seconds": 16,
-          "shard": 1,
+          "shard": 2,
           "planShard": 2
         },
         {
@@ -454,19 +460,19 @@
         {
           "name": "T4: Weekly tracking and report (qa-weekly)",
           "seconds": 6,
-          "shard": 1,
+          "shard": 3,
           "planShard": 3
         },
         {
           "name": "T4: Admin auto-update for cloud projects (qa-admin-autosave)",
           "seconds": 18,
-          "shard": 1,
+          "shard": 3,
           "planShard": 3
         },
         {
           "name": "T4: First-project tour (qa-first-project-tour)",
           "seconds": 12,
-          "shard": 1,
+          "shard": 2,
           "planShard": 2
         },
         {
@@ -484,25 +490,25 @@
         {
           "name": "T4: Theme and Performance Mode independence (qa-theme-perf)",
           "seconds": 14,
-          "shard": 1,
+          "shard": 3,
           "planShard": 3
         },
         {
           "name": "T4: Cloud list survives a refresh and a failed fetch (qa-cloud-refresh)",
           "seconds": 9,
-          "shard": 1,
+          "shard": 2,
           "planShard": 2
         },
         {
           "name": "T4: The workspace adopts the plan the server reports (qa-team-tier)",
           "seconds": 11,
-          "shard": 1,
+          "shard": 3,
           "planShard": 3
         },
         {
           "name": "T4: The plan control is really on screen (qa-plan-badge)",
           "seconds": 70,
-          "shard": 1,
+          "shard": 3,
           "planShard": 3
         },
         {
@@ -514,26 +520,28 @@
         {
           "name": "T4: Sign-in posts the nonce the credential proves (qa-google-nonce)",
           "seconds": 5,
-          "shard": 1,
+          "shard": 3,
           "planShard": 3
         },
         {
           "name": "T4: Phone picker is a chooser, not a field (qa-calc-picker-mobile)",
           "seconds": 4,
-          "shard": 1,
+          "shard": 3,
           "planShard": 3
         },
         {
           "name": "T4: Calc S2 gate (C6 sticky + C7 switch rows + X-1/X-2)",
           "seconds": 2,
-          "shard": 1,
+          "shard": 3,
           "planShard": 3
         }
       ]
     },
     "browser-app": {
       "shards": [
-        1
+        1,
+        2,
+        3
       ],
       "planShards": [
         1,
@@ -557,7 +565,7 @@
         {
           "name": "T4: Drive token state contract (state gate)",
           "seconds": 16,
-          "shard": 1,
+          "shard": 2,
           "planShard": 2
         },
         {
@@ -569,19 +577,19 @@
         {
           "name": "T4: Auth limits (reset/day, lockout ladder, generic collision)",
           "seconds": 0,
-          "shard": 1,
+          "shard": 3,
           "planShard": 3
         },
         {
           "name": "T4: AI + model wiring battery (qa-ai)",
           "seconds": 25,
-          "shard": 1,
+          "shard": 2,
           "planShard": 2
         },
         {
           "name": "T4: T-AIWIN - AI window layout and docking (qa-ai-win)",
           "seconds": 13,
-          "shard": 1,
+          "shard": 2,
           "planShard": 2
         },
         {
@@ -599,19 +607,19 @@
         {
           "name": "T4: Progress readouts on slow waits (qa-progress-readouts)",
           "seconds": 6,
-          "shard": 1,
+          "shard": 2,
           "planShard": 2
         },
         {
           "name": "T4: AI unavailable on view-only projects (qa-ai-viewonly)",
           "seconds": 8,
-          "shard": 1,
+          "shard": 3,
           "planShard": 3
         },
         {
           "name": "T4: AI accent follows the theme (qa-ai-theme)",
           "seconds": 2,
-          "shard": 1,
+          "shard": 3,
           "planShard": 3
         },
         {
@@ -623,25 +631,25 @@
         {
           "name": "T4: v11 feature battery (qa-v11)",
           "seconds": 20,
-          "shard": 1,
+          "shard": 2,
           "planShard": 2
         },
         {
           "name": "T4: P1 core battery (qa-p1)",
           "seconds": 11,
-          "shard": 1,
+          "shard": 2,
           "planShard": 2
         },
         {
           "name": "T4: Theme persistence + system follow (verify-theme-cdp)",
           "seconds": 42,
-          "shard": 1,
+          "shard": 2,
           "planShard": 2
         },
         {
           "name": "T4: Dialog controls actually change (qa-modals)",
           "seconds": 3,
-          "shard": 1,
+          "shard": 3,
           "planShard": 3
         },
         {
@@ -653,43 +661,43 @@
         {
           "name": "T4: App shell - rail gutter + one tab (qa-appshell)",
           "seconds": 72,
-          "shard": 1,
+          "shard": 2,
           "planShard": 2
         },
         {
           "name": "T4: Every dashboard number is a door (qa-dashboard-links)",
           "seconds": 30,
-          "shard": 1,
+          "shard": 2,
           "planShard": 2
         },
         {
           "name": "T4: Scrub and smart entry (qa-scrub-controls)",
           "seconds": 5,
-          "shard": 1,
+          "shard": 2,
           "planShard": 2
         },
         {
           "name": "T4: The completion ring and its contributors (qa-dashboard-ring)",
           "seconds": 26,
-          "shard": 1,
+          "shard": 3,
           "planShard": 3
         },
         {
           "name": "T4: Gantt header, pan and cascade (qa-gantt-cascade)",
           "seconds": 10,
-          "shard": 1,
+          "shard": 2,
           "planShard": 2
         },
         {
           "name": "T4: RACI matrix surface and keys (qa-raci-matrix)",
           "seconds": 4,
-          "shard": 1,
+          "shard": 2,
           "planShard": 2
         },
         {
           "name": "T4: On-hold banner and finalize gate (qa-onhold-gate)",
           "seconds": 5,
-          "shard": 1,
+          "shard": 3,
           "planShard": 3
         },
         {
@@ -701,13 +709,13 @@
         {
           "name": "T4: Sign out asks first (qa-signout-confirm)",
           "seconds": 10,
-          "shard": 1,
+          "shard": 3,
           "planShard": 3
         },
         {
           "name": "T4: First-load shell - flat + one-shot rail demo (qa-shell-first-load)",
           "seconds": 13,
-          "shard": 1,
+          "shard": 3,
           "planShard": 3
         },
         {
@@ -719,19 +727,19 @@
         {
           "name": "T4: Section accelerator - side buttons + pins (qa-section-accelerator)",
           "seconds": 8,
-          "shard": 1,
+          "shard": 3,
           "planShard": 3
         },
         {
           "name": "T4: Boot skeleton mirrors the real shell (qa-shell-skeleton)",
           "seconds": 1,
-          "shard": 1,
+          "shard": 2,
           "planShard": 2
         },
         {
           "name": "T4: Gold focus edge is a soft gold, not white (qa-gold-edge)",
           "seconds": 2,
-          "shard": 1,
+          "shard": 2,
           "planShard": 2
         },
         {
@@ -743,19 +751,19 @@
         {
           "name": "T4: Seam wave motion contract (qa-landing-motion)",
           "seconds": 57,
-          "shard": 1,
+          "shard": 3,
           "planShard": 3
         },
         {
           "name": "T4: Landing AI is lazy, waits, answers, offline fallback (qa-landing-ai)",
           "seconds": 4,
-          "shard": 1,
+          "shard": 3,
           "planShard": 3
         },
         {
           "name": "T4: Finish-target and expiry notices (qa-notice-watchers)",
           "seconds": 2,
-          "shard": 1,
+          "shard": 3,
           "planShard": 3
         },
         {
@@ -767,7 +775,7 @@
         {
           "name": "T4: Collaboration panel single-line names (qa-team-collaboration)",
           "seconds": 1,
-          "shard": 1,
+          "shard": 2,
           "planShard": 2
         },
         {
@@ -779,7 +787,7 @@
         {
           "name": "T4: Three code names + restore recap (qa-code-names)",
           "seconds": 7,
-          "shard": 1,
+          "shard": 2,
           "planShard": 2
         },
         {
@@ -791,25 +799,25 @@
         {
           "name": "T4: Procurement pack (qa-procurement)",
           "seconds": 22,
-          "shard": 1,
+          "shard": 3,
           "planShard": 3
         },
         {
           "name": "T4: Cookie consent + storage inventory (qa-consent)",
           "seconds": 19,
-          "shard": 1,
+          "shard": 3,
           "planShard": 3
         },
         {
           "name": "T4: Controls drawer IA gate (qa-controls-ia)",
           "seconds": 6,
-          "shard": 1,
+          "shard": 3,
           "planShard": 3
         },
         {
           "name": "T4: Search core gate (qa-search-core)",
           "seconds": 3,
-          "shard": 1,
+          "shard": 3,
           "planShard": 3
         },
         {
@@ -821,7 +829,7 @@
         {
           "name": "T4: MCP admin panel gate (qa-mcp-admin-panel)",
           "seconds": 15,
-          "shard": 1,
+          "shard": 3,
           "planShard": 3
         },
         {
@@ -833,7 +841,7 @@
         {
           "name": "T4: Wide-monitor fill (qa-widescreen)",
           "seconds": 34,
-          "shard": 1,
+          "shard": 3,
           "planShard": 3
         },
         {
@@ -851,13 +859,13 @@
         {
           "name": "T4: Landing UI spec (qa-landing-ui)",
           "seconds": 44,
-          "shard": 1,
+          "shard": 3,
           "planShard": 3
         },
         {
           "name": "T4: Card parity (qa-card-parity)",
           "seconds": 10,
-          "shard": 1,
+          "shard": 2,
           "planShard": 2
         },
         {
@@ -881,13 +889,13 @@
         {
           "name": "T4: Skeletons (qa-skeletons)",
           "seconds": 3,
-          "shard": 1,
+          "shard": 2,
           "planShard": 2
         },
         {
           "name": "T4: Sign-in layout (qa-signin-layout)",
           "seconds": 4,
-          "shard": 1,
+          "shard": 2,
           "planShard": 2
         },
         {

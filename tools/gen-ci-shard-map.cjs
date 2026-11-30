@@ -8,14 +8,16 @@
    Usage:
      node tools/gen-ci-shard-map.cjs --from tmp/ci-steps.json
      node tools/gen-ci-shard-map.cjs --run 46331776899
-     node tools/gen-ci-shard-map.cjs --from tmp/ci-steps.json --phase 1
+     node tools/gen-ci-shard-map.cjs --from tmp/ci-steps.json --phase 1 --phase-jobs browser-app,browser-calc
      node tools/gen-ci-shard-map.cjs --from tmp/ci-steps.json --dry-run
 
    --from reads cached step timings (array of {job, steps:[{name,seconds}]}
    or the raw Actions /jobs payload). --run fetches the Actions API.
    --phase 0 (default) emits shards:[1] and shard:1 for every step, so the
    static gate can prove the assignment model with no behaviour change.
-   --phase 1 promotes planShard into shard and sets shards:[1..N].
+   --phase 1 promotes planShard into shard and sets shards:[1..N] for the
+   jobs named by --phase-jobs (all four when omitted); Phase 1 shards only
+   the browser jobs, Phase 2 adds the cloud jobs.
 
    Shared constants are exported so tools/verify-ci-shards.cjs uses the
    same model instead of a second copy that can drift.
@@ -79,7 +81,15 @@ function testStepNames(doc, job) {
 }
 
 function parseArgs(argv) {
-  const out = { from: '', run: '', out: DEFAULT_OUT, phase: 0, shards: 3, dryRun: false };
+  const out = {
+    from: '',
+    run: '',
+    out: DEFAULT_OUT,
+    phase: 0,
+    shards: 3,
+    phaseJobs: null,
+    dryRun: false
+  };
   for (let i = 0; i < argv.length; i++) {
     const a = argv[i];
     if (a === '--from') {
@@ -92,6 +102,11 @@ function parseArgs(argv) {
       out.phase = Number(argv[++i]);
     } else if (a === '--shards') {
       out.shards = Number(argv[++i]);
+    } else if (a === '--phase-jobs') {
+      out.phaseJobs = argv[++i]
+        .split(',')
+        .map(s => s.trim())
+        .filter(Boolean);
     } else if (a === '--dry-run') {
       out.dryRun = true;
     } else if (a === '--help' || a === '-h') {
@@ -108,6 +123,12 @@ function parseArgs(argv) {
   }
   if (!Number.isInteger(out.shards) || out.shards < 1 || out.shards > 6) {
     throw new Error('--shards must be an integer between 1 and 6');
+  }
+  if (out.phaseJobs) {
+    const unknown = out.phaseJobs.filter(n => HEAVY_JOBS.indexOf(n) === -1);
+    if (unknown.length) {
+      throw new Error('--phase-jobs names unknown jobs: ' + unknown.join(','));
+    }
   }
   return out;
 }
@@ -313,8 +334,11 @@ function buildManifest(cached, doc, opts) {
         }
       }
     }
+    /* Phase 1 promotes only the browser jobs; cloud jobs keep one shard
+       until Phase 2. --phase-jobs narrows the promotion per wave. */
+    const promoted = opts.phase > 0 && (!opts.phaseJobs || opts.phaseJobs.indexOf(job) > -1);
     jobs[job] = {
-      shards: opts.phase === 0 ? [1] : Array.from({ length: opts.shards }, (_, i) => i + 1),
+      shards: promoted ? Array.from({ length: opts.shards }, (_, i) => i + 1) : [1],
       planShards: Array.from({ length: opts.shards }, (_, i) => i + 1),
       planSeconds: groups.map(g => g.seconds),
       /* Recorded at generation time so the runtime gate needs no checkout
@@ -328,7 +352,7 @@ function buildManifest(cached, doc, opts) {
           {
             name,
             seconds: secs[name] || 0,
-            shard: opts.phase === 0 ? 1 : shardOf[name],
+            shard: promoted ? shardOf[name] : 1,
             planShard: shardOf[name]
           },
           meta[name] || {}
@@ -341,6 +365,7 @@ function buildManifest(cached, doc, opts) {
     generated: new Date().toISOString(),
     measuredFrom: opts.run ? 'run ' + opts.run : 'cached ' + opts.from,
     phase: opts.phase,
+    promotedJobs: HEAVY_JOBS.filter(j => jobs[j].shards.length > 1),
     planShards: opts.shards,
     jobs
   };
