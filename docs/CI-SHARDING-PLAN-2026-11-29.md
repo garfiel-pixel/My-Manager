@@ -289,6 +289,12 @@ confirm the run shows the failure in shard 2, that shards 1 and 3 still complete
 (`fail-fast: false`), that `summary` is red, and that the runtime gate reports
 the missing step; then revert.
 
+Implementation note: the generator gained `--phase-jobs` so Phase 1 can
+promote only the browser jobs while the cloud jobs stay at one shard; without
+it a phase-1 manifest made the static gate (correctly) reject the unchanged
+cloud matrices. The CI coverage gate ignores `Job summary (` run blocks by
+name, so shard-labelling those echoes does not look like a dropped step.
+
 ### Phase 2 — shard `cloud-auth` and `cloud-core` (`[1,2,3]`)
 
 Same mechanic, plus the cloud-specific rules:
