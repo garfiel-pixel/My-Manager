@@ -16280,7 +16280,8 @@
           bookRows.length +
           ' rates across ' +
           Object.keys(scopeTrades).length +
-          ' trades. Quote a rate from the rows below when one matches the question; if none matches, say the book is silent on that item.'
+          ' trades. Quote a rate from the rows below when one matches the question; if none matches, say the book is silent on that item. ' +
+          'Every figure below is a LABOUR rate for the work - the crew that does the task. It is not a material price: the client may buy the materials, and a material rate is supplied by the user if they want a full price. Never withhold a labour figure or a proposal because no material rate is given.'
       );
       var scoredRows = [];
       bookRows.forEach(function (r) {
@@ -17043,6 +17044,38 @@
           mt.checked = true;
         }
       }
+      // OWNER 2026-11-30: the shipped book's figure is the LABOUR rate for the
+      // work, quoted in JMD, and it lives in #calc-allin - the split material and
+      // labour boxes carry no book money. On a saved 'measured' basis the dry
+      // run then found no rate and Populate refused the line, which surfaced to
+      // the user as "I could not select blockwall". When a book-filled all-in
+      // figure is present and no split rate was typed, price from the book's own
+      // basis. A figure the user typed is never moved, and they can still pick
+      // another basis afterwards.
+      try {
+        var bSel = $('calc-basis');
+        var bAll = $('calc-allin');
+        var bMat = $('calc-rate-mat');
+        var bLab = $('calc-rate-lab');
+        var bRate = bAll ? parseFloat(bAll.value) : NaN;
+        var bookFilled =
+          bAll &&
+          bAll.dataset.model != null &&
+          String(bAll.value) === String(bAll.dataset.model) &&
+          isFinite(bRate) &&
+          bRate > 0;
+        var noSplit =
+          (!bMat || String(bMat.value || '').trim() === '') &&
+          (!bLab || String(bLab.value || '').trim() === '');
+        if (bSel && bSel.value === 'measured' && bookFilled && noSplit) {
+          bSel.value = 'allin';
+          if (typeof syncBasis === 'function') {
+            syncBasis();
+          }
+        }
+      } catch (e) {
+        /* a form without the basis chooser keeps its own path */
+      }
       // Diagnose BEFORE rendering, so the reply names the box that is actually
       // short instead of the old blanket "those figures do not price".
       var chk = calcCheck(v);
@@ -17063,7 +17096,12 @@
         // be selected instead of guessing.
         var why = null;
         try {
-          var probe = computeFor(readState());
+          // Ask the SAME entry point the render used, with the currency/FX and
+          // model markers attached. The old probe called the pure engine on a
+          // bare readState(), so it priced happily where render() had refused
+          // and the reply blamed the work-item selection instead of naming the
+          // real reason.
+          var probe = compute();
           why = probe && probe.error ? String(probe.error) : null;
         } catch (e) {
           why = null;

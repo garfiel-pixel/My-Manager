@@ -221,6 +221,35 @@ Run these checks systematically across every relevant file, not just the one cur
     sliced at 600 chars), and keep the raw snapshots after it. A boolean chain plus a
     pre-click snapshot cost two CI cycles and still could not say which assertion was red.
 
+30. **A diagnosis probe must call the same entry point as the real render, and
+    a single-source price must follow its own basis** — on 2026-11-30 the
+    calculator's Populate refused blockwall with "I could not select blockwall"
+    even though the selection had worked. The saved basis was `measured` (split
+    material/labour), but the JMD rate book carries ONE all-in figure in
+    `#calc-allin` and no split; with no FX rate the engine's USD-model guard
+    refused the line. The fallback diagnose step then called the PURE engine
+    (`computeFor(readState())`) while render used the DOM wrapper (`compute()`,
+    which attaches `_fxMissing`), so the probe priced happily, `why` was null,
+    and the reply blamed the work item. Two durable rules: (a) when a line has
+    one prefilled figure and empty split boxes, make the entry path follow that
+    figure's own basis instead of asking the user for a rate the source never
+    carried; (b) any "why did it fail" probe must go through the SAME function
+    the failing path used, including all its flags — a pure helper on a bare
+    state is a different question. Grep for `computeFor(readState())` and for
+    a fallback that guesses the reason when `why` is null.
+31. **An explicit unit word beats the current selector — and local QA 429s are
+    harness artifacts** — the owner typed "square feet" while the calculator
+    showed imperial and the assistant declared metric, converting the number.
+    The prompt must state that a unit word the USER typed is authoritative
+    over the visible selector (`sq ft`/`ft2` imperial, `m2`/`sqm` metric) and
+    that the figure is copied verbatim; the page must switch its own unit flag
+    from the proposal's declared `units` on every line shape. Separately, a
+    sharded lane runs many suites against ONE wrangler dev instance, so by the
+    time `qa-health-sweep` loads pages the shared per-IP bucket can return
+    429 (`/api/*` and the presence WebSocket). Classify local-QA 429s as
+    expected but never production 429s, and keep 5xx/404 as real findings —
+    a flaky `main` is a red gate waiting for a busy runner, not a product bug.
+
 ## Owner reversals are contract changes too
 
 When the owner reverses an earlier decision ("the assistant may now read the book", "turn the UI off for everyone but the owner"), treat it like any other app-contract change and re-baseline every harness that asserts the OLD rule. The 2026-11-29 #11 wave broke four gate families (`N1`-`N6` in `qa-calc-assistant.cjs`, `WU4` in `qa-calculator-page.cjs`, `RB-Auth1`/`JP1` in `qa-calculator-page.cjs`) because they still asserted the 2026-11-17 "the book is withheld" contract after the assistant began quoting it.

@@ -27,10 +27,16 @@
        nowhere in the page on disk; anything else stays a finding.
      - accounts.google.com/gsi/* 400/403 - Google rejects 127.0.0.1 as an
        unregistered OAuth origin; works on the real domain.
-     - /api/* 401/403 - the signed-out gate. There is no session in a fresh
-       browser profile, by design.
-     - /api/* 404 and the presence WebSocket upgrade failure when QA_BASE is
-       the static dev server (serve.cjs mirrors only part of the Worker API).
+   - /api/* 401/403 - the signed-out gate. There is no session in a fresh
+     browser profile, by design.
+   - /api/* 429 (and the presence WebSocket's "Unexpected response code: 429")
+     when QA_BASE is a LOCAL server. A sharded cloud lane runs many suites
+     against ONE wrangler dev instance before the sweep, so its shared
+     per-IP bucket can be exhausted by the time the sweep loads the pages.
+     That is a QA-harness artifact, not a product finding; production bases
+     are never exempted. Classified, not hidden: the count is still reported.
+   - /api/* 404 and the presence WebSocket upgrade failure when QA_BASE is
+     the static dev server (serve.cjs mirrors only part of the Worker API).
    Everything else (5xx, missing assets, unexpected 404s) is a real finding,
    and generic "Failed to load resource" console lines are dropped because the
    URL-level response check above already carries that signal.
@@ -88,6 +94,9 @@ const LEAK_RE = /\bundefined\b|\bNaN\b|\[object Object\]/;
 
 // The static dev server (serve.cjs) mirrors only part of the Worker API.
 const IS_DEV_SERVER = /:8765\b/.test(BASE);
+// Both local QA servers share a per-IP rate bucket across every suite in a
+// lane. A 429 there is a harness artifact; on a real domain it is a finding.
+const IS_LOCAL_QA = /(127\.0\.0\.1|localhost)/.test(BASE);
 
 function isExpectedOnLocalhost(url, status) {
   const u = String(url || '');
@@ -98,6 +107,9 @@ function isExpectedOnLocalhost(url, status) {
     if (status === 401 || status === 403) {
       return true;
     } // signed-out gate
+    if (IS_LOCAL_QA && status === 429) {
+      return true;
+    } // shared local QA rate bucket, exhausted by earlier suites in the lane
     if (IS_DEV_SERVER && (status === 404 || status === 0)) {
       return true;
     } // no route mirror
@@ -126,6 +138,15 @@ function isExpectedConsoleMessage(txt) {
   // /api/cloud/presence upgrade always fails there. On wrangler dev the DO
   // exists and a failure would be a genuine finding.
   if (IS_DEV_SERVER && /WebSocket connection to .*\/api\/cloud\/presence/i.test(t)) {
+    return true;
+  }
+  // On wrangler dev the presence DO exists, so a failure there is normally a
+  // real finding - EXCEPT a 429, which is the shared local bucket again.
+  if (
+    IS_LOCAL_QA &&
+    /WebSocket connection to .*\/api\/cloud\/presence/i.test(t) &&
+    /\b429\b/.test(t)
+  ) {
     return true;
   }
   return false;
