@@ -271,10 +271,10 @@ manifest, and let the static gate check it.
 
 **Gate:** `npm run verify` green; `verify-ci-coverage` 12/12;
 `verify-ci-shards` 56/56; `verify-ci-shard-runtime` 27/27 against cached API
-output; registry 255/255; both gates teeth-tested. PR run at 1 shard still
-to be confirmed green via the Rule 10 flow.
+output; registry 255/255; both gates teeth-tested. The 1-shard PR run was
+confirmed green (PR #88, run `46402817668`).
 
-### Phase 1 — shard the two pure-browser jobs (`[1,2,3]`)
+### Phase 1 — shard the two pure-browser jobs (`[1,2,3]`) — DONE 2026-11-30
 
 `browser-app` and `browser-calc` first: they are the longest, and they have no
 shared D1 state (each shard starts its own `serve.cjs`).
@@ -306,7 +306,7 @@ against a captured real Actions payload with one shard-2 step marked skipped
 (26/27, `FAIL browser-app: every mapped step ran`) instead of a throwaway
 failing push, proving the same gate without putting a red commit on `main`.
 
-### Phase 2 — shard `cloud-auth` and `cloud-core` (`[1,2,3]`)
+### Phase 2 — shard `cloud-auth` and `cloud-core` (`[1,2,3]`) — DONE 2026-11-30
 
 Same mechanic, plus the cloud-specific rules:
 
@@ -316,6 +316,20 @@ Same mechanic, plus the cloud-specific rules:
   so it must not share a shard with anything else.
 
 **Gate:** PR run green, whole-run wall ≤ 380 s, runtime gate green.
+
+**Result (shipped 2026-11-30):** PR #93 merged as `f8d7dc0`. The PR run
+`46441374034` was green, and the `summary` runtime gate passed 27/27 on the
+real payload (`cloud-core: all 3 shard job(s) reported`, `cloud-auth: all 3`,
+browser jobs 3 each; every mapped step ran exactly once, no duplicates or
+failures, setup/cleanup in every shard). Shard wall times: `cloud-core`
+5m55s / 2m48s / 2m23s (the 355 s first shard is the RBAC floor plus setup, under
+the 380 s gate), `cloud-auth` 4m9s / 4m12s / 5m4s. Whole-run wall was the
+355 s `cloud-core (1)` job, so the ≤ 380 s gate was met before the Phase 4 RBAC
+work. Every shared-`:8787` cloud harness mints its own project and each shard
+gets its own `--persist-to`, so the real run also confirmed no cross-shard state
+dependency. The teeth test used a captured synthetic payload with one
+`cloud-core` shard-2 step skipped (26/27, `FAIL cloud-core: every mapped step
+ran`), the same pattern as Phase 1.
 
 ### Phase 3 — `qa-team-ui.cjs` sleeps → wait-for-condition
 
