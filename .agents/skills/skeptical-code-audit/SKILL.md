@@ -249,6 +249,15 @@ step that hits the Actions API an explicit
 `env: GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}` alongside `permissions:
 actions: read`.
 
+Browser harnesses have a parallel trap: a short Chrome-DevTools readiness
+budget. `qa-full.cjs` used to poll `/json/version` for 18 s (60 x 300 ms) and
+then fall straight into an unguarded `fetch` — on a contended CI runner Chrome
+needs longer, so it dies with a bare `FATAL: fetch failed` (seen 2026-11-05 and
+2026-11-30). Give the readiness loop a generous budget (60 s), and on timeout
+kill the spawned browser and throw an error that names the cause, never a bare
+fetch failure. When a sharded lane flakes in one shard but the same commit
+passed its PR run, suspect this class before the app.
+
 ## Reporting findings
 
 Structure the final report as:
