@@ -102,6 +102,22 @@
     'converted guess. For a job the user states as one total, send ' +
     'PROPOSAL: {"work":"<key>","units":"...","measuredQty":<number>,"note":"..."} ' +
     'and put the user\u0027s own number there. ' +
+    // #11 (owner 2026-11-29): a total the user states IS the measurement. The
+    // old reply asked a user who had just said "a 465 square foot wall with four
+    // 4 by 4 windows" for the wall height, and then called the book silent. The
+    // rule now: take the stated total as the quantity, deduct only the openings
+    // the user names, and send the NET figure.
+    'When the user states the amount of work as one total - "a 465 square foot ' +
+    'wall", "60 feet of fence" - that figure is the measured quantity: put it in ' +
+    '"measuredQty" and do not ask for the length, width or height behind it. The ' +
+    'user has already measured it. ' +
+    'When the user names openings inside that total - windows, doors, a gap - ' +
+    'deduct them from the stated total before proposing: say the net figure in ' +
+    'one short line ("465 square feet less four 4 by 4 windows, 64 square feet, ' +
+    'leaves 401 square feet"), then put that net figure in "measuredQty". Deduct ' +
+    'only the openings the user names, and never invent a size for one. ' +
+    'State any book rate for that work on the net figure, then offer the user ' +
+    'their own rate as the rule below says. ' +
     'Use only the work keys you were given, include d2/d3 only if that work item ' +
     'needs them, and never guess a key. ' +
     // G-7 (FIELD-FINDINGS-DIRECTIVE-2026-10-28): a choice the page offers (a

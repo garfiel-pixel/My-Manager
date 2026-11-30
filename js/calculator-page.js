@@ -7323,40 +7323,43 @@
     syncBookPickNote();
   }
   // Retained as a no-op seam: callers used to kick the one full-book load from
-  // the picker. There is no whole book now (owner 2026-11-17), so nothing to
-  // start; the per-id rate lookup happens only when a priced line needs it.
-  // The picker IS rate-book access, so it carries the book's own sign-in
-  // gate (owner 2026-10-13: to access the rate book, you sign in - free,
-  // no premium): a signed-OUT visit online steps back to the previous work
-  // item and shows the same sign-in card the book uses; offline or with an
-  // unverifiable answer it OPENS (offline-first is sacred - same rule as the
-  // book card). window.__MMGR_RR_AUTH is the QA seam, exactly as for the card.
+  // the picker. There is no whole book now, so nothing to start; the per-id
+  // rate lookup happens only when a priced line needs it.
+  // The "pick a planning rate" work item IS raw-book browsing, so only the
+  // OWNER may enter it (owner 2026-11-29, supersedes the 2026-10-13 sign-in
+  // gate). Every other account - signed in or not, and any unverifiable
+  // answer - steps back to the previous work item and shows the no-access
+  // card. Ordinary users still price from the book through the normal work
+  // items (blockwall, paint, tile ...), which apply book rates internally.
+  // window.__MMGR_RR_AUTH is the QA seam, exactly as for the card.
   function bookGateOnWorkChange() {
     const sel = $('calc-work');
     if (!sel || sel.value !== 'book') {
       return;
     }
-    const known =
-      window.__MMGR_RR_AUTH === 'in' || window.__MMGR_RR_AUTH === 'out'
+    const seam =
+      window.__MMGR_RR_AUTH === 'owner' ||
+      window.__MMGR_RR_AUTH === 'in' ||
+      window.__MMGR_RR_AUTH === 'out'
         ? window.__MMGR_RR_AUTH
-        : _rrAuth;
+        : null;
+    const known = seam || _rrAuth;
     const reject = function () {
       if (($('calc-work') || {}).value !== 'book') {
         return;
       }
-      renderRateBookSigninCard();
+      renderRateBookNoAccessCard();
       sel.value = _prevWork && WORK[_prevWork] ? _prevWork : 'custom';
       syncLabels();
     };
-    if (known === 'out') {
-      reject();
-      return;
-    }
-    if (known === 'in') {
+    if (known) {
+      if (known !== 'owner') {
+        reject();
+      }
       return;
     }
     rrAuthState().then(function (s) {
-      if (s === 'out') {
+      if (s !== 'owner') {
         reject();
       }
     });
@@ -7759,20 +7762,26 @@
     }
     renderRateBookCard();
   }
-  // OWNER 2026-10-13 ("To access the rate book, you have to sign in. No
-  // premium needed"): the book opens for a SIGNED-IN account - Free included.
-  // The probe is GET /api/auth/me (the Worker's own session endpoint).
-  //   'in'    -> signed in, open the book.
-  //   'out'   -> signed out, show the sign-in card instead.
-  //   'unknow'-> no answer we can trust: a static dev server (404), an offline
-  //             device, or a Worker hiccup. Offline-first is sacred, so the
-  //             book OPENS rather than brick itself over an unverifiable state
-  //             - a real signed-out visit online always answers 'out'.
+  // OWNER 2026-11-29 (supersedes 2026-10-13): the raw rate book is a
+  // My MaNaGeR trade secret and only the OWNER/OPERATOR may open it. Every
+  // other account - signed in or not - sees the no-access card, but the rates
+  // still apply in pricing. The probe is GET /api/auth/me, which now carries
+  // an `owner` boolean (never the address).
+  //   'owner' -> the owner account, open the book.
+  //   'in'    -> any other signed-in account, show the no-access card.
+  //   'out'   -> signed out, show the no-access card.
+  //   'unknown'-> no answer we can trust (static dev server, offline, Worker
+  //             hiccup). Deny by default: the book is hidden unless ownership
+  //             is proven, which is the owner's explicit instruction.
   // window.__MMGR_RR_AUTH is the QA seam (qa-calculator-page RB-Auth gates):
-  // set it to 'in' or 'out' to pin the branch without a live Worker.
+  // set it to 'owner', 'in' or 'out' to pin the branch without a live Worker.
   let _rrAuth = null;
   function rrAuthState() {
-    if (window.__MMGR_RR_AUTH === 'in' || window.__MMGR_RR_AUTH === 'out') {
+    if (
+      window.__MMGR_RR_AUTH === 'owner' ||
+      window.__MMGR_RR_AUTH === 'in' ||
+      window.__MMGR_RR_AUTH === 'out'
+    ) {
       return Promise.resolve(window.__MMGR_RR_AUTH);
     }
     if (_rrAuth) {
@@ -7784,7 +7793,10 @@
           return 'unknown';
         }
         return r.json().then(function (d) {
-          return d && d.ok && d.user ? 'in' : 'out';
+          if (!(d && d.ok && d.user)) {
+            return 'out';
+          }
+          return d.user.owner === true ? 'owner' : 'in';
         });
       })
       .catch(function () {
@@ -7795,14 +7807,17 @@
         return s;
       });
   }
-  // The signed-out card: same overlay shell as the book, plainly worded.
-  function renderRateBookSigninCard() {
+  // OWNER 2026-11-29: the raw book is owner-only. Every other account gets
+  // this plainly worded card in the same overlay shell; the rates still apply
+  // in pricing, so the card says so instead of implying the calculator is
+  // crippled.
+  function renderRateBookNoAccessCard() {
     const card = document.createElement('div');
     card.id = 'calc-ratebook-card';
     card.className = 'card rr-overlay';
     card.setAttribute('role', 'dialog');
     card.setAttribute('aria-modal', 'true');
-    card.setAttribute('aria-label', 'Sign in to open the ' + RATEBOOK_NAME);
+    card.setAttribute('aria-label', 'Rate book access');
     card.innerHTML =
       '<div class="rr-panel rr-panel-s">' +
       '<div class="rr-head">' +
@@ -7816,13 +7831,12 @@
       '<button type="button" class="bcp-rr-x" data-action="rrClose" aria-label="Close" title="Close"><svg class="ico" aria-hidden="true"><use href="css/mmgr-icons.svg#i-x"></use></svg></button>' +
       '</div>' +
       '<div class="rr-signin">' +
-      '<h3>Sign in to open the rate book</h3>' +
-      '<p>The ' +
+      '<h3>You don\u2019t have access to view the rate book</h3>' +
+      '<p>The rates still work throughout the calculator: choose a work item and the ' +
       RATEBOOK_NAME +
-      ' is free on every plan, Free included. Sign in so your rate views can follow you between devices. Your projects stay on this device either way.</p>' +
+      ' rate is applied to your estimate. Only the My MaNaGeR team can browse the raw book.</p>' +
       '<div class="rr-signin-cta">' +
-      '<a class="btn btn-g" href="/app?next=/calculator">Sign in</a>' +
-      '<button type="button" class="btn btn-ghost" data-action="rrClose">Not now</button>' +
+      '<button type="button" class="btn btn-g" data-action="rrClose">Got it</button>' +
       '</div>' +
       '</div>' +
       '</div>';
@@ -7876,15 +7890,19 @@
     // QA seam): a repeat open must stay instant and synchronous - the toggle
     // contract the page and its harnesses rely on. The first click in a real
     // session still probes the network before deciding.
-    const known =
-      window.__MMGR_RR_AUTH === 'in' || window.__MMGR_RR_AUTH === 'out'
+    const seam =
+      window.__MMGR_RR_AUTH === 'owner' ||
+      window.__MMGR_RR_AUTH === 'in' ||
+      window.__MMGR_RR_AUTH === 'out'
         ? window.__MMGR_RR_AUTH
-        : _rrAuth;
-    if (known === 'in' || known === 'out') {
-      if (known === 'out') {
-        renderRateBookSigninCard();
-      } else {
+        : null;
+    const known = seam || _rrAuth;
+    if (known) {
+      // Only the owner sees the raw book; everyone else gets the no-access card.
+      if (known === 'owner') {
         renderRateBookCard();
+      } else {
+        renderRateBookNoAccessCard();
       }
       return;
     }
@@ -7892,10 +7910,10 @@
       if (document.getElementById('calc-ratebook-card')) {
         return; // a second click won the race; it already toggled
       }
-      if (s === 'out') {
-        renderRateBookSigninCard();
-      } else {
+      if (s === 'owner') {
         renderRateBookCard();
+      } else {
+        renderRateBookNoAccessCard();
       }
     });
   }
@@ -16237,6 +16255,46 @@
       // panel also passes the current line's work key).
       var q = rateNorm(query || '');
       var qTokens = rateExpandQuery(rateTokens(query || ''));
+      // OWNER 2026-11-29: the assistant MAY read the book (owner directive:
+      // "the ai should have full access to the book"). Build the scope line
+      // the system prompt promises and rank the rows that match the question,
+      // so a fresh question can quote a book rate instead of "the book is
+      // silent". This text is the assistant's own grounding, sent only to the
+      // model; the raw book stays hidden from ordinary users in the viewer.
+      var bookRows = [];
+      try {
+        bookRows = rrRows();
+      } catch (e) {
+        bookRows = [];
+      }
+      var scopeTrades = {};
+      bookRows.forEach(function (r) {
+        scopeTrades[r.tid] = 1;
+      });
+      out.push(
+        'RATE BOOK: ' +
+          RATEBOOK_NAME +
+          ' ' +
+          BOOK_YEARS +
+          ' - ' +
+          bookRows.length +
+          ' rates across ' +
+          Object.keys(scopeTrades).length +
+          ' trades. Quote a rate from the rows below when one matches the question; if none matches, say the book is silent on that item.'
+      );
+      var scoredRows = [];
+      bookRows.forEach(function (r) {
+        var labelToks = rateTokens(r.trade || '');
+        var descToks = rateTokens(r.desc || '');
+        var rowNorm = rateNorm((r.trade || '') + ' ' + (r.desc || ''));
+        var s = rateScoreRow(qTokens, q, descToks, labelToks, rowNorm);
+        if (s > 0) {
+          scoredRows.push({ s: s, r: r });
+        }
+      });
+      scoredRows.sort(function (a, b) {
+        return b.s - a.s;
+      });
       out.push(
         'Work items you may name in "work" (key = label; choices are listed for ' +
           'the items matching this question): ' +
@@ -16274,17 +16332,34 @@
             })
             .join('; ')
       );
-      // OWNER 2026-11-17: the rate book is My MaNaGeR's first-party trade
-      // secret. The assistant is NOT given the book: no row count, no trade
-      // counts, no query-matched rows from the whole book. It gets only the
-      // rates that are actually on the current estimate (the bill lines plus
-      // the line being edited), so it can talk about the work in front of the
-      // user and nothing more. A user asking to "list all rates" cannot get
-      // them, because they were never sent.
-      out.push(
-        'Only the rates on the current estimate are available here. ' +
-          'Rate any other item from figures the user supplies.'
-      );
+      // OWNER 2026-11-29 (supersedes the 2026-11-17 withholding): the assistant
+      // now quotes from the book. The matching rows travel with the prompt
+      // (bounded like the old section: at most 12 rows, never past 8500 chars),
+      // so it can offer a book rate on a fresh question and build a proposal.
+      var bookLines = [];
+      var bookUsed = out.join('\n').length;
+      for (var ri = 0; ri < scoredRows.length && bookLines.length < 12; ri++) {
+        var rrRow = scoredRows[ri].r;
+        var rline =
+          (rrRow.trade || '') +
+          ' ' +
+          (rrRow.ref || '') +
+          ' | ' +
+          (rrRow.desc || '') +
+          ' | J$' +
+          rrRow.metRate +
+          (rrRow.metUnit ? ' per ' + rrRow.metUnit : '') +
+          ' | source: ' +
+          RATEBOOK_NAME;
+        if (bookUsed + 1 + rline.length >= 8500) {
+          break;
+        }
+        bookLines.push(rline);
+        bookUsed += 1 + rline.length;
+      }
+      if (bookLines.length) {
+        out.push('Matching book rates:\n' + bookLines.join('\n'));
+      }
       var b = activeBook();
       out.push(
         b && b.rates

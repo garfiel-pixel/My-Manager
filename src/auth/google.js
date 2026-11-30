@@ -19,6 +19,10 @@ import {
   SESSION_MAX_AGE,
   readJsonBody
 } from '../lib/http.js';
+// OWNER 2026-11-29: the rate-book viewer is owner-only. /api/auth/me carries
+// an `owner` boolean (never the address) so the calculator can gate the raw
+// book without shipping the owner's email to the browser.
+import { ADMIN_OWNER_EMAIL } from './admin-otp.js';
 
 // Public Client ID (safe to ship — also embedded in the frontend).
 // Prefers env.GOOGLE_CLIENT_ID when set in wrangler.jsonc.
@@ -373,7 +377,8 @@ export async function handleAuthMe(request, env) {
           sub: session.sub,
           email: session.email,
           name: session.name,
-          picture: session.picture
+          picture: session.picture,
+          owner: session.email === ADMIN_OWNER_EMAIL
         }
       }),
       {
@@ -388,7 +393,13 @@ export async function handleAuthMe(request, env) {
   }
   return json({
     ok: true,
-    user: { sub: session.sub, email: session.email, name: session.name, picture: session.picture }
+    user: {
+      sub: session.sub,
+      email: session.email,
+      name: session.name,
+      picture: session.picture,
+      owner: session.email === ADMIN_OWNER_EMAIL
+    }
   });
 }
 

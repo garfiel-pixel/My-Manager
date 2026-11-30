@@ -1292,12 +1292,25 @@ async function mockRatebook(page, book) {
   );
 }
 
+// OWNER 2026-11-29 (#11): the raw-book VIEWER is owner-only. This harness acts
+// as the owner so the picker and the card stay reachable; the non-owner branch
+// is asserted separately by N10 (no-access card).
 async function mockAuth(page) {
   await page.route('**/api/auth/me', route =>
     route.fulfill({
       status: 200,
       contentType: 'application/json',
-      body: JSON.stringify({ ok: true, user: { email: 'owner@example.com' } })
+      body: JSON.stringify({ ok: true, user: { email: 'owner@example.com', owner: true } })
+    })
+  );
+}
+
+async function mockAuthNonOwner(page) {
+  await page.route('**/api/auth/me', route =>
+    route.fulfill({
+      status: 200,
+      contentType: 'application/json',
+      body: JSON.stringify({ ok: true, user: { email: 'member@example.com', owner: false } })
     })
   );
 }
@@ -1479,61 +1492,65 @@ async function partARateAccess(browser, errors) {
     await page.goto(BASE + '/calculator.html', { waitUntil: 'load' });
     await page.waitForFunction(() => !!window.MMGR_CALC_RATEBOOK, null, { timeout: 20000 });
 
-    // OWNER 2026-11-17: the assistant is NOT given the whole book. The block
-    // carries no row/trade counts and no whole-book rows; it states plainly
-    // that only the current estimate's rates are available.
+    // OWNER 2026-11-29 (#11): the assistant now READS the book. The block opens
+    // with a scope line naming the book, its years, the rate count and the trade
+    // count. The 2026-11-17 "only the rates on the current estimate" withholding
+    // is gone - the raw book stays hidden in the VIEWER, not from the assistant.
     await sendQ(page, 'what rates do you have');
     const sys1 = sysOf(bodies[bodies.length - 1]);
     const rb1 = rateBlock(sys1);
     check(
-      'N1 the rate block carries no whole-book count or trade list',
-      rb1.indexOf('811') === -1 && rb1.indexOf('rates across') === -1,
-      rb1.slice(0, 160)
-    );
-    check(
-      'N1 the rate block says it is scoped to the current estimate',
-      /Only the rates on the current estimate/i.test(rb1),
+      'N1 the block opens with the book scope line (name, years, counts)',
+      /RATE BOOK: My MaNaGeR Rate Book 2025-2027 - \d+ rates across \d+ trades/.test(rb1),
       rb1.slice(0, 200)
     );
     check(
-      'N1 a generic question dumps no whole-book rows',
-      !/ \| J\$/.test(rb1),
+      'N1 the old current-estimate withholding is gone',
+      !/Only the rates on the current estimate/i.test(rb1),
       rb1.slice(0, 200)
     );
     check('N1 never "Active rate book: none"', sys1.indexOf('Active rate book: none') < 0);
 
-    // N2: a question about a specific book row must NOT surface it - that row
-    // is not on the estimate, so it was never sent.
+    // N2: a question naming a book row now SURFACES that row, tagged with its
+    // source. This is the #11 case: the assistant used to call the book silent
+    // on an item that is in it.
     await sendQ(page, 'rate for excavation in stiff clay');
     const rb2 = rateBlock(sysOf(bodies[bodies.length - 1]));
     const stiffRow = rb2.split('\n').filter(l => l.indexOf(' | J$') > -1 && /stiff clay/i.test(l));
     check(
-      'N2 a book-only question does not leak the stiff clay rate row',
-      stiffRow.length === 0,
+      'N2 a book-only question surfaces the matching row with its source',
+      stiffRow.length > 0 && /source: My MaNaGeR Rate Book/.test(stiffRow[0]),
       stiffRow.slice(0, 2)
     );
-    check(
-      'N2 the block still states its current-estimate scope',
-      /Only the rates on the current estimate/i.test(rb2),
-      rb2.slice(0, 200)
-    );
 
-    // N3: no per-trade query can mine that trade's rows out of the block.
+    // N3: no query can mine the whole book out of the block. Rows are allowed
+    // now, but never more than 12, and each one carries its source tag.
     const n3bad = [];
     for (const t of BOOK.trades) {
       const txt = await page.evaluate(q => window.MMGR_CALC_RATEBOOK(q), t.label.toLowerCase());
-      if (/ \| J\$/.test(txt)) {
-        n3bad.push({ trade: t.label, sample: txt.slice(0, 120) });
+      const rows = txt.split('\n').filter(l => l.indexOf(' | J$') > -1);
+      if (rows.length > 12 || rows.some(l => l.indexOf('source:') === -1)) {
+        n3bad.push({ trade: t.label, count: rows.length });
       }
     }
-    check('N3 no trade query leaks a book row', n3bad.length === 0, n3bad);
+    check('N3 every trade query stays bounded to 12 sourced rows', n3bad.length === 0, n3bad);
 
-    // N4: everyday questions do not leak rows either.
+    // N4: everyday questions obey the same bound and the same source tag.
     const n4 = await page.evaluate(() => {
-      const has = q => / \| J\$/.test(window.MMGR_CALC_RATEBOOK(q));
-      return { block: has('block walls'), paint: has('painting walls'), tiles: has('tiles') };
+      const probe = q => {
+        const rows = window
+          .MMGR_CALC_RATEBOOK(q)
+          .split('\n')
+          .filter(l => l.indexOf(' | J$') > -1);
+        return { n: rows.length, sourced: rows.every(l => l.indexOf('source:') > -1) };
+      };
+      return { block: probe('block walls'), paint: probe('painting walls'), tiles: probe('tiles') };
     });
-    check('N4 no everyday question leaks a book row', !n4.block && !n4.paint && !n4.tiles, n4);
+    check(
+      'N4 everyday questions stay bounded to 12 sourced rows',
+      ['block', 'paint', 'tiles'].every(k => n4[k].n <= 12 && n4[k].sourced),
+      n4
+    );
 
     // N7: the section stays small and never exceeds 9000 characters.
     check('N7 the rate section never exceeds 9000 characters', rb2.length <= 9000, rb2.length);
@@ -1584,15 +1601,20 @@ async function partARateAccess(browser, errors) {
     await ctx.addInitScript(
       ({ book, active }) => {
         try {
+          // Two stores: the imported book (rates map, prices a line) and the
+          // uploaded book (rows, feeds the picker and the assistant).
           localStorage.setItem('mmgr_calc_books', JSON.stringify([book]));
           localStorage.setItem('mmgr_calc_book_active', JSON.stringify(active));
           localStorage.setItem('mmgr_calc_book_default', '1');
+          localStorage.setItem('mmgr_calc_ubooks', JSON.stringify([book]));
+          localStorage.setItem('mmgr_calc_ubook_active', JSON.stringify(active));
         } catch (e) {}
       },
       {
         book: {
           id: 'bk-owner',
           name: 'Owner import',
+          rows: [{ desc: same.d, unit: 'm2', rate: 999, trade: 'Owner import' }],
           rates: { masonry: { m1: { allIn: 999, unit: 'm2', label: same.d } } }
         },
         active: 'bk-owner'
@@ -1604,17 +1626,18 @@ async function partARateAccess(browser, errors) {
     await mockRatebook(page, BOOK);
     await page.goto(BASE + '/calculator.html', { waitUntil: 'load' });
     await page.waitForFunction(() => !!window.MMGR_CALC_RATEBOOK, null, { timeout: 20000 });
-    // OWNER 2026-11-17: the user's own imported book is named, but its rows
-    // are sent only when a line actually uses one - not as a browsable dump.
+    // OWNER 2026-11-29 (#11): the user's own imported rows are quotable too -
+    // the assistant reads every book it is given, including the user's own.
     const n5 = await page.evaluate(q => {
       const txt = window.MMGR_CALC_RATEBOOK(q);
+      const rows = txt.split('\n').filter(l => l.indexOf(' | J$') > -1);
       return {
         namesActive: /Active rate book: Owner import/.test(txt),
-        leaksRow: /source: Owner import/.test(txt) && / \| J\$/.test(txt)
+        quotesOwn: rows.some(l => l.indexOf('J$999') > -1)
       };
     }, same.d);
     check('N5 the active imported book is named', n5.namesActive, n5);
-    check('N5 imported rows are not dumped unless a line uses one', !n5.leaksRow, n5);
+    check('N5 the imported row is quoted when the question matches it', n5.quotesOwn, n5);
     await ctx.close();
   }
 
@@ -1624,9 +1647,9 @@ async function partARateAccess(browser, errors) {
     const page = await ctx.newPage();
     page.on('pageerror', e => errors.push('calc(partA-n6): ' + String(e).slice(0, 140)));
     await mockAuth(page);
-    // OWNER 2026-11-17: with the rate API blocked the assistant must still
-    // answer, and the block must keep its honest current-estimate scope. There
-    // is no "the full rate book could not load" line any more.
+    // OWNER 2026-11-29 (#11): with the rate API blocked the assistant must
+    // still answer, and the block still names the book - the 100 shipped rows
+    // are the offline floor, so no fetch is needed to quote them.
     await page.route('**/api/ratebook*', route => route.abort());
     const bodies = await mockRelay(page, () => 'Masonry starts with the block work rows.');
     await seedCalcFx(page);
@@ -1635,8 +1658,8 @@ async function partARateAccess(browser, errors) {
     await sendQ(page, 'what rates do you have for masonry');
     const rb = rateBlock(sysOf(bodies[bodies.length - 1]));
     check(
-      'N6 the block keeps its current-estimate scope when the API is blocked',
-      /Only the rates on the current estimate/i.test(rb),
+      'N6 the block still names the book when the rate API is blocked',
+      /RATE BOOK: My MaNaGeR Rate Book/.test(rb),
       rb.slice(0, 200)
     );
     const ai = await page.evaluate(
@@ -1683,6 +1706,62 @@ async function partARateAccess(browser, errors) {
     );
     check('N8a no rate-data script tag is injected any more (the RB-1 leak)', tags === 0, tags);
     check('N8b no whole-book /api/ratebook request is made at all', apiCalls === 0, apiCalls);
+    await ctx.close();
+  }
+
+  // ---- N10: the raw-book VIEWER is owner-only (owner 2026-11-29) ----------
+  // A signed-in member who is not the owner gets the no-access card: no book,
+  // no rows, but a plain statement that the rates still price their estimate.
+  {
+    const ctx = await browser.newContext({ viewport: { width: 1280, height: 900 } });
+    const page = await ctx.newPage();
+    page.on('pageerror', e => errors.push('calc(partA-n10): ' + String(e).slice(0, 140)));
+    await mockAuthNonOwner(page);
+    await mockRatebook(page, BOOK);
+    await seedCalcFx(page);
+    await page.goto(BASE + '/calculator.html', { waitUntil: 'load' });
+    await page.waitForFunction(() => !!window.MMGR_CALC_POPULATE, null, { timeout: 20000 });
+    await page.click('[data-action="openRateBook"]');
+    await page.waitForSelector('#calc-ratebook-card', { timeout: 5000 });
+    await page.waitForTimeout(250);
+    const n10 = await page.evaluate(() => {
+      const card = document.getElementById('calc-ratebook-card');
+      const txt = card ? card.textContent : '';
+      return {
+        noAccess: /don.t have access to view/i.test(txt),
+        ratesStillWork: /rates still work throughout the calculator/i.test(txt),
+        rows: card ? card.querySelectorAll('.rr-row, .rr-trade, [data-action="rrPick"]').length : -1
+      };
+    });
+    check('N10 a non-owner sees the no-access card', n10.noAccess, n10);
+    check('N10 the card says the rates still price the estimate', n10.ratesStillWork, n10);
+    check('N10 the non-owner card carries no book rows', n10.rows === 0, n10);
+    await ctx.close();
+  }
+
+  // ---- N11: the stated-total rule is in the system prompt (#11) -----------
+  // The owner's case: "a 465 square foot wall with four 4 by 4 windows" must
+  // arrive as a net measuredQty, never as a request for a wall height.
+  {
+    const ctx = await browser.newContext({ viewport: { width: 1280, height: 900 } });
+    const page = await ctx.newPage();
+    page.on('pageerror', e => errors.push('calc(partA-n11): ' + String(e).slice(0, 140)));
+    await mockAuth(page);
+    const bodies = await mockRelay(page, () => 'Understood.');
+    await seedCalcFx(page);
+    await page.goto(BASE + '/calculator.html', { waitUntil: 'load' });
+    await page.waitForFunction(() => !!window.MMGR_CALC_RATEBOOK, null, { timeout: 20000 });
+    await sendQ(page, 'I have a 465 square foot wall with four 4 by 4 windows');
+    const sys = sysOf(bodies[bodies.length - 1]);
+    check(
+      'N11 the prompt takes a stated total as the measured quantity',
+      /that figure is the measured quantity/i.test(sys) &&
+        /do not ask for the length, width or height/i.test(sys)
+    );
+    check(
+      'N11 the prompt deducts named openings and sends the net figure',
+      /deduct them from the stated total/i.test(sys) && /net figure in "measuredQty"/i.test(sys)
+    );
     await ctx.close();
   }
 }

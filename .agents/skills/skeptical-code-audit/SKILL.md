@@ -221,6 +221,14 @@ Run these checks systematically across every relevant file, not just the one cur
     sliced at 600 chars), and keep the raw snapshots after it. A boolean chain plus a
     pre-click snapshot cost two CI cycles and still could not say which assertion was red.
 
+## Owner reversals are contract changes too
+
+When the owner reverses an earlier decision ("the assistant may now read the book", "turn the UI off for everyone but the owner"), treat it like any other app-contract change and re-baseline every harness that asserts the OLD rule. The 2026-11-29 #11 wave broke four gate families (`N1`-`N6` in `qa-calc-assistant.cjs`, `WU4` in `qa-calculator-page.cjs`, `RB-Auth1`/`JP1` in `qa-calculator-page.cjs`) because they still asserted the 2026-11-17 "the book is withheld" contract after the assistant began quoting it.
+
+Guard: before running the harnesses, grep the harness tree for the SENTENCE or token the superseded rule used (`Only the rates on the current estimate`, `no whole-book scope`, `does not leak`, `signed in means may view`) and for the new gate's markup. Every hit is either re-baselined to the new contract or explicitly kept with a dated comment saying why it still holds. A gate that asserts a superseded owner rule is a red gate waiting for CI, not a safety net.
+
+Also check the auth seam: when an owner-only surface is introduced, harness mocks that return a user without the new flag silently fall into the denied branch and fail on a missing selector. Add the flag to the shared mock, and add a separate non-owner gate for the denial path - do not prove the gate by deleting the mock's identity.
+
 ## Reporting findings
 
 Structure the final report as:
