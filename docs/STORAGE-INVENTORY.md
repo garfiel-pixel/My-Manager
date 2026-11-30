@@ -85,6 +85,7 @@ fails the gate.
 | `mmgr_ai_size` | Assistant window size. | necessary |
 | `mmgr_byo_ai` | Bring-your-own-key connection preference. | necessary |
 | `mmgr_errors_webhook` | Error report webhook address (opt-in debugging). | necessary |
+| `mmgr_err_device` , `mmgr_err_queue` , `mmgr_err_pending` | Random device token, a short queue of faults waiting to be sent, and the actions that failed and may auto-close on success. Feeds the owner-only `/errors` logbook; carries no project data. | necessary |
 | `mmgr_perf_mode` , `mmgr_perf_nudge` | Performance mode preference and its one-time prompt. | necessary |
 | `mmgr_rail_nudge` | Set once the first-load sidebar demo has played, so the rail shows itself one time instead of on every load. | necessary |
 | `mmgr_first_project_tour_v1` | Set once the first-project walkthrough has been shown, so it only appears automatically once per device and can still be replayed from Settings. | necessary |
