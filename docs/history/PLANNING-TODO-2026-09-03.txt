@@ -4,6 +4,21 @@ This is a PLANNING file - nothing here is executed without the owner's go.
 Owner rule for this session: planning only, read code, do not edit code.
 
 --------------------------------------------------------------------
+RECONCILIATION AUDIT (2026-11-30) - outstanding-plan close-out
+--------------------------------------------------------------------
+Every item the owner flagged as an outstanding plan was re-verified against
+the tree, execution records and live state before any checkbox moved:
+  * Wave 5 (EXECUTION-PLAN.md 5.1-5.9) - CLOSED. Intro "IN PROGRESS" and the
+    stale B2 qa-team-tier CAVEAT were corrected; the gate was re-baselined in
+    b6dd3b2. CONTINUATION-DIRECTIVE.md's "still open in wave 5" line retired.
+  * F2 custom domain - DONE (bought, paid, live); checkbox ticked below.
+  * F3 Microsoft sign-in - shipped live; Yahoo still PAUSED by owner.
+  * F4 O3 tuning, F5 placeholder - still genuinely open (owner/traffic).
+  * CI sharding plan - still PLAN ONLY (none of its four tools exists); its
+    baseline was stale and has been re-measured and corrected in place.
+No app code changed in this reconciliation.
+
+--------------------------------------------------------------------
 RECONCILIATION AUDIT (2026-11-08) - 100% verify of every tracked item
 --------------------------------------------------------------------
 The 31 items below that were still marked [ ] have been verified COMPLETE
@@ -12,6 +27,11 @@ records + live code presence. They were flipped to [x]. Genuinely OPEN
 items as of this audit: F2, F3, F4 (owner-blocked - need external action /
 credentials / production traffic) and F5 (placeholder for future UI plans).
 Everything else (A1-A8, B1-B6, C1-C7, D1-D6, E1-E9, G1-G4) is done in code.
+RECONCILED 2026-11-30: F2 custom domain is DONE (bought, paid, live on
+mymanagerworkspace.com with Cloudflare DNS and 200 on both domains) and its
+checkbox below is ticked. F3 Microsoft sign-in shipped live (PR #34/#35,
+Outlook UI + publisher-domain association file); Yahoo remains PAUSED by
+owner. F4 (O3 tuning, needs traffic) and F5 (placeholder) stay open.
 Per-item deploy nuance is preserved in the Phase records (Phase 3 rose-gold/3D
 and Phase 6 pool were coded+committed but flagged "READY TO SHIP / owner go
 pending" in their records; all other phases were deployed).
@@ -887,8 +907,9 @@ the origin manifest no longer contains them and the fallback now
 serves no-cache - the sensitive file contents are unreachable. CI
 green on 969c05b. No sw bump needed (no shell content changed).
 
-WHAT STAYS BLOCKED UNTIL THE DOMAIN IS BOUGHT (deployable-now split):
-F2 custom domain transition (CUSTOM-DOMAIN-OWNER-REVIEW.md one-pager
+WHAT WAS BLOCKED UNTIL THE DOMAIN WAS BOUGHT (deployable-now split) - RESOLVED
+2026-11-30: the domain was bought and is live, so the items below that were
+domain-gated shipped. F2 custom domain transition (CUSTOM-DOMAIN-OWNER-REVIEW.md one-pager
 - buy the domain, then the 15-step checklist runs); F3 Yahoo +
 Microsoft sign-in providers (owner needs to supply OAuth client
 ids/secrets); F4 O3 rate-limit tuning (needs real production
@@ -899,11 +920,13 @@ AREA F - BACKLOG / DIRECTIVE DEFERRED ITEMS (for completeness)
 --------------------------------------------------------------------
 F1. [x] C19/C23 pending deploy from the 2026-09-01 sessions (folded
      into C6 above).
-F2. [ ] Custom domain purchase + transition checklist (owner action -
-     blocked on you buying the domain; ~1-2h once purchased). OWNER:
-     skim CUSTOM-DOMAIN-OWNER-REVIEW.md (one-pager, decision + cost +
-     what happens next). Deep checklist: CUSTOM DOMAIN TRANSITION PLAN
-     in CONTINUATION-DIRECTIVE.md.
+F2. [x] Custom domain purchase + transition checklist - DONE. Domain
+     bought and paid (recorded 2026-09-09, "Domain is LIVE:
+     https://mymanagerworkspace.com (bought, paid)"), DNS on Cloudflare
+     (2606:4700 addresses), site serving 200 on both the custom domain and
+     the workers.dev origin (re-verified 2026-11-30). All post-buy steps
+     shipped since: SEO/Bing verification, Microsoft association file,
+     custom-domain email via Resend. Close-out reconciled 2026-11-30.
 F3. [ ] Yahoo + Microsoft sign-in providers (PAUSED by owner - needs
      your OAuth client IDs/secrets).
 F4. [ ] O3 rate-limit tuning (later - needs production traffic).

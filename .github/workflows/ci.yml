@@ -216,6 +216,13 @@ jobs:
         id: ci-coverage
         run: node tools/verify-ci-coverage.cjs
 
+      # The coverage gate reads YAML text. A step guarded to a shard that
+      # does not exist still counts as present there. This gate reads the
+      # shard manifest + matrix and proves every step is actually assigned.
+      - name: Verify CI shard map (static model + balance)
+        id: ci-shards
+        run: node tools/verify-ci-shards.cjs
+
       - name: Wrangler deploy dry-run
         id: deploy
         run: npx wrangler deploy --dry-run
@@ -491,6 +498,10 @@ jobs:
   cloud-core:
     name: cloud-core
     runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1]
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
@@ -537,14 +548,14 @@ jobs:
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
 
       - name: "T2: Cloud phase 1 (create/save/load/meta)"
-        if: success() && steps.wrangler-start.outcome == 'success'
+        if: success() && steps.wrangler-start.outcome == 'success' && matrix.shard == 1
         run: node tools/qa-cloud-phase1.cjs
         env:
           WRANGLER_DEV_URL: http://127.0.0.1:8787
           QA_BASE: http://127.0.0.1:8787
 
       - name: "T2: Cloud phase 2 (editors, scope, changelog)"
-        if: success() && steps.wrangler-start.outcome == 'success'
+        if: success() && steps.wrangler-start.outcome == 'success' && matrix.shard == 1
         run: node tools/qa-cloud-phase2.cjs
         env:
           WRANGLER_DEV_URL: http://127.0.0.1:8787
@@ -552,19 +563,20 @@ jobs:
           ADMIN_CODE: QA-ADMIN-CI
 
       - name: "T2: Cloud photos (R2 blobs + D1 metadata)"
-        if: success() && steps.wrangler-start.outcome == 'success'
+        if: success() && steps.wrangler-start.outcome == 'success' && matrix.shard == 1
         run: node tools/qa-cloud-photos.cjs
         env:
           WRANGLER_DEV_URL: http://127.0.0.1:8787
           QA_BASE: http://127.0.0.1:8787
 
       - name: "T2: Cloud codes + delete"
-        if: success() && steps.wrangler-start.outcome == 'success'
+        if: success() && steps.wrangler-start.outcome == 'success' && matrix.shard == 1
         run: node tools/qa-cloud-codes-delete.cjs
         env:
           WRANGLER_DEV_URL: http://127.0.0.1:8787
 
       - name: "T2: Project MCP write path (empty/1/30/200 diffs, cap, scope, P1/P2 semantics)"
+        if: matrix.shard == 1
         id: qa-mcp-write-path
         run: node tools/qa-mcp-write-path.cjs
 
@@ -577,13 +589,13 @@ jobs:
 
       - name: "T2: Billing cancel contract"
         id: qa-billing-cancel
-        if: success() && steps.wrangler-start.outcome == 'success'
+        if: success() && steps.wrangler-start.outcome == 'success' && matrix.shard == 1
         run: node tools/qa-billing-cancel.cjs
         env:
           QA_BILLING_CANCEL_URL: http://127.0.0.1:8787/
 
       - name: "T2: Cloud import"
-        if: success() && steps.wrangler-start.outcome == 'success'
+        if: success() && steps.wrangler-start.outcome == 'success' && matrix.shard == 1
         run: node tools/qa-cloud-import.cjs
         env:
           WRANGLER_DEV_URL: http://127.0.0.1:8787
@@ -597,7 +609,7 @@ jobs:
 
       - name: "T2: Page health sweep (console/CSP/emoji/CSS coverage)"
         id: health
-        if: success() && steps.wrangler-start.outcome == 'success'
+        if: success() && steps.wrangler-start.outcome == 'success' && matrix.shard == 1
         run: node tools/qa-health-sweep.cjs http://127.0.0.1:8787
 
       # NOTE: email-auth, reviews, rank9, t9, presence, prefs, offline-copies each
@@ -608,7 +620,7 @@ jobs:
       # leak onto :8796 and break qa-offline-copies — 2026-09-13).
 
       - name: "T2: Team RBAC (named members, tier caps)"
-        if: success() && steps.wrangler-start.outcome == 'success'
+        if: success() && steps.wrangler-start.outcome == 'success' && matrix.shard == 1
         run: node tools/qa-team-rbac.cjs
         env:
           QA_PORT: 8812
@@ -621,7 +633,7 @@ jobs:
       # a client-side upload/boot defect.
       - name: "T2: Cloud project list cross-device (T-CLOUDLIST)"
         id: qa-cloudlist
-        if: success()
+        if: success() && matrix.shard == 1
         run: node tools/qa-cloudlist.cjs
 
       # 5.2 orphaned-subscription cleanup. Self-hosting like Team RBAC: its own
@@ -631,7 +643,7 @@ jobs:
       # true while this step exists.
 
       - name: "T2: Billing orphan cleanup (stubbed Paddle)"
-        if: success() && steps.wrangler-start.outcome == 'success'
+        if: success() && steps.wrangler-start.outcome == 'success' && matrix.shard == 1
         run: node tools/qa-billing-orphan.cjs
         env:
           QA_PORT: 8816
@@ -642,14 +654,14 @@ jobs:
       # save, a read-only client, and a live revoke. Ports are unique.
 
       - name: "T2: AI badge E2E"
-        if: success() && steps.wrangler-start.outcome == 'success'
+        if: success() && steps.wrangler-start.outcome == 'success' && matrix.shard == 1
         run: node tools/qa-ai-badge-e2e.cjs
         env:
           MMGR_QA_NO_BROWSER: 1
           WRANGLER_DEV_URL: http://127.0.0.1:8787
 
       - name: "T2: Market features"
-        if: success() && steps.wrangler-start.outcome == 'success'
+        if: success() && steps.wrangler-start.outcome == 'success' && matrix.shard == 1
         run: node tools/qa-market-features.cjs
         env:
           WRANGLER_DEV_URL: http://127.0.0.1:8787
@@ -676,6 +688,10 @@ jobs:
   cloud-auth:
     name: cloud-auth
     runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1]
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
@@ -722,7 +738,7 @@ jobs:
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
 
       - name: "T2: Email auth"
-        if: success() && steps.wrangler-start.outcome == 'success'
+        if: success() && steps.wrangler-start.outcome == 'success' && matrix.shard == 1
         run: node tools/qa-email-auth.cjs
         env:
           MMGR_QA_NO_BROWSER: 1
@@ -730,7 +746,7 @@ jobs:
 
       - name: "T3: Team UI (bell, invitation link, member scope, revoke)"
         id: qa-team-ui
-        if: success() && steps.wrangler-start.outcome == 'success'
+        if: success() && steps.wrangler-start.outcome == 'success' && matrix.shard == 1
         run: node tools/qa-team-ui.cjs
         env:
           QA_PORT: 8813
@@ -745,7 +761,7 @@ jobs:
 
       - name: "T2: Team Enterprise (matrix, expiry, templates, bulk, audit)"
         id: qa-team-enterprise
-        if: success() && steps.wrangler-start.outcome == 'success'
+        if: success() && steps.wrangler-start.outcome == 'success' && matrix.shard == 1
         run: node tools/qa-team-enterprise.cjs
         env:
           QA_PORT: 8814
@@ -754,74 +770,74 @@ jobs:
       # Self-contained (its own wrangler dev on 8799), so it does not share the
       # job's state and cannot pass by accident on another tenant's rows.
       - name: "T2: Tenant isolation (F1 - B cannot touch A)"
-        if: success()
+        if: success() && matrix.shard == 1
         run: node tools/qa-tenant-isolation.cjs
         env:
           QA_PORT: 8799
 
       - name: "T2: Reviews"
-        if: success() && steps.wrangler-start.outcome == 'success'
+        if: success() && steps.wrangler-start.outcome == 'success' && matrix.shard == 1
         run: node tools/qa-reviews.cjs
         env:
           QA_PORT: 8802
 
       - name: "T2: Approval preview (H-6)"
-        if: success() && steps.wrangler-start.outcome == 'success'
+        if: success() && steps.wrangler-start.outcome == 'success' && matrix.shard == 1
         run: node tools/qa-approval.cjs
         env:
           QA_PORT: 8818
 
       - name: "T2: Calc workspace route (client-docs W5)"
-        if: success() && steps.wrangler-start.outcome == 'success'
+        if: success() && steps.wrangler-start.outcome == 'success' && matrix.shard == 1
         run: node tools/qa-calc-workspace.cjs
         env:
           QA_PORT: 8811
 
       - name: "T2: Rate book is signed-in data (RB-1)"
-        if: success() && steps.wrangler-start.outcome == 'success'
+        if: success() && steps.wrangler-start.outcome == 'success' && matrix.shard == 1
         run: node tools/qa-ratebook.cjs
         env:
           QA_PORT: 8812
 
       - name: "T2: Rank 9 API"
-        if: success() && steps.wrangler-start.outcome == 'success'
+        if: success() && steps.wrangler-start.outcome == 'success' && matrix.shard == 1
         run: node tools/qa-rank9-api.cjs
         env:
           QA_PORT: 8803
 
       - name: "T2: T9 adoption"
-        if: success() && steps.wrangler-start.outcome == 'success'
+        if: success() && steps.wrangler-start.outcome == 'success' && matrix.shard == 1
         run: node tools/qa-t9-adoption.cjs
         env:
           QA_PORT: 8804
 
       - name: "T2: Presence"
-        if: success() && steps.wrangler-start.outcome == 'success'
+        if: success() && steps.wrangler-start.outcome == 'success' && matrix.shard == 1
         run: node tools/qa-presence.cjs
         env:
           QA_PORT: 8805
 
       - name: "T2: Prefs roundtrip"
-        if: success() && steps.wrangler-start.outcome == 'success'
+        if: success() && steps.wrangler-start.outcome == 'success' && matrix.shard == 1
         run: node tools/qa-prefs-roundtrip.cjs
         env:
           MMGR_QA_NO_BROWSER: 1
           QA_PORT: 8806
 
       - name: "T2: Offline copies"
-        if: success() && steps.wrangler-start.outcome == 'success'
+        if: success() && steps.wrangler-start.outcome == 'success' && matrix.shard == 1
         run: node tools/qa-offline-copies.cjs
         env:
           QA_PORT: 8807
 
       - name: "T2: Cloud autosave + signin"
-        if: success() && steps.wrangler-start.outcome == 'success'
+        if: success() && steps.wrangler-start.outcome == 'success' && matrix.shard == 1
         run: node tools/verify-cloud-autosave-signin.cjs
         env:
           QA_PORT: 8800
 
       - name: "T2: Wrangler restart for controls admin"
-        if: success() && steps.wrangler-start.outcome == 'success'
+        if: success() && steps.wrangler-start.outcome == 'success' && matrix.shard == 1
         run: |
           echo "Restarting wrangler with fresh state for controls admin..."
           pkill -f "wrangler" 2>/dev/null || true
@@ -842,7 +858,7 @@ jobs:
           echo "Wrangler fully ready (health + assets OK)"
 
       - name: "T2: Controls admin"
-        if: success() && steps.wrangler-start.outcome == 'success'
+        if: success() && steps.wrangler-start.outcome == 'success' && matrix.shard == 1
         run: node tools/verify-controls-admin.cjs
         env:
           WRANGLER_DEV_URL: http://127.0.0.1:8787
@@ -862,6 +878,7 @@ jobs:
       # so they run AFTER the shared :8787 wrangler is stopped) ───────────
 
       - name: "T3: Client codes E2E (launcher code-entry -> project client scope)"
+        if: matrix.shard == 1
         id: qa-client-codes
         run: node tools/qa-client-codes.cjs
         env:
@@ -869,30 +886,36 @@ jobs:
           QA_PORT: 8808
 
       - name: "T2: Project API keys E2E (scoped X-API-Key read + review-queue writes)"
+        if: matrix.shard == 1
         id: qa-api-keys
         run: node tools/qa-api-keys.cjs
         env:
           QA_PORT: 8809
 
       - name: "T2: MCP budget access (H-5: two switches, read tools, propose-only writes, decision feed)"
+        if: matrix.shard == 1
         id: qa-mcp-budget
         run: node tools/qa-mcp-budget.cjs
         env:
           QA_PORT: 8817
 
       - name: "T2: MCP parity (project vs app-wide catalog, schema, refusals, projected output)"
+        if: matrix.shard == 1
         id: qa-mcp-parity
         run: node tools/qa-mcp-parity.cjs
 
       - name: "T2: App-wide MCP (OAuth AS, PKCE, gates, write-path proposals)"
+        if: matrix.shard == 1
         id: qa-appwide-mcp
         run: node tools/qa-appwide-mcp.cjs
 
       - name: "T2: MCP admin API (account config, client revoke, project opt-out)"
+        if: matrix.shard == 1
         id: qa-mcp-admin
         run: node tools/qa-mcp-admin.cjs
 
       - name: "T3: Project Photos browser half (panel, uploader identity, stage, upload, download, delete, view read-only)"
+        if: matrix.shard == 1
         id: qa-project-photos
         run: node tools/qa-project-photos.cjs
         env:
@@ -906,6 +929,10 @@ jobs:
   browser-calc:
     name: browser-calc
     runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1]
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
@@ -941,6 +968,7 @@ jobs:
           echo "serve.cjs ready on 127.0.0.1:8765"
 
       - name: "T4: Full gap-list battery (qa-full)"
+        if: matrix.shard == 1
         id: qa-full
         run: node qa-full.cjs
 
@@ -949,22 +977,27 @@ jobs:
       # right-state/age/single-use against a mocked GIS oauth2 client.
 
       - name: "T4: Calculator page battery (qa-calculator-page)"
+        if: matrix.shard == 1
         id: qa-calc-page
         run: node tools/qa-calculator-page.cjs
 
       - name: "T4: Calculator Playwright UX audit (qa-calc-playwright-audit)"
+        if: matrix.shard == 1
         id: qa-calc-audit
         run: node tools/qa-calc-playwright-audit.cjs
 
       - name: "T4: Calculator per-trade coverage audit (qa-calc-trade-coverage)"
+        if: matrix.shard == 1
         id: qa-calc-trades
         run: node tools/qa-calc-trade-coverage.cjs
 
       - name: "T4: Calculator golden-case gate (qa-calc-golden)"
+        if: matrix.shard == 1
         id: qa-calc-golden
         run: node tools/qa-calc-golden.cjs
 
       - name: "T4: Quick total + dashboard card waves (qa-calc-assistant)"
+        if: matrix.shard == 1
         id: qa-calc-assistant
         run: node tools/qa-calc-assistant.cjs
 
@@ -976,6 +1009,7 @@ jobs:
       # drawer itself (add / remove / reset / hide / recall) behaves.
 
       - name: "T4: Itemised materials (qa-mat-items)"
+        if: matrix.shard == 1
         id: qa-mat-items
         run: node tools/qa-mat-items.cjs
 
@@ -984,16 +1018,19 @@ jobs:
       # headline words and the typed-text element are checked at computed-style
       # level against the shared :8765 server started above.
       - name: "T4: Landing hero polish (qa-hero-polish)"
+        if: matrix.shard == 1
         id: qa-hero-polish
         run: node tools/qa-hero-polish.cjs
 
       # I-5 (Wave I, 2026-11): T-MOTION gate for the motion language.
       - name: "T4: Landing motion language (qa-motion)"
+        if: matrix.shard == 1
         id: qa-motion
         run: node tools/qa-motion.cjs
 
       # I-10 (Wave I, 2026-11): T-SIGNIN gate for the sign-in MMWRP outline.
       - name: "T4: Sign-in MMWRP outline (qa-signin-mmwrp)"
+        if: matrix.shard == 1
         id: qa-signin-mmwrp
         run: node tools/qa-signin-mmwrp.cjs
 
@@ -1001,11 +1038,13 @@ jobs:
       # points at the Worker start route, refuses hostile ?next=, and shows a
       # plain refusal message. Runs in browser-calc against its serve.cjs.
       - name: "T4: Microsoft sign-in door (qa-microsoft-signin)"
+        if: matrix.shard == 1
         id: qa-microsoft-signin
         run: node tools/qa-microsoft-signin.cjs
 
       # I-9 (Wave I, 2026-11): T-RAIL gate for the dot rail, stats and AI label.
       - name: "T4: Dot rail, stats and AI tour label (qa-stat-tour)"
+        if: matrix.shard == 1
         id: qa-stat-tour
         run: node tools/qa-stat-tour.cjs
 
@@ -1015,6 +1054,7 @@ jobs:
       # the in-panel hamburger dismiss it, touch keeps the tap-only drawer and
       # Performance Mode keeps the behaviour without the slide.
       - name: "T4: Launcher rail opens on hover (qa-sidebar-hover)"
+        if: matrix.shard == 1
         id: qa-sidebar-hover
         run: node tools/qa-sidebar-hover.cjs
 
@@ -1023,6 +1063,7 @@ jobs:
       # served page; both Pin controls are wired to live handlers; the
       # unlabeled Advanced Packs animation is gone with no code left behind.
       - name: "T4: Pin, delete-account and removed animation (qa-what-is-this)"
+        if: matrix.shard == 1
         id: qa-what-is-this
         run: node tools/qa-what-is-this.cjs
 
@@ -1036,6 +1077,7 @@ jobs:
       # waste-aware. The diagnostic is tools/repro-populate.cjs.
 
       - name: "T4: Populate every trade, both units, both paths (qa-populate)"
+        if: matrix.shard == 1
         id: qa-populate
         run: node tools/qa-populate.cjs
 
@@ -1049,6 +1091,7 @@ jobs:
       # the two one-tap paths (chip, lint fix) add a REAL priced bill line.
 
       - name: "T4: Related items (qa-related-items)"
+        if: matrix.shard == 1
         id: qa-related-items
         run: node tools/qa-related-items.cjs
 
@@ -1058,6 +1101,7 @@ jobs:
       # reload, and the view-only refusal of "Add link".
 
       - name: "T4: Work package relations (qa-relations)"
+        if: matrix.shard == 1
         id: qa-relations
         run: node tools/qa-relations.cjs
       # C1 (NocoBase plan): the custom-field schema in a real browser - the
@@ -1065,6 +1109,7 @@ jobs:
       # the board filter, the required badge, field removal and the view-only
       # refusal. Unit rules live in test/custom-fields-model.test.mjs.
       - name: "T4: Custom task fields (qa-custom-fields)"
+        if: matrix.shard == 1
         id: qa-custom-fields
         run: node tools/qa-custom-fields.cjs
 
@@ -1078,6 +1123,7 @@ jobs:
       # backdrop, and reads the Export Schedule choices back out of the run.
 
       - name: "T4: Calculator listbox, setting rows, Performance Mode (qa-calc-controls)"
+        if: matrix.shard == 1
         id: qa-calc-controls
         run: node tools/qa-calc-controls.cjs
 
@@ -1088,6 +1134,7 @@ jobs:
       # any offender not evidenced in tools/fixed-containment-allow.json.
 
       - name: "T2: Sync bond E2E (file trip keeps the cloud twin link + re-sync merge)"
+        if: matrix.shard == 1
         id: qa-sync-bond
         run: node tools/qa-sync-bond.cjs
         env:
@@ -1100,11 +1147,13 @@ jobs:
       # stayed green. Every one of them is green as of 2026-09-22.
 
       - name: "T4: Fixed-element containment (qa-fixed-containment)"
+        if: matrix.shard == 1
         id: qa-fixed-containment
         run: node tools/qa-fixed-containment.cjs
 
       # OWNER AUDIT 2026-10-31 (S6): float and pin, the contract nothing covered.
       - name: "T4: Assistant float and pin (qa-ai-float)"
+        if: matrix.shard == 1
         id: qa-ai-float
         run: node tools/qa-ai-float.cjs
 
@@ -1112,26 +1161,31 @@ jobs:
       # at 390 and 1280, in both themes, that each named control has no resting
       # border/fill, keeps a hover highlight, and keeps its focus-visible rule.
       - name: "T4: Quiet chrome, no pill boxes (qa-chrome)"
+        if: matrix.shard == 1
         id: qa-chrome
         run: node tools/qa-chrome.cjs
 
       - name: "T4: Budget truth, one money figure everywhere (qa-budget-truth)"
+        if: matrix.shard == 1
         id: qa-budget-truth
         run: node tools/qa-budget-truth.cjs
       # H-2 (BUDGET-BOQ directive 2026-11-05): a bill priced in the calculator
       # becomes budget lines whose total is the calculator's total to the cent,
       # and a second send of the same bill changes nothing.
       - name: "T4: BOQ to budget bridge (qa-boq-bridge)"
+        if: matrix.shard == 1
         id: qa-boq-bridge
         run: node tools/qa-boq-bridge.cjs
       # H-3: 20 of 50 loads at 5 percent above the BOQ rate must read 30 left,
       # 29,000 of money left and 1,000 of price variance, in a real browser.
       - name: "T4: Record a delivery (qa-delivery)"
+        if: matrix.shard == 1
         id: qa-delivery
         run: node tools/qa-delivery.cjs
       # H-4: three weeks of deliveries must read the same week totals on
       # screen, in the PDF and in the spreadsheet.
       - name: "T4: Weekly tracking and report (qa-weekly)"
+        if: matrix.shard == 1
         id: qa-weekly
         run: node tools/qa-weekly.cjs
       # WAVE 5.5 (A3): auto-update for cloud projects. Admin gate + real
@@ -1139,6 +1193,7 @@ jobs:
       # debounce coalescing, retry-then-fail status and offline hold are all
       # exercised without a Worker. Registered in docs/CI-TEST-COVERAGE.md.
       - name: "T4: Admin auto-update for cloud projects (qa-admin-autosave)"
+        if: matrix.shard == 1
         id: qa-admin-autosave
         run: node tools/qa-admin-autosave.cjs
 
@@ -1146,6 +1201,7 @@ jobs:
       # itself, walks the owner's eight sections, is keyboard operable, closes
       # on Escape, stays silent on the next open and is replayable from help.
       - name: "T4: First-project tour (qa-first-project-tour)"
+        if: matrix.shard == 1
         id: qa-first-project-tour
         run: node tools/qa-first-project-tour.cjs
 
@@ -1153,26 +1209,31 @@ jobs:
       # dim everything else through a rounded cut-out, skip a step whose target
       # is hidden for this person, and never park the tip on the target.
       - name: "T4: Tour spotlight geometry (qa-tour)"
+        if: matrix.shard == 1
         id: qa-tour
         run: node tools/qa-tour.cjs
 
       # OWNER AUDIT 2026-10-31 (S3): card-head button rows keep an 8px gap, and
       # the schedule/backup states are 8px dots rather than bordered pills.
       - name: "T4: Toolbar spacing and dot states (qa-toolbar-spacing)"
+        if: matrix.shard == 1
         id: qa-toolbar-spacing
         run: node tools/qa-toolbar-spacing.cjs
 
       # OWNER AUDIT 2026-10-31 (S4): theme and Performance Mode stay independent,
       # survive reloads and page changes, and an open tab follows the other.
       - name: "T4: Theme and Performance Mode independence (qa-theme-perf)"
+        if: matrix.shard == 1
         id: qa-theme-perf
         run: node tools/qa-theme-perf.cjs
 
       - name: "T4: Cloud list survives a refresh and a failed fetch (qa-cloud-refresh)"
+        if: matrix.shard == 1
         id: qa-cloud-refresh
         run: node tools/qa-cloud-refresh.cjs
 
       - name: "T4: The workspace adopts the plan the server reports (qa-team-tier)"
+        if: matrix.shard == 1
         id: qa-team-tier
         run: node tools/qa-team-tier.cjs
 
@@ -1181,6 +1242,7 @@ jobs:
       # was green, so this one measures the rendered control at four widths
       # plus the expired-cookie and stale-page states that produced it.
       - name: "T4: The plan control is really on screen (qa-plan-badge)"
+        if: matrix.shard == 1
         id: qa-plan-badge
         run: node tools/qa-plan-badge.cjs
 
@@ -1190,6 +1252,7 @@ jobs:
       # proves the travelling line, the loading sentence, the cards arriving,
       # and that "Needs a connection" appears only for a real offline browser.
       - name: "T4: A slow answer is not a lost connection (qa-team-loading)"
+        if: matrix.shard == 1
         id: qa-team-loading
         run: node tools/qa-team-loading.cjs
 
@@ -1197,6 +1260,7 @@ jobs:
       # the CREDENTIAL carries, not the newest one it fetched - posting the
       # latter refused every real Google sign-in with "did not finish".
       - name: "T4: Sign-in posts the nonce the credential proves (qa-google-nonce)"
+        if: matrix.shard == 1
         id: qa-google-nonce
         run: node tools/qa-google-nonce.cjs
 
@@ -1204,10 +1268,12 @@ jobs:
       # bottom sheets that must not raise the keyboard and must survive a
       # scroll gesture instead of picking or closing on it.
       - name: "T4: Phone picker is a chooser, not a field (qa-calc-picker-mobile)"
+        if: matrix.shard == 1
         id: qa-calc-picker-mobile
         run: node tools/qa-calc-picker-mobile.cjs
 
       - name: "T4: Calc S2 gate (C6 sticky + C7 switch rows + X-1/X-2)"
+        if: matrix.shard == 1
         id: calc-s2
         run: node tools/verify-calc-s2.cjs
 
@@ -1230,6 +1296,10 @@ jobs:
   browser-app:
     name: browser-app
     runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1]
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
@@ -1265,6 +1335,7 @@ jobs:
           echo "serve.cjs ready on 127.0.0.1:8765"
 
       - name: "T4: Drive token state contract (state gate)"
+        if: matrix.shard == 1
         id: qa-drive-state
         run: node tools/qa-drive-state.cjs
 
@@ -1273,20 +1344,24 @@ jobs:
       # extended-qa (see docs/CI-TEST-COVERAGE.md).
 
       - name: "T4: Paddle checkout CSP shape (static arm)"
+        if: matrix.shard == 1
         id: qa-paddle-csp
         env:
           MMGR_QA_NO_BROWSER: 1
         run: node tools/qa-paddle-csp.cjs
 
       - name: "T4: Auth limits (reset/day, lockout ladder, generic collision)"
+        if: matrix.shard == 1
         id: qa-auth-limits
         run: node tools/qa-auth-limits.cjs
 
       - name: "T4: AI + model wiring battery (qa-ai)"
+        if: matrix.shard == 1
         id: qa-ai
         run: node qa-ai.cjs
 
       - name: "T4: T-AIWIN - AI window layout and docking (qa-ai-win)"
+        if: matrix.shard == 1
         id: qa-ai-win
         run: node tools/qa-ai-win.cjs
 
@@ -1296,6 +1371,7 @@ jobs:
       # stub Web Speech engine; every assertion reads #ai-q.
 
       - name: "T4: AI composer dictation (qa-ai-dictation)"
+        if: matrix.shard == 1
         id: qa-ai-dictation
         run: node tools/qa-ai-dictation.cjs
 
@@ -1307,12 +1383,14 @@ jobs:
       # state and the absolute key popover.
 
       - name: "T4: AI window fits any width (qa-ai-window-layout)"
+        if: matrix.shard == 1
         id: qa-ai-window-layout
         run: node tools/qa-ai-window-layout.cjs
 
       # Owner 2026-11-29: slow AI/cloud/team waits show a bar and percentage.
       # The helper is shared by all three pages, so it rides the app job.
       - name: "T4: Progress readouts on slow waits (qa-progress-readouts)"
+        if: matrix.shard == 1
         id: qa-progress-readouts
         run: node tools/qa-progress-readouts.cjs
 
@@ -1320,12 +1398,14 @@ jobs:
       # view-only project, with the notice BEFORE typing and no view-only
       # toast. Registered in D1 but never wired into ci.yml until 3c.
       - name: "T4: AI unavailable on view-only projects (qa-ai-viewonly)"
+        if: matrix.shard == 1
         id: qa-ai-viewonly
         run: node tools/qa-ai-viewonly.cjs
 
       # UX-2026-11-19 A8: the AI accent follows the chosen theme. Also
       # registered in D1 but missing from ci.yml until close-out 3c.
       - name: "T4: AI accent follows the theme (qa-ai-theme)"
+        if: matrix.shard == 1
         id: qa-ai-theme
         run: node tools/qa-ai-theme.cjs
 
@@ -1333,18 +1413,22 @@ jobs:
       # raise control below Company, with the reason, and always lets a
       # downgraded owner turn it off.
       - name: "T4: Auto-accept control by plan (qa-autoaccept-ui)"
+        if: matrix.shard == 1
         id: qa-autoaccept-ui
         run: node tools/qa-autoaccept-ui.cjs
 
       - name: "T4: v11 feature battery (qa-v11)"
+        if: matrix.shard == 1
         id: qa-v11
         run: node qa-v11.cjs
 
       - name: "T4: P1 core battery (qa-p1)"
+        if: matrix.shard == 1
         id: qa-p1
         run: node qa-p1.cjs
 
       - name: "T4: Theme persistence + system follow (verify-theme-cdp)"
+        if: matrix.shard == 1
         id: qa-theme
         run: node tools/verify-theme-cdp.cjs
 
@@ -1354,6 +1438,7 @@ jobs:
       # no browser download is needed.
 
       - name: "T4: Dialog controls actually change (qa-modals)"
+        if: matrix.shard == 1
         id: qa-modals
         run: node tools/qa-modals.cjs
 
@@ -1369,6 +1454,7 @@ jobs:
       # is still green.
 
       - name: "T4: Gold buttons and gold words (verify-gold)"
+        if: matrix.shard == 1
         id: verify-gold
         run: node tools/verify-gold.cjs
 
@@ -1381,10 +1467,12 @@ jobs:
       # finish notice and the EXP-1 expiry bands through fixtures.
 
       - name: "T4: App shell - rail gutter + one tab (qa-appshell)"
+        if: matrix.shard == 1
         id: qa-appshell
         run: node tools/qa-appshell.cjs
 
       - name: "T4: Every dashboard number is a door (qa-dashboard-links)"
+        if: matrix.shard == 1
         id: qa-dashboard-links
         run: node tools/qa-dashboard-links.cjs
 
@@ -1392,10 +1480,12 @@ jobs:
       # physics, deferred commit, Escape cancel, presets, linked clock and
       # ARIA. Own serve.cjs + headless Chrome, same as its neighbours.
       - name: "T4: Scrub and smart entry (qa-scrub-controls)"
+        if: matrix.shard == 1
         id: qa-scrub-controls
         run: node tools/qa-scrub-controls.cjs
 
       - name: "T4: The completion ring and its contributors (qa-dashboard-ring)"
+        if: matrix.shard == 1
         id: qa-dashboard-ring
         run: node tools/qa-dashboard-ring.cjs
 
@@ -1403,6 +1493,7 @@ jobs:
       # drag-to-pan and the drag / duration cascades that re-time successors
       # and refresh the board.
       - name: "T4: Gantt header, pan and cascade (qa-gantt-cascade)"
+        if: matrix.shard == 1
         id: qa-gantt-cascade
         run: node tools/qa-gantt-cascade.cjs
 
@@ -1410,12 +1501,14 @@ jobs:
       # menu, dashed empty cells, direct R/A/C/I keys and the amber
       # zero-Accountable mark.
       - name: "T4: RACI matrix surface and keys (qa-raci-matrix)"
+        if: matrix.shard == 1
         id: qa-raci-matrix
         run: node tools/qa-raci-matrix.cjs
 
       # UI-WAVE 2026-11-20 L: the on-hold banner, the finalize gate and the
       # per-project acknowledgement.
       - name: "T4: On-hold banner and finalize gate (qa-onhold-gate)"
+        if: matrix.shard == 1
         id: qa-onhold-gate
         run: node tools/qa-onhold-gate.cjs
 
@@ -1423,36 +1516,44 @@ jobs:
       # touch targets and the sign-out confirmation. Registered as CI since
       # the A wave but never actually wired - D1 closed that gap.
       - name: "T4: Short screens and landscape (qa-ux-landscape)"
+        if: matrix.shard == 1
         id: qa-ux-landscape
         run: node tools/qa-ux-landscape.cjs
 
       - name: "T4: Sign out asks first (qa-signout-confirm)"
+        if: matrix.shard == 1
         id: qa-signout-confirm
         run: node tools/qa-signout-confirm.cjs
 
       - name: "T4: First-load shell - flat + one-shot rail demo (qa-shell-first-load)"
+        if: matrix.shard == 1
         id: qa-shell-first-load
         run: node tools/qa-shell-first-load.cjs
 
       - name: "T4: Turnstile widget on contact + register (qa-turnstile-client)"
+        if: matrix.shard == 1
         id: qa-turnstile-client
         run: node tools/qa-turnstile-client.cjs
 
       - name: "T4: Section accelerator - side buttons + pins (qa-section-accelerator)"
+        if: matrix.shard == 1
         id: qa-section-accelerator
         run: node tools/qa-section-accelerator.cjs
 
       - name: "T4: Boot skeleton mirrors the real shell (qa-shell-skeleton)"
+        if: matrix.shard == 1
         id: qa-shell-skeleton
         run: node tools/qa-shell-skeleton.cjs
 
       - name: "T4: Gold focus edge is a soft gold, not white (qa-gold-edge)"
+        if: matrix.shard == 1
         id: qa-gold-edge
         run: node tools/qa-gold-edge.cjs
 
 
 
       - name: "T4: Band-transition seam is cheap and off under reduced motion (qa-band-seam)"
+        if: matrix.shard == 1
         id: qa-band-seam
         run: node tools/qa-band-seam.cjs
 
@@ -1461,14 +1562,17 @@ jobs:
       # both directions, and reduced motion / Performance Mode stop it while
       # the drawing stays.
       - name: "T4: Seam wave motion contract (qa-landing-motion)"
+        if: matrix.shard == 1
         id: qa-landing-motion
         run: node tools/qa-landing-motion.cjs
 
       - name: "T4: Landing AI is lazy, waits, answers, offline fallback (qa-landing-ai)"
+        if: matrix.shard == 1
         id: qa-landing-ai
         run: node tools/qa-landing-ai.cjs
 
       - name: "T4: Finish-target and expiry notices (qa-notice-watchers)"
+        if: matrix.shard == 1
         id: qa-notice-watchers
         run: node tools/qa-notice-watchers.cjs
 
@@ -1477,6 +1581,7 @@ jobs:
       # tethered to its own node.
 
       - name: "T4: Landing dot rail (qa-dot-rail)"
+        if: matrix.shard == 1
         id: qa-dot-rail
         run: node tools/qa-dot-rail.cjs
 
@@ -1484,10 +1589,12 @@ jobs:
       # project name must stay on one line. Real page + real stylesheet, the
       # same markup team-ui emits, measured at desktop and 390px.
       - name: "T4: Collaboration panel single-line names (qa-team-collaboration)"
+        if: matrix.shard == 1
         id: qa-team-collaboration
         run: node tools/qa-team-collaboration.cjs
 
       - name: "T4: Hero globe continuous spin (qa-globe-spin)"
+        if: matrix.shard == 1
         id: qa-globe-spin
         run: node tools/qa-globe-spin.cjs
 
@@ -1498,6 +1605,7 @@ jobs:
       # Static word scan plus real clicks in a fresh browser profile.
 
       - name: "T4: Three code names + restore recap (qa-code-names)"
+        if: matrix.shard == 1
         id: qa-code-names
         run: node tools/qa-code-names.cjs
 
@@ -1507,6 +1615,7 @@ jobs:
       # is unit-tested in test/operator-gate.test.mjs. Reuses the serve.cjs
       # started above; it starts its own only if :8765 is down.
       - name: "T4: Operator console lock + reveal (qa-operator)"
+        if: matrix.shard == 1
         id: qa-operator
         run: node tools/qa-operator.cjs
 
@@ -1516,6 +1625,7 @@ jobs:
       # server needed - it only needs the playwright devDep installed above).
 
       - name: "T4: Procurement pack (qa-procurement)"
+        if: matrix.shard == 1
         id: qa-procurement
         run: node tools/qa-procurement.cjs
 
@@ -1525,6 +1635,7 @@ jobs:
       # above; it starts its own only if :8765 is down.
 
       - name: "T4: Cookie consent + storage inventory (qa-consent)"
+        if: matrix.shard == 1
         id: qa-consent
         run: node tools/qa-consent.cjs
 
@@ -1534,6 +1645,7 @@ jobs:
       # :8765 is down.
 
       - name: "T4: Controls drawer IA gate (qa-controls-ia)"
+        if: matrix.shard == 1
         id: qa-controls-ia
         run: node tools/qa-controls-ia.cjs
 
@@ -1543,6 +1655,7 @@ jobs:
       # gating. Reuses the serve.cjs server started above.
 
       - name: "T4: Search core gate (qa-search-core)"
+        if: matrix.shard == 1
         id: qa-search-core
         run: node tools/qa-search-core.cjs
 
@@ -1553,6 +1666,7 @@ jobs:
       # the serve.cjs server started above.
 
       - name: "T4: Search surfaces gate (qa-search)"
+        if: matrix.shard == 1
         id: qa-search
         run: node tools/qa-search.cjs
 
@@ -1562,6 +1676,7 @@ jobs:
       # exact PUT/POST bodies of save / project toggle / revoke. Reuses the
       # serve.cjs server started above.
       - name: "T4: MCP admin panel gate (qa-mcp-admin-panel)"
+        if: matrix.shard == 1
         id: qa-mcp-admin-panel
         run: node tools/qa-mcp-admin-panel.cjs
 
@@ -1571,6 +1686,7 @@ jobs:
       # typing. Reuses the serve.cjs server started above.
 
       - name: "T4: Keyboard shortcuts + help sheet (qa-shortcuts)"
+        if: matrix.shard == 1
         id: qa-shortcuts
         run: node tools/qa-shortcuts.cjs
 
@@ -1581,6 +1697,7 @@ jobs:
       # server started above.
 
       - name: "T4: Wide-monitor fill (qa-widescreen)"
+        if: matrix.shard == 1
         id: qa-widescreen
         run: node tools/qa-widescreen.cjs
 
@@ -1589,6 +1706,7 @@ jobs:
       # injects it through CDP, which the page CSP does not block.
 
       - name: "T4: Accessibility gate (axe-core, qa-a11y-axe)"
+        if: matrix.shard == 1
         id: qa-a11y-axe
         run: node tools/qa-a11y-axe.cjs
 
@@ -1598,6 +1716,7 @@ jobs:
       # manifest integrity, reduced-motion refusal, CLS zero, emoji + SW.
 
       - name: "T4: Hero globe battery (qa-hero-globe)"
+        if: matrix.shard == 1
         id: qa-hero-globe
         run: node tools/qa-hero-globe.cjs
 
@@ -1609,6 +1728,7 @@ jobs:
       # a real browser. Reuses the serve.cjs server started above.
 
       - name: "T4: Landing UI spec (qa-landing-ui)"
+        if: matrix.shard == 1
         id: qa-landing-ui
         run: node tools/qa-landing-ui.cjs
 
@@ -1619,6 +1739,7 @@ jobs:
       # fixture, so no Worker or D1 is involved; admin.html?new=1 is driven in
       # the same gate to prove a project can be born in the cloud.
       - name: "T4: Card parity (qa-card-parity)"
+        if: matrix.shard == 1
         id: qa-card-parity
         run: node tools/qa-card-parity.cjs
 
@@ -1629,6 +1750,7 @@ jobs:
       # never suffixed. Route fixtures only - the server contract lives in
       # qa-tenant-isolation I22-I29.
       - name: "T4: Cloud identity (qa-cloud-identity)"
+        if: matrix.shard == 1
         id: qa-cloud-identity
         run: node tools/qa-cloud-identity.cjs
 
@@ -1638,6 +1760,7 @@ jobs:
       # the project, is revoked, and is then refused and dropped from
       # "Shared with me".
       - name: "T2: Team invite (qa-team-invite)"
+        if: matrix.shard == 1
         id: qa-team-invite
         run: node tools/qa-team-invite.cjs
 
@@ -1646,6 +1769,7 @@ jobs:
       # complex re-plan as an action. This gate pins parse/validate/preview/apply/
       # undo plus the no-injection rule.
       - name: "T4: AI actions (qa-ai-actions)"
+        if: matrix.shard == 1
         id: qa-ai-actions
         run: node tools/qa-ai-actions.cjs
 
@@ -1653,6 +1777,7 @@ jobs:
       # shape it will reveal, and the boot splash no longer draws the off-canvas
       # rail. One shape assertion per section plus the mobile collapse.
       - name: "T4: Skeletons (qa-skeletons)"
+        if: matrix.shard == 1
         id: qa-skeletons
         run: node tools/qa-skeletons.cjs
 
@@ -1660,6 +1785,7 @@ jobs:
       # on the left, the six-letter MMGRWP mark on the right with per-letter
       # hover, and a mobile stack with wrapping links.
       - name: "T4: Sign-in layout (qa-signin-layout)"
+        if: matrix.shard == 1
         id: qa-signin-layout
         run: node tools/qa-signin-layout.cjs
 
@@ -1669,6 +1795,7 @@ jobs:
       # auto-claims the orphan on re-sign-in. Needs the chromium binary the
       # browser jobs install above (npx playwright install chromium).
       - name: "T4: I-1 client recovery (qa-i1-client)"
+        if: matrix.shard == 1
         id: qa-i1-client
         run: node tools/qa-i1-client.cjs
 
@@ -1688,7 +1815,15 @@ jobs:
     runs-on: ubuntu-latest
     needs: [static, cloud-core, cloud-auth, browser-calc, browser-app]
     if: always()
+    # The runtime shard gate reads this run's job list through the API.
+    permissions:
+      contents: read
+      actions: read
     steps:
+      # The runtime shard gate lives in the repo; summary has no other step
+      # that needs a checkout, so this is the only workspace it gets.
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+
       - name: CI Summary
         run: |
           {
@@ -1708,3 +1843,11 @@ jobs:
             echo "One or more jobs failed."
             exit 1
           fi
+
+      # Answers a different question from the needs check above: every step
+      # in the shard map must have RUN in exactly one shard. A guard naming
+      # a non-existent shard is invisible to the YAML-only coverage gate.
+      - name: Verify shard runtime completeness
+        id: shard-runtime
+        if: always()
+        run: node tools/verify-ci-shard-runtime.cjs
