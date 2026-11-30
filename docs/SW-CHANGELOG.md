@@ -1749,3 +1749,15 @@ device auto-closes the open row; the owner can also close/reopen by hand. The
 relay is a SHELL asset (precached) and is served no-cache so a fix reaches
 browsers without re-editing 22 pages. The private /errors page is NOT in the
 shell, exactly like /operator. No inline script changed - CSP hashes stay.
+
+v733 - BROADER FAULT CAPTURE + KIND TAGS (owner 2026-11-30). The relay now also
+records a resource that fails to load (script/style/image/font, by file name),
+a Content-Security-Policy block, a console.error from the app or a library, an
+XHR failure, and a task the app refused in words (MMGR.reportHandled - the
+calculator's missing-rate refusal and a refused cloud-project open). Each entry
+carries a kind, shown as a tag on /errors. Benign noise is dropped before it
+leaves the browser: Chrome's ResizeObserver loop warning, the opaque "Script
+error." from a cross-origin script, errors raised inside a browser extension,
+and a user-aborted request. The calculator also prices a labour-only line in
+the local currency instead of refusing it (the absent side is zero, never the
+USD model). The relay changed, so every client must refetch it: this bump.

@@ -38,6 +38,10 @@
   .el-list{display:grid;gap:10px}
   .el-row{background:var(--el-card);border:1px solid var(--el-line);border-radius:14px;padding:14px 16px}
   .el-row-top{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:0 0 6px}
+  .el-kind{font-size:.72rem;font-weight:700;letter-spacing:.03em;padding:3px 8px;border-radius:999px;border:1px solid var(--el-line);color:var(--el-muted);background:transparent}
+  .el-kind[data-kind="exception"],.el-kind[data-kind="rejection"]{border-color:var(--el-err);color:var(--el-err)}
+  .el-kind[data-kind="handled"]{border-color:var(--el-gold);color:var(--el-gold)}
+  .el-kind[data-kind="csp"],.el-kind[data-kind="resource"]{border-color:var(--el-gold);color:var(--el-muted)}
   .el-page{font-size:.78rem;font-weight:700;letter-spacing:.02em;padding:3px 9px;border-radius:999px;background:var(--el-chip);color:var(--el-ink)}
   .el-act{font-size:.78rem;font-weight:600;color:var(--el-muted);font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}
   .el-badge{font-size:.72rem;font-weight:700;text-transform:uppercase;letter-spacing:.04em;padding:3px 9px;border-radius:999px;margin-left:auto}
@@ -59,14 +63,14 @@
     <h1>Error logbook</h1>
     <button type="button" class="btn btn-n btn-s" id="el-refresh">Refresh</button>
   </div>
-  <p class="el-lead">Faults reported by every page, newest first. A row closes by itself when the same action succeeds on the same device later; you can also close or reopen one by hand.</p>
+  <p class="el-lead">Faults reported by every page, newest first. The tag on the left says what kind of fault it is: a crash, a failed asset, a blocked request, or a refusal the app handled in words. A row closes by itself when the same action succeeds on the same device later; you can also close or reopen one by hand.</p>
 
   <section class="el-panel" aria-label="Filters">
     <div class="el-tools">
       <button type="button" class="el-chip" data-el-filter="open" aria-pressed="true">Open</button>
       <button type="button" class="el-chip" data-el-filter="closed" aria-pressed="false">Closed</button>
       <button type="button" class="el-chip" data-el-filter="all" aria-pressed="false">All</button>
-      <input class="el-search" id="el-q" type="search" placeholder="Search message, action or page" aria-label="Search errors" autocomplete="off">
+      <input class="el-search" id="el-q" type="search" placeholder="Search message, action, page or kind" aria-label="Search errors" autocomplete="off">
     </div>
     <p class="el-count" id="el-count" role="status" aria-live="polite"></p>
     <p class="el-status" id="el-status" role="status" aria-live="polite"></p>

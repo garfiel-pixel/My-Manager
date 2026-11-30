@@ -105,6 +105,7 @@ function launchOptions() {
               page: '/calculator.html',
               action: 'POST /api/calc',
               msg: 'blockwall failed',
+              kind: 'api',
               occurrences: 3,
               status: 'open',
               closed_ts: null,
@@ -118,6 +119,7 @@ function launchOptions() {
               page: '/app.html',
               action: 'load',
               msg: 'old fault',
+              kind: 'handled',
               occurrences: 1,
               status: 'closed',
               closed_ts: now,
@@ -155,8 +157,86 @@ function launchOptions() {
     ok('report carries the page path', r.page === '/index.html', JSON.stringify(r.page));
     ok('report carries a device token', !!r.device);
     ok('report carries the action', r.action === 'global', JSON.stringify(r.action));
+    ok('report carries the kind', r.kind === 'exception', JSON.stringify(r.kind));
     ok('bearer token was NOT sent', JSON.stringify(r).indexOf('abcdefghijklmnop') === -1);
   }
+
+  // 2b. Every new fault class is captured and labelled.
+  const before = () => reports.length;
+  const kindAfter = async (mark, kind, action) => {
+    await page.waitForTimeout(450);
+    const hit = reports
+      .slice(mark)
+      .filter(r => r.kind === kind && (!action || r.action === action));
+    return hit.length ? hit[hit.length - 1] : null;
+  };
+
+  let mark = before();
+  await page.evaluate(() => {
+    const img = document.createElement('img');
+    img.src = '/definitely-not-here.png';
+    img.alt = '';
+    document.body.appendChild(img);
+  });
+  const asset = await kindAfter(mark, 'resource');
+  ok('a failed image is captured as a resource fault', !!asset, JSON.stringify(asset && asset.msg));
+  ok(
+    'the resource fault names the file, not the whole URL',
+    !!asset && /definitely-not-here\.png/.test(asset.msg) && !/https?:/.test(asset.msg),
+    JSON.stringify(asset && asset.msg)
+  );
+
+  mark = before();
+  const cspSupported = await page.evaluate(() => {
+    try {
+      document.dispatchEvent(
+        new SecurityPolicyViolationEvent('securitypolicyviolation', {
+          violatedDirective: 'script-src',
+          blockedURI: 'https://evil.example/tracker.js'
+        })
+      );
+      return true;
+    } catch (e) {
+      return false;
+    }
+  });
+  ok('the browser can raise a CSP violation event', cspSupported === true);
+  const csp = await kindAfter(mark, 'csp');
+  ok('a CSP violation is captured', !!csp, JSON.stringify(csp && csp.msg));
+
+  mark = before();
+  await page.evaluate(() => console.error('smoke-console-error something broke'));
+  const con = await kindAfter(mark, 'console');
+  ok('a console.error is captured', !!con, JSON.stringify(con && con.msg));
+
+  mark = before();
+  await page.evaluate(() => {
+    window.dispatchEvent(
+      new ErrorEvent('error', {
+        message: 'ResizeObserver loop completed with undelivered notifications.'
+      })
+    );
+  });
+  await page.waitForTimeout(400);
+  ok(
+    'the ResizeObserver noise is NOT reported',
+    reports.slice(mark).length === 0,
+    'reports=' + reports.slice(mark).length
+  );
+
+  mark = before();
+  await page.evaluate(async () => {
+    const ctrl = new AbortController();
+    const p = fetch('/api/abort-probe', { signal: ctrl.signal }).catch(() => {});
+    ctrl.abort();
+    await p;
+  });
+  await page.waitForTimeout(450);
+  ok(
+    'a user abort is NOT reported as a network fault',
+    reports.slice(mark).filter(r => r.kind === 'network').length === 0,
+    JSON.stringify(reports.slice(mark).map(r => r.kind))
+  );
 
   // 3. Deliberate failure then success round-trips a resolve.
   await page.evaluate(() => window.MMGR.reportError('deliberate failure', 'save'));
@@ -170,6 +250,10 @@ function launchOptions() {
   );
 
   // 4. The private page renders rows and drives Close.
+  // Everything the fault probes above logged (including the browser's own 404
+  // line for the deliberately broken image) belongs to them, so the console
+  // gate below starts counting from this navigation.
+  const consoleMark = consoleErrors.length;
   await page.goto(BASE + '/errors.html', { waitUntil: 'domcontentloaded' });
   await page.waitForTimeout(500);
   const heading = await page.textContent('h1');
@@ -182,15 +266,22 @@ function launchOptions() {
   ok('status badge renders', /open/i.test(badge || ''));
   const pageTag = await page.locator('.el-page').first().textContent();
   ok('page attribution renders', pageTag === '/calculator.html', JSON.stringify(pageTag));
+  const kindTag = await page.locator('.el-kind').first().textContent();
+  ok('kind tag renders', /API/.test(kindTag || ''), JSON.stringify(kindTag));
+  const kindCount = await page.locator('.el-kind').count();
+  ok('every row carries a kind tag', kindCount === 2, 'tags=' + kindCount);
   await page.locator('[data-el-close]').first().click();
   await page.waitForTimeout(400);
   ok('close action was posted', closePosts >= 1, 'posts=' + closePosts);
 
-  // 5. No console errors from the relay on either page.
+  // 5. No console errors from the relay on the logbook page itself.
+  const appConsoleErrors = consoleErrors
+    .slice(consoleMark)
+    .filter(m => m.indexOf('smoke-console-error') === -1);
   ok(
     'no console errors on the pages',
-    consoleErrors.length === 0,
-    JSON.stringify(consoleErrors.slice(0, 3))
+    appConsoleErrors.length === 0,
+    JSON.stringify(appConsoleErrors.slice(0, 3))
   );
 
   await browser.close();

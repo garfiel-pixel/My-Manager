@@ -34,6 +34,20 @@ const DEFAULT_LIMIT = 120;
 export const RETENTION_DAYS = 90;
 export const MAX_ROWS = 5000;
 
+// The relay classifies what went wrong; an unrecognised value is stored as
+// 'exception' rather than rejected, because losing the fault is worse than
+// losing its label. 'ok' is NOT a kind here - it is the resolve signal, which
+// the dedicated route pins server-side.
+const KINDS = ['exception', 'rejection', 'resource', 'csp', 'api', 'network', 'console', 'handled'];
+const DEFAULT_KIND = 'exception';
+
+function cleanKind(raw) {
+  const k = String(raw === undefined || raw === null ? '' : raw)
+    .trim()
+    .toLowerCase();
+  return KINDS.indexOf(k) > -1 ? k : DEFAULT_KIND;
+}
+
 // A non-owner gets the SAME 404 the private page gate gives, so the endpoint
 // cannot be used to confirm that the logbook exists.
 function notFound() {
@@ -110,10 +124,10 @@ export async function handleErrorReport(request, env, forceKind) {
   const action = cleanAction(body.action);
   const device = cleanDevice(body.device);
 
-  // The dedicated /resolve route pins the kind server-side, so a caller
+  // The dedicated /resolve route pins the signal server-side, so a caller
   // cannot turn a success signal into a logbook write (or the reverse).
-  const kind = forceKind || body.kind || 'error';
-  if (kind === 'ok') {
+  const signal = forceKind || body.kind || 'error';
+  if (signal === 'ok') {
     if (!device) {
       return json({ ok: true, closed: 0 }, 200);
     }
@@ -137,6 +151,7 @@ export async function handleErrorReport(request, env, forceKind) {
   const page = cleanPage(body.page);
   const msg = cleanMsg(body.msg);
   const version = cleanVersion(body.version);
+  const kind = cleanKind(body.kind);
   const fingerprint = await fingerprintOf(page + '\n' + action + '\n' + msg);
 
   try {
@@ -148,17 +163,19 @@ export async function handleErrorReport(request, env, forceKind) {
 
     if (existing) {
       // A recurrence reopens a closed row: a fix that regressed is open again.
+      // The kind follows the LATEST report, so a fault that later surfaces as
+      // a handled refusal (or the reverse) is labelled the way it is seen now.
       await env.DB.prepare(
-        "UPDATE client_errors SET occurrences = occurrences + 1, last_seen = ?, status = 'open', closed_ts = NULL, closed_by = NULL WHERE id = ?"
+        "UPDATE client_errors SET occurrences = occurrences + 1, last_seen = ?, kind = ?, status = 'open', closed_ts = NULL, closed_by = NULL WHERE id = ?"
       )
-        .bind(now, existing.id)
+        .bind(now, kind, existing.id)
         .run();
       return json({ ok: true, id: existing.id, deduped: true }, 200);
     }
 
     const id = crypto.randomUUID();
     await env.DB.prepare(
-      'INSERT INTO client_errors (id, ts, last_seen, page, action, msg, fingerprint, occurrences, status, closed_ts, closed_by, device, version) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?)'
+      'INSERT INTO client_errors (id, ts, last_seen, page, action, msg, fingerprint, occurrences, status, closed_ts, closed_by, device, version, kind) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?)'
     )
       .bind(
         id,
@@ -173,12 +190,14 @@ export async function handleErrorReport(request, env, forceKind) {
         null,
         null,
         device || null,
-        version || null
+        version || null,
+        kind
       )
       .run();
     structuredLog(env, 'warn', 'client-error-recorded', {
       page: page,
       action: action,
+      kind: kind,
       fingerprint: fingerprint.slice(0, 12)
     });
     return json({ ok: true, id: id, deduped: false }, 200);
@@ -202,6 +221,7 @@ export async function handleErrorsList(request, env, url) {
   const status = String((url && url.searchParams.get('status')) || 'open').toLowerCase();
   const wanted = status === 'closed' || status === 'all' ? status : 'open';
   const pageFilter = cleanText((url && url.searchParams.get('page')) || '', MAX_PAGE);
+  const kindFilter = String((url && url.searchParams.get('kind')) || '').toLowerCase();
   const q = cleanText((url && url.searchParams.get('q')) || '', 120);
   let limit = Number((url && url.searchParams.get('limit')) || DEFAULT_LIMIT);
   if (!Number.isFinite(limit) || limit < 1) {
@@ -219,16 +239,21 @@ export async function handleErrorsList(request, env, url) {
     where.push('page = ?');
     args.push(pageFilter);
   }
+  // An unknown kind is ignored rather than silently returning nothing.
+  if (KINDS.indexOf(kindFilter) > -1) {
+    where.push('kind = ?');
+    args.push(kindFilter);
+  }
   if (q) {
-    where.push('(msg LIKE ? OR action LIKE ? OR page LIKE ?)');
+    where.push('(msg LIKE ? OR action LIKE ? OR page LIKE ? OR kind LIKE ?)');
     const like = '%' + q + '%';
-    args.push(like, like, like);
+    args.push(like, like, like, like);
   }
   const clause = where.length ? 'WHERE ' + where.join(' AND ') : '';
 
   try {
     const res = await env.DB.prepare(
-      'SELECT id, ts, last_seen, page, action, msg, occurrences, status, closed_ts, closed_by, version FROM client_errors ' +
+      'SELECT id, ts, last_seen, page, action, msg, occurrences, status, closed_ts, closed_by, version, kind FROM client_errors ' +
         clause +
         ' ORDER BY last_seen DESC LIMIT ?'
     )
