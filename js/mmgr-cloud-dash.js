@@ -109,6 +109,32 @@
     }
   }
 
+  // One plain sentence per real cause. The server answers 403 for BOTH "no
+  // session" and "not linked", so the honest distinction is what the user can
+  // DO about it - sign in again, use the right account, recover the project,
+  // or simply wait.
+  function loadRefusal(status) {
+    if (status === 401) {
+      return 'Your sign-in has expired. Sign in again to open this project.';
+    }
+    if (status === 403) {
+      return 'This project is not linked to the account you are signed in with. Sign in with the account that created it, or ask its owner to share it with you.';
+    }
+    if (status === 404) {
+      return 'That project no longer exists in the cloud. Check Recover in the cloud drawer.';
+    }
+    if (status === 410) {
+      return 'That project was deleted. Restore it from Recover before opening it.';
+    }
+    if (status === 429) {
+      return 'Too many requests in a row just now. Wait a few seconds, then open it again.';
+    }
+    if (status >= 500) {
+      return 'The cloud service could not answer (error ' + status + '). Try again in a moment.';
+    }
+    return 'That project could not be opened (error ' + status + '). Try again.';
+  }
+
   // ---- HAVE A CODE? (owner 2026-09-20) -------------------------------------
   // The #code-entry section on app.html shipped as markup only (P2-14): its
   // data-action had no handler and mmgr-cloud.js is not in this bundle, so
@@ -678,22 +704,61 @@
     }
     setStatus('');
     try {
-      const res = await fetch('/api/cloud/projects/' + encodeURIComponent(projectId) + '/load', {
-        method: 'POST',
-        credentials: 'same-origin',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({})
-      });
+      // OWNER REPORT 2026-11-30: a transient refusal (a busy edge, a rate
+      // limit) used to look identical to "this project is not yours" and the
+      // card just stopped. One short retry covers the transient half before
+      // any message is shown.
+      const postLoad = function () {
+        return fetch('/api/cloud/projects/' + encodeURIComponent(projectId) + '/load', {
+          method: 'POST',
+          credentials: 'same-origin',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({})
+        });
+      };
+      let res = await postLoad();
+      if (!res.ok && (res.status === 429 || res.status >= 500)) {
+        await new Promise(function (resolve) {
+          setTimeout(resolve, 1200);
+        });
+        res = await postLoad();
+      }
       if (!res.ok) {
-        setStatus(
-          'Could not load , check that this project is linked to the signed-in account.',
-          true
-        );
+        // The old line said "not linked to the signed-in account" for EVERY
+        // refusal, including a signed-out tab, a deleted project and a rate
+        // limit - so it sent the owner hunting for the wrong problem. Each
+        // status now says what actually happened and what to do about it.
+        const why = loadRefusal(res.status);
+        setStatus(why, true);
+        // A blocked open is a product problem, not a crash: report it so the
+        // logbook shows which project and which status, and auto-close it the
+        // moment the same action succeeds on this device.
+        try {
+          if (window.MMGR && typeof window.MMGR.reportHandled === 'function') {
+            window.MMGR.reportHandled(why + ' (HTTP ' + res.status + ')', 'cloud-load');
+          }
+        } catch (e) {
+          /* the logbook never breaks the page that reports to it */
+        }
         return;
       }
       const data = await res.json();
       if (!data || !data.ok) {
-        setStatus('Could not load that project right now.', true);
+        // A 200 that says no is a server-side refusal: say so and record it,
+        // because this is the branch that used to be a dead end with no clue.
+        const why =
+          'The cloud service refused to open that project. Try again, or save it to the cloud once from its own Cloud section.';
+        setStatus(why, true);
+        try {
+          if (window.MMGR && typeof window.MMGR.reportHandled === 'function') {
+            window.MMGR.reportHandled(
+              why + (data && data.error ? ' (' + String(data.error).slice(0, 80) + ')' : ''),
+              'cloud-load'
+            );
+          }
+        } catch (e) {
+          /* the logbook never breaks the page that reports to it */
+        }
         return;
       }
       if (!data.state && (data.role === 'owner' || !data.role)) {
@@ -774,6 +839,13 @@
         }
         // Opens the project viewer with the same ?id= entry the editor-code
         // unlock uses.
+        try {
+          if (window.MMGR && typeof window.MMGR.reportSuccess === 'function') {
+            window.MMGR.reportSuccess('cloud-load');
+          }
+        } catch (e) {
+          /* the logbook never breaks the page that reports to it */
+        }
         window.location.href = '/project?id=' + encodeURIComponent(projectId);
         return;
       }
