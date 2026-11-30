@@ -5,6 +5,7 @@ import { sweepExpiredInvitations, sweepExpiredAccess } from './src/cloud/team.js
 import { evaluateWebhooks } from './src/webhooks.js';
 import { fxRefresh } from './src/fx.js';
 import { pruneDecidedReports } from './src/mcp/report-store.js';
+import { pruneErrors } from './src/errors.js';
 import { bindRequestContext, readSession, provenEmail } from './src/lib/http.js';
 import { ADMIN_OWNER_EMAIL } from './src/auth/admin-otp.js';
 
@@ -393,6 +394,7 @@ const PAGE_ROUTES = new Set([
   '/construction-project-management-software',
   '/construction-estimating-software',
   '/dashboard',
+  '/errors',
   '/features',
   '/mymanager-field-guide',
   '/offline-construction-software',
@@ -705,6 +707,13 @@ export default {
     } catch (e) {
       console.error('review retention sweep failed:', e && e.message);
     }
+    // Client-error logbook: 90-day retention on closed rows + a hard row cap.
+    try {
+      const errSweep = await pruneErrors(env);
+      console.log('client-error retention sweep: deleted=' + errSweep.deleted);
+    } catch (e) {
+      console.error('client-error retention sweep failed:', e && e.message);
+    }
   },
 
   async fetch(request, env, ctx) {
@@ -745,13 +754,19 @@ export default {
         return routeApi(request, env, url);
       }
 
-      // OPERATOR CONSOLE (owner 2026-11-25): a private page reached only by
-      // direct address or bookmark. Both spellings hit this gate, so the edge's
-      // extensionless redirect cannot walk around it. A signed-out visitor or
-      // any other account gets the same real 404 as a missing page, with no
-      // hint that the address exists. The page's own JS still requires the
-      // emailed-code token before it shows any console data.
-      if (normalized === '/operator' || normalized === '/operator.html') {
+      // PRIVATE OWNER PAGES: /operator (2026-11-25) and the client-error
+      // logbook /errors (2026-11-30). Both spellings of each hit this gate, so
+      // the edge's extensionless redirect cannot walk around it. A signed-out
+      // visitor or any other account gets the same real 404 as a missing page,
+      // with no hint that the address exists. Being signed in as the owner is
+      // enough: NO emailed code is required for either page to open (the
+      // operator console's code is only for its cross-project WRITE actions).
+      if (
+        normalized === '/operator' ||
+        normalized === '/operator.html' ||
+        normalized === '/errors' ||
+        normalized === '/errors.html'
+      ) {
         const session = await readSession(request, env);
         const email = session ? await provenEmail(session, env) : null;
         if (!email || email !== ADMIN_OWNER_EMAIL) {
@@ -953,6 +968,11 @@ export default {
       const NO_CACHE = 'no-cache';
       const SHORT_TTL = 'public, max-age=3600';
       if (isDocument) {
+        decorated.headers.set('Cache-Control', NO_CACHE);
+      } else if (normalized === '/js/mmgr-error-relay.js') {
+        // The relay is on EVERY page with no version query, so a fix must reach
+        // browsers without editing 22 HTML files again. It is the one script
+        // exempt from the immutable asset TTL.
         decorated.headers.set('Cache-Control', NO_CACHE);
       } else if (
         ['js', 'css', 'svg', 'png', 'ico', 'webp', 'woff', 'woff2', 'ttf', 'otf'].indexOf(ext) !==

@@ -131,6 +131,16 @@ var MMGR = window.MMGR || {};
     // toggle is off (default) , the log() behavior above is unchanged.
     if (entry) {
       _report(entry);
+      // 2026-11-30: deliberate MMGR.Errors.log() calls also reach the central
+      // owner-only logbook through the standalone relay. The relay loads first
+      // and defines reportError; a page without it simply keeps the local log.
+      if (typeof ns.reportError === 'function') {
+        try {
+          ns.reportError(entry.msg, entry.action);
+        } catch (e) {
+          /* the local log is already safe */
+        }
+      }
     }
   }
 

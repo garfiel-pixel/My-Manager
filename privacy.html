@@ -21,6 +21,7 @@
 <link rel="apple-touch-icon" href="/images/mpw-apple-touch-180.png">
 <link rel="stylesheet" href="dist/marketing.min.css">
 <script src="js/mmgr-perf-boot.js" data-sync="1"></script>
+<script src="js/mmgr-error-relay.js" data-sync="1"></script>
 </head>
 <body data-consent-banner="on">
 
@@ -179,6 +180,10 @@
       <p>This is not a promise about a future version. The switch is built into the server now, and it covers the only analytics we send, which counts events such as a project being saved. These are first-party counts only: a fixed list of event names, with no identifier of any kind attached. Server logs are kept either way, because they are how a fault gets found; they are operational records, they are not shared with anyone, and they are not used to build a profile of you.</p>
       <p>Given the Application's local-first architecture, most of your work never reaches us in the first place.</p>
 
+      <h3>7.1 Operational Error Diagnostics</h3>
+      <p>So that a fault can be found and fixed, every page runs a small first-party error reporter. When a page script throws, a promise fails, or a request to our own API fails, the reporter sends the page address, a short action label, a cleaned-up error message, the app version and a random device token to our own server. It is stored in a private logbook only the site owner can open. This is the same kind of operational record as a server log: it is first-party, it is not shared with anyone, and it is not used to build a profile of you.</p>
+      <p>It does not capture your projects, form values, passwords, cookies, AI prompts or anything you type. Messages are scrubbed of anything that looks like a credential before they are stored. The device token is generated at random in your browser and identifies a browser, not a person. A closed entry is deleted automatically after 90 days. Because this record is necessary to keep the site working and secure, it is not switched off by Do Not Track or Global Privacy Control, which continue to suppress only the optional usage statistics described above. You can still report a problem yourself at any time through the in-app issue reporter.</p>
+
       <h3>8. Data Breach Notification</h3>
       <p>Because the Application does not store project data on any remote server, a data breach of our infrastructure cannot expose your project data. In the event of a breach affecting account metadata (email addresses, hashed passwords), we will notify affected users within 72 hours as required by GDPR Art. 33 and applicable breach notification laws. Account passwords are hashed with PBKDF2-SHA256 (100,000 iterations) and cannot be reverse-engineered from the hash.</p>
 
@@ -188,7 +193,7 @@
       <h3>10. Contact &amp; Data Protection Officer</h3>
       <p id="contact-legal">For questions about this privacy policy, your data, or to exercise any data-subject right, contact us at <a href="mailto:admin@mymanagerworkspace.com">admin@mymanagerworkspace.com</a>. For GDPR-related inquiries, you may also contact the relevant supervisory authority in your EU member state.</p>
 
-      <p style="text-align:center;font-size:.82rem;color:var(--text-secondary);">This document was last revised on October 20, 2026. Use of My MaNaGeR is also governed by the <a href="/terms">Terms of Service</a>.</p>
+      <p style="text-align:center;font-size:.82rem;color:var(--text-secondary);">This document was last revised on November 30, 2026. Use of My MaNaGeR is also governed by the <a href="/terms">Terms of Service</a>.</p>
 
     </div>
   </section>
@@ -222,6 +227,7 @@
           <tr><td>Calculator work: estimates, rate sheets, rates, branding, history (<code>mmgr_calc_...</code>)</td><td>Necessary</td></tr>
           <tr><td>The rate book you opened, kept on this device so it opens without a connection, and removed when you sign out (<code>mmgr-ratebook-v1</code>)</td><td>Necessary</td></tr>
           <tr><td>Google Drive backup, only after you connect it (<code>mmgr_drive_...</code>)</td><td>Necessary</td></tr>
+          <tr><td>Error diagnostics: a random device token, plus a short queue of faults waiting to be sent (<code>mmgr_err_device</code>, <code>mmgr_err_queue</code>, <code>mmgr_err_pending</code>)</td><td>Necessary</td></tr>
         </tbody>
       </table>
 
