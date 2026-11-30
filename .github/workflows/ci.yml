@@ -1850,4 +1850,9 @@ jobs:
       - name: Verify shard runtime completeness
         id: shard-runtime
         if: always()
+        # Authenticated Actions API read (actions: read above). Without the
+        # token the call is unauthenticated (60 req/hr per shared runner IP)
+        # and flakes; GitHub does not export secrets.GITHUB_TOKEN on its own.
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: node tools/verify-ci-shard-runtime.cjs
