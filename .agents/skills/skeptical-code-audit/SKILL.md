@@ -239,6 +239,16 @@ turns a completeness gate red for a reason that looks nothing like the guard it
 protects. Parse both forms, and teeth-test the gate against a real API payload
 from a finished run before claiming it works.
 
+Also authenticate the call. GitHub does **not** export `secrets.GITHUB_TOKEN`
+into a step's environment automatically, so a gate that reads
+`process.env.GITHUB_TOKEN` silently falls back to an unauthenticated request:
+60 requests/hour per shared runner IP. That is enough to pass on a quiet IP and
+fail on a busy one — a flake that reddens `main` for no code reason (seen
+2026-11-30: `HTTP 403 API rate limit exceeded` in the `summary` job). Give every
+step that hits the Actions API an explicit
+`env: GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}` alongside `permissions:
+actions: read`.
+
 ## Reporting findings
 
 Structure the final report as:

@@ -177,6 +177,11 @@ async function run() {
   if (!fs.existsSync(MANIFEST_FILE)) {
     return;
   }
+  if (opts.run && !opts.from && process.env.GITHUB_ACTIONS && !process.env.GITHUB_TOKEN) {
+    log(
+      'WARN  GITHUB_TOKEN is not set; the Actions API call is unauthenticated and may rate-limit'
+    );
+  }
   const manifest = JSON.parse(fs.readFileSync(MANIFEST_FILE, 'utf8'));
   const jobs = opts.from ? loadCached(opts.from) : await fetchJobs(opts.run);
   check(
