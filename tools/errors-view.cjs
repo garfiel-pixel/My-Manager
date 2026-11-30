@@ -1,0 +1,141 @@
+#!/usr/bin/env node
+/* Read the central client-error logbook from a terminal.
+ *
+ *   node tools/errors-view.cjs                 # production, open rows
+ *   node tools/errors-view.cjs --status all    # open + closed
+ *   node tools/errors-view.cjs --status closed --limit 50
+ *   node tools/errors-view.cjs --page /calculator.html
+ *   node tools/errors-view.cjs --q blockwall
+ *   node tools/errors-view.cjs --local         # the local wrangler D1 copy
+ *   node tools/errors-view.cjs --json          # machine-readable rows
+ *
+ * Read-only on purpose: closing and reopening happen on the owner-only
+ * /errors page, where the change is attributed and cannot be mistyped here.
+ * This needs an authenticated wrangler session (same as the migration guard).
+ */
+'use strict';
+
+const { execFileSync } = require('child_process');
+const path = require('path');
+
+const ROOT = path.resolve(__dirname, '..');
+const DB = 'my-manager-db';
+
+const args = process.argv.slice(2);
+function has(flag) {
+  return args.indexOf(flag) !== -1;
+}
+function value(flag, fallback) {
+  const i = args.indexOf(flag);
+  if (i === -1 || i + 1 >= args.length) {
+    return fallback;
+  }
+  return args[i + 1];
+}
+
+const statusFilter = String(value('--status', 'open')).toLowerCase();
+const wanted = statusFilter === 'closed' || statusFilter === 'all' ? statusFilter : 'open';
+const limit = Math.max(1, Math.min(1000, parseInt(value('--limit', '100'), 10) || 100));
+const page = value('--page', '');
+const q = value('--q', '');
+const local = has('--local');
+const asJson = has('--json');
+
+function sqlString(s) {
+  return (
+    "'" +
+    String(s)
+      .replace(/'/g, "''")
+      .replace(/[\u0000-\u001f]/g, ' ') +
+    "'"
+  );
+}
+
+const where = [];
+if (wanted !== 'all') {
+  where.push('status = ' + sqlString(wanted));
+}
+if (page) {
+  where.push('page = ' + sqlString(page));
+}
+if (q) {
+  const like = sqlString('%' + q + '%');
+  where.push('(msg LIKE ' + like + ' OR action LIKE ' + like + ' OR page LIKE ' + like + ')');
+}
+const clause = where.length ? ' WHERE ' + where.join(' AND ') : '';
+const sql =
+  'SELECT id, ts, last_seen, page, action, msg, occurrences, status, closed_ts, closed_by, version ' +
+  'FROM client_errors' +
+  clause +
+  ' ORDER BY last_seen DESC LIMIT ' +
+  limit;
+
+let out = '';
+try {
+  out = execFileSync(
+    'npx',
+    ['wrangler', 'd1', 'execute', DB, local ? '--local' : '--remote', '--json', '--command', sql],
+    {
+      cwd: ROOT,
+      encoding: 'utf8',
+      stdio: ['ignore', 'pipe', 'pipe'],
+      shell: process.platform === 'win32'
+    }
+  );
+} catch (e) {
+  const msg = (e.stdout || '') + (e.stderr || '');
+  console.error('could not read the logbook:', msg.trim().slice(0, 600));
+  process.exit(1);
+}
+
+let rows = [];
+try {
+  const parsed = JSON.parse(out);
+  const first = Array.isArray(parsed) ? parsed[0] : parsed;
+  rows = (first && first.results) || [];
+} catch (e) {
+  console.error('could not parse the D1 response:');
+  console.error(out.slice(0, 600));
+  process.exit(1);
+}
+
+if (asJson) {
+  console.log(JSON.stringify(rows, null, 2));
+  process.exit(0);
+}
+
+if (!rows.length) {
+  console.log('No ' + (wanted === 'all' ? '' : wanted + ' ') + 'client errors recorded.');
+  process.exit(0);
+}
+
+function pad(s, n) {
+  s = String(s === undefined || s === null ? '' : s);
+  return s.length >= n ? s.slice(0, n) : s + ' '.repeat(n - s.length);
+}
+
+console.log(
+  pad('STATUS', 7) + pad('OCC', 5) + pad('PAGE', 26) + pad('ACTION', 26) + 'LAST SEEN / MESSAGE'
+);
+console.log('-'.repeat(110));
+rows.forEach(function (r) {
+  const when = String(r.last_seen || '')
+    .replace('T', ' ')
+    .slice(0, 19);
+  console.log(
+    pad(r.status, 7) +
+      pad(r.occurrences, 5) +
+      pad(r.page, 26) +
+      pad(r.action, 26) +
+      when +
+      '  ' +
+      String(r.msg || '').replace(/\s+/g, ' ')
+  );
+});
+const openCount = rows.filter(function (r) {
+  return r.status === 'open';
+}).length;
+console.log('-'.repeat(110));
+console.log(
+  rows.length + ' row(s) shown, ' + openCount + ' open. Close or reopen them on /errors.'
+);

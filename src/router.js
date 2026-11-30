@@ -117,6 +117,7 @@ import {
   cloudManifestCodeOk
 } from './cloud/presence.js';
 import { handleCspReport } from './csp-report.js';
+import { handleErrorReport, handleErrorsList, handleErrorsClose } from './errors.js';
 import { handleCalcWorkspaceGet, handleCalcWorkspacePut } from './cloud/calc-workspace.js';
 import { API_SHAPES, handleApiShape } from './api/shapes.js';
 import {
@@ -444,6 +445,39 @@ export async function routeApi(request, env, url) {
     // report carries no credentials and must never be able to touch one.
     if (path === '/api/csp-report' && request.method === 'POST') {
       return handleCspReport(request, env);
+    }
+
+    // 3c. CLIENT-ERROR LOGBOOK (owner 2026-11-30). The two public writes carry
+    // no credentials at all and are rate limited on their own bucket; the two
+    // audit reads check the owner SESSION inside the handler (no emailed code),
+    // so a signed-in stranger gets a real 404 just like the /errors page.
+    if (path === '/api/errors/report' && request.method === 'POST') {
+      const r = await rl(request, 'errors', env);
+      if (r) {
+        return r;
+      }
+      return handleErrorReport(request, env);
+    }
+    if (path === '/api/errors/resolve' && request.method === 'POST') {
+      const r = await rl(request, 'errors', env);
+      if (r) {
+        return r;
+      }
+      return handleErrorReport(request, env, 'ok');
+    }
+    if (path === '/api/errors/list' && request.method === 'GET') {
+      const r = await rl(request, 'errors', env);
+      if (r) {
+        return r;
+      }
+      return handleErrorsList(request, env, url);
+    }
+    if (path === '/api/errors/close' && request.method === 'POST') {
+      const r = await rl(request, 'errors', env);
+      if (r) {
+        return r;
+      }
+      return handleErrorsClose(request, env);
     }
 
     // B (2026-11-09): the one client-emitted product event (calculator

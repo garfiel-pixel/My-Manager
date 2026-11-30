@@ -113,6 +113,9 @@ jobs:
       - name: "E-T4: console + stress audit (every served page)"
         run: node tools/qa-console-stress.cjs
 
+      - name: "E-T4: central error relay + logbook page"
+        run: node tools/qa-error-relay.cjs
+
       - name: "E-T4: PWA manifest + service worker + offline CRUD"
         run: node qa-pwa.cjs
 

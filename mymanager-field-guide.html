@@ -629,6 +629,7 @@ footer{padding:70px 64px 46px;position:relative;}
 <link rel="icon" href="/favicon.ico" sizes="48x48">
 <link rel="icon" type="image/svg+xml" href="/images/mpw-favicon.svg">
 <link rel="apple-touch-icon" href="/images/mpw-apple-touch-180.png">
+<script src="js/mmgr-error-relay.js" data-sync="1"></script>
 </head>
 <body>
 
@@ -1714,6 +1715,10 @@ Date: ____________  Focus: ____________</pre>
 
       <h3 class="h-sub">The operator console</h3>
       <p class="prose">Site-wide operations (every cloud project and every subscription) live on a private <strong>/operator</strong> page, not in Settings. It is reached only by typing the address or opening a bookmark , nothing in the app links to it. Getting in takes two things held in two places: you must be signed in as the owner account, and you must redeem a <strong>20-digit code emailed to the operator inbox</strong>. Signed out, or signed in as anyone else, the address answers a plain 404 as if it did not exist. The console keeps no session of its own: signing out returns it to the lock screen and clears the token. Its cloud actions work across the whole site, not only on projects owned by the operator account: <strong>Reissue</strong> rotates a project's owner code and <strong>emails the new code to that project's verified owner</strong> , it is never shown in the console , while <strong>Restore</strong> and <strong>Delete permanently</strong> act on the listed project directly.</p>
+
+      <h3 class="h-sub">The error logbook</h3>
+      <p class="prose">Every page reports its own faults to a private <strong>/errors</strong> page, so a problem a visitor hit is visible instead of lost. Being signed in as the owner account is the whole gate , there is no emailed code to type , and anyone else who opens the address gets the same plain 404 as a missing page. The page lists each distinct fault with the <strong>page it happened on</strong>, the action, the message, how many times it happened and when it was last seen. A fault <strong>closes itself automatically</strong> when the same action later succeeds on the same device; you can also <strong>Close</strong> or <strong>Reopen</strong> any row by hand. Closed rows are purged after 90 days. Messages are scrubbed of anything that looks like a credential before they are stored, and the device token is random and identifies a browser, not a person.</p>
+      <p class="prose">From a terminal on the machine that holds the project, the same logbook reads without opening a browser: <code>node tools/errors-view.cjs</code> prints the open rows, and <code>--status all</code>, <code>--page /calculator.html</code> or <code>--q</code> narrow it. The viewer is read-only; closing and reopening stay on the page so every change is attributed.</p>
 
       <div class="divider-note">
         <svg width="20" height="20" viewBox="0 0 24 24" fill="none"><path d="M6 11V7a6 6 0 0 1 11-3.5"/><rect x="4" y="11" width="16" height="10" rx="2"/></svg>

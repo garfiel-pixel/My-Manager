@@ -1739,3 +1739,13 @@ and the number is copied verbatim. js/calculator-page.js, js/calc-ai.js and
 calculator.html are SHELL assets, so returning clients must refetch;
 calculator.html bumps the two script query strings to v=58 and v=16. No inline
 script changed - CSP hashes stay.
+
+v732 - CENTRAL ERROR LOGBOOK (owner 2026-11-30). Every served page now loads
+js/mmgr-error-relay.js as its first synchronous script. It captures window
+errors, unhandled rejections, same-origin /api 5xx/network failures and
+deliberate MMGR.reportError() calls, redacts the message, and posts it to the
+new owner-only /errors logbook. A later success for the same action on the same
+device auto-closes the open row; the owner can also close/reopen by hand. The
+relay is a SHELL asset (precached) and is served no-cache so a fix reaches
+browsers without re-editing 22 pages. The private /errors page is NOT in the
+shell, exactly like /operator. No inline script changed - CSP hashes stay.

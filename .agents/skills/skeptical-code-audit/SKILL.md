@@ -258,6 +258,12 @@ Guard: before running the harnesses, grep the harness tree for the SENTENCE or t
 
 Also check the auth seam: when an owner-only surface is introduced, harness mocks that return a user without the new flag silently fall into the denied branch and fail on a missing selector. Add the flag to the shared mock, and add a separate non-owner gate for the denial path - do not prove the gate by deleting the mock's identity.
 
+## Diagnostic sinks must never break the page that reports to them
+
+The client-error logbook (2026-11-30) is a diagnostic sink, and a sink that can throw is worse than no sink: a D1 miss, a missing migration or a rate-limit hit would surface as a SECOND failure on top of the first. Every write path catches and returns `{ ok: true }`, and the browser relay never throws into `window`. When auditing a telemetry/error path, prove the failure branch: call the handler with a broken/absent DB and assert it still answers 200. Also prove it cannot re-enter (the relay's own `/api/errors/*` fetches are excluded from its fetch observer).
+
+Private owner pages follow one gate: `/operator` and `/errors` are BOTH spellings gated on the owner SESSION email (`readSession` + `provenEmail`), with a real 404 for everyone else. Do not add an emailed-code requirement to a READ-ONLY page - the code exists for cross-project WRITE actions only. A private page must stay OUT of the `sw.js` SHELL (it is not a public asset), while its supporting script (the relay) MUST be in the shell and served no-cache. A new page that forgets the relay script is invisible to the logbook; `tools/verify-error-relay-coverage.cjs` is the gate that catches it, and it belongs in `npm run verify`.
+
 ## CI shard gates: API job names are not YAML job ids
 
 A gate that reads `GET /actions/runs/<id>/jobs` must match API job names to

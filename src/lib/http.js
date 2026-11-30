@@ -698,7 +698,11 @@ const CLOUD_RATE = {
   //   PER PROJECT, keyed by an explicit override so one owner cannot mail-bomb
   //   a batch by accident. Counted only after the owner is authenticated, so a
   //   stranger who guesses a project id cannot spend the owner's budget.
-  teamInvite: { max: 20, windowMs: 60 * 60 * 1000 }
+  teamInvite: { max: 20, windowMs: 60 * 60 * 1000 },
+  //   errors (owner 2026-11-30): the client logbook relay. A page stuck in an
+  //   error loop must not be able to fill D1 at full speed; the server also
+  //   dedupes by fingerprint, so this only bounds requests, not real faults.
+  errors: { max: 60, windowMs: 60000 }
 };
 const _cloudBuckets = new Map();
 

@@ -18,7 +18,7 @@
    and every client that installs the worker was downloading them.
    Bump CACHE below on any shell change; add the why to the ledger.
    ============================================================ */
-const CACHE = 'mmgr-shell-v731';
+const CACHE = 'mmgr-shell-v732';
 
 const SHELL = [
   './',
@@ -89,6 +89,11 @@ const SHELL = [
   // PDF, CSV, text). calculator.html loads it as its own script, so it must
   // be precached or the upload path dies with no network.
   'js/book-import.js',
+  // OWNER 2026-11-30: the central error relay is loaded by EVERY served page
+  // as its first synchronous script, so it must be in the shell or an offline
+  // page would 404 its own reporter. It posts to /api/errors/* only, which is
+  // network-only and simply queues while offline.
+  'js/mmgr-error-relay.js',
   // PERF-1 boot (REFINEMENT-DIRECTIVE-2026-10-24.md): loaded by <script src>
   // on sixteen pages, so it must be precached or the offline shell loses it.
   'js/mmgr-perf-boot.js',
