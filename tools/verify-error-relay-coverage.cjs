@@ -70,6 +70,8 @@ if (!fs.existsSync(path.join(ROOT, relayPath))) {
     ['window error hook', /addEventListener\(\s*'error'/],
     ['unhandledrejection hook', /addEventListener\(\s*'unhandledrejection'/],
     ['CSP violation hook', /securitypolicyviolation/],
+    ['CSP report-only filter', /disposition\s*===\s*'report'/],
+    ['CSP third-party filter', /blockedURI/],
     ['console.error hook', /console\.error\s*=/],
     ['XHR hook', /XMLHttpRequest/],
     ['resource classification', /KIND_RESOURCE\s*=\s*'resource'/],

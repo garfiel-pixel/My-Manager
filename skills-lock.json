@@ -117,7 +117,7 @@
       "source": "./local",
       "sourceType": "local",
       "skillPath": ".agents/skills/skeptical-code-audit/SKILL.md",
-      "computedHash": "b1fbe20c1f19d6372f4bd37941357648f1b6d63307c063f3720c7cadc19543e3"
+      "computedHash": "c8331e447f011d19f38fac6cd667fec2bf1877f3f2943c765ebc80302752d97d"
     },
     "sleek-design-mobile-apps": {
       "source": "sleekdotdesign/agent-skills",

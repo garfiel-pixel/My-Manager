@@ -5,6 +5,7 @@
  *   node tools/errors-view.cjs --status all    # open + closed
  *   node tools/errors-view.cjs --status closed --limit 50
  *   node tools/errors-view.cjs --page /calculator.html
+ *   node tools/errors-view.cjs --kind handled        # refusals, not crashes
  *   node tools/errors-view.cjs --q blockwall
  *   node tools/errors-view.cjs --local         # the local wrangler D1 copy
  *   node tools/errors-view.cjs --json          # machine-readable rows
@@ -37,6 +38,7 @@ const statusFilter = String(value('--status', 'open')).toLowerCase();
 const wanted = statusFilter === 'closed' || statusFilter === 'all' ? statusFilter : 'open';
 const limit = Math.max(1, Math.min(1000, parseInt(value('--limit', '100'), 10) || 100));
 const page = value('--page', '');
+const kind = String(value('--kind', '')).toLowerCase();
 const q = value('--q', '');
 const local = has('--local');
 const asJson = has('--json');
@@ -58,13 +60,26 @@ if (wanted !== 'all') {
 if (page) {
   where.push('page = ' + sqlString(page));
 }
+if (kind) {
+  where.push('kind = ' + sqlString(kind));
+}
 if (q) {
   const like = sqlString('%' + q + '%');
-  where.push('(msg LIKE ' + like + ' OR action LIKE ' + like + ' OR page LIKE ' + like + ')');
+  where.push(
+    '(msg LIKE ' +
+      like +
+      ' OR action LIKE ' +
+      like +
+      ' OR page LIKE ' +
+      like +
+      ' OR kind LIKE ' +
+      like +
+      ')'
+  );
 }
 const clause = where.length ? ' WHERE ' + where.join(' AND ') : '';
 const sql =
-  'SELECT id, ts, last_seen, page, action, msg, occurrences, status, closed_ts, closed_by, version ' +
+  'SELECT id, ts, last_seen, page, action, msg, occurrences, status, closed_ts, closed_by, version, kind ' +
   'FROM client_errors' +
   clause +
   ' ORDER BY last_seen DESC LIMIT ' +
@@ -135,18 +150,24 @@ function pad(s, n) {
 }
 
 console.log(
-  pad('STATUS', 7) + pad('OCC', 5) + pad('PAGE', 26) + pad('ACTION', 26) + 'LAST SEEN / MESSAGE'
+  pad('STATUS', 7) +
+    pad('KIND', 11) +
+    pad('OCC', 5) +
+    pad('PAGE', 24) +
+    pad('ACTION', 24) +
+    'LAST SEEN / MESSAGE'
 );
-console.log('-'.repeat(110));
+console.log('-'.repeat(120));
 rows.forEach(function (r) {
   const when = String(r.last_seen || '')
     .replace('T', ' ')
     .slice(0, 19);
   console.log(
     pad(r.status, 7) +
+      pad(r.kind || 'exception', 11) +
       pad(r.occurrences, 5) +
-      pad(r.page, 26) +
-      pad(r.action, 26) +
+      pad(r.page, 24) +
+      pad(r.action, 24) +
       when +
       '  ' +
       String(r.msg || '').replace(/\s+/g, ' ')
@@ -155,7 +176,7 @@ rows.forEach(function (r) {
 const openCount = rows.filter(function (r) {
   return r.status === 'open';
 }).length;
-console.log('-'.repeat(110));
+console.log('-'.repeat(120));
 console.log(
   rows.length + ' row(s) shown, ' + openCount + ' open. Close or reopen them on /errors.'
 );
