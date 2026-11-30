@@ -70,17 +70,18 @@ const sql =
   ' ORDER BY last_seen DESC LIMIT ' +
   limit;
 
+// Run wrangler's own entry point with the Node binary, NOT through the shell.
+// On Windows a `shell: true` spawn splits a --command carrying spaces/quotes
+// before wrangler sees it (seen 2026-11-30: "Execute a command or SQL file"),
+// and `--file` returns only an execution summary, not the SELECT rows. Calling
+// the JS bin directly passes the SQL as ONE argv element and keeps the rows.
+const wranglerBin = path.join(ROOT, 'node_modules', 'wrangler', 'bin', 'wrangler.js');
 let out = '';
 try {
   out = execFileSync(
-    'npx',
-    ['wrangler', 'd1', 'execute', DB, local ? '--local' : '--remote', '--json', '--command', sql],
-    {
-      cwd: ROOT,
-      encoding: 'utf8',
-      stdio: ['ignore', 'pipe', 'pipe'],
-      shell: process.platform === 'win32'
-    }
+    process.execPath,
+    [wranglerBin, 'd1', 'execute', DB, local ? '--local' : '--remote', '--json', '--command', sql],
+    { cwd: ROOT, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] }
   );
 } catch (e) {
   const msg = (e.stdout || '') + (e.stderr || '');
@@ -88,16 +89,35 @@ try {
   process.exit(1);
 }
 
+// wrangler prints a progress banner ("✔ Checking if file needs uploading ...")
+// BEFORE the --json payload, so parse from the first bracket, not the start.
+let parsed = null;
+const arrStart = out.indexOf('[');
+if (arrStart !== -1) {
+  try {
+    parsed = JSON.parse(out.slice(arrStart));
+  } catch (e) {
+    /* try the object form below */
+  }
+}
+if (parsed === null) {
+  const objStart = out.indexOf('{');
+  if (objStart !== -1) {
+    try {
+      parsed = JSON.parse(out.slice(objStart));
+    } catch (e) {
+      /* handled below */
+    }
+  }
+}
 let rows = [];
-try {
-  const parsed = JSON.parse(out);
-  const first = Array.isArray(parsed) ? parsed[0] : parsed;
-  rows = (first && first.results) || [];
-} catch (e) {
+if (parsed === null) {
   console.error('could not parse the D1 response:');
   console.error(out.slice(0, 600));
   process.exit(1);
 }
+const first = Array.isArray(parsed) ? parsed[0] : parsed;
+rows = (first && first.results) || [];
 
 if (asJson) {
   console.log(JSON.stringify(rows, null, 2));
