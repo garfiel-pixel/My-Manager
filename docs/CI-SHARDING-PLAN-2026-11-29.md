@@ -295,6 +295,17 @@ it a phase-1 manifest made the static gate (correctly) reject the unchanged
 cloud matrices. The CI coverage gate ignores `Job summary (` run blocks by
 name, so shard-labelling those echoes does not look like a dropped step.
 
+**Result (shipped 2026-11-30):** PR #89 merged as `07691cd`. PR run
+`46407518361` and post-merge `main` run `46409335109` were both green, and the
+`summary` runtime gate passed 27/27 on both real runs (`browser-app: all 3
+shard job(s) reported`, `browser-calc: all 3`, cloud jobs 1 each; every mapped
+step ran exactly once, no duplicates or failures, setup/cleanup in every
+shard). Shard wall times: `browser-app` 5m34s / 5m2s / 5m23s (gate ≤ 420 s met),
+`browser-calc` 4m4s / 4m12s / 4m7s (gate ≤ 300 s met). The teeth test ran
+against a captured real Actions payload with one shard-2 step marked skipped
+(26/27, `FAIL browser-app: every mapped step ran`) instead of a throwaway
+failing push, proving the same gate without putting a red commit on `main`.
+
 ### Phase 2 — shard `cloud-auth` and `cloud-core` (`[1,2,3]`)
 
 Same mechanic, plus the cloud-specific rules:
