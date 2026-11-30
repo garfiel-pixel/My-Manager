@@ -1,9 +1,11 @@
 {
   "schema": 1,
-  "generated": "2026-11-30T11:07:43.465Z",
+  "generated": "2026-11-30T14:31:08.502Z",
   "measuredFrom": "cached tmp/ci-steps.json",
-  "phase": 1,
+  "phase": 2,
   "promotedJobs": [
+    "cloud-core",
+    "cloud-auth",
     "browser-calc",
     "browser-app"
   ],
@@ -11,7 +13,9 @@
   "jobs": {
     "cloud-core": {
       "shards": [
-        1
+        1,
+        2,
+        3
       ],
       "planShards": [
         1,
@@ -34,49 +38,49 @@
         {
           "name": "T2: Cloud phase 1 (create/save/load/meta)",
           "seconds": 34,
-          "shard": 1,
+          "shard": 3,
           "planShard": 3
         },
         {
           "name": "T2: Cloud phase 2 (editors, scope, changelog)",
           "seconds": 22,
-          "shard": 1,
+          "shard": 2,
           "planShard": 2
         },
         {
           "name": "T2: Cloud photos (R2 blobs + D1 metadata)",
           "seconds": 1,
-          "shard": 1,
+          "shard": 3,
           "planShard": 3
         },
         {
           "name": "T2: Cloud codes + delete",
           "seconds": 17,
-          "shard": 1,
+          "shard": 2,
           "planShard": 2
         },
         {
           "name": "T2: Project MCP write path (empty/1/30/200 diffs, cap, scope, P1/P2 semantics)",
           "seconds": 1,
-          "shard": 1,
+          "shard": 3,
           "planShard": 3
         },
         {
           "name": "T2: Billing cancel contract",
           "seconds": 0,
-          "shard": 1,
+          "shard": 3,
           "planShard": 3
         },
         {
           "name": "T2: Cloud import",
           "seconds": 17,
-          "shard": 1,
+          "shard": 3,
           "planShard": 3
         },
         {
           "name": "T2: Page health sweep (console/CSP/emoji/CSS coverage)",
           "seconds": 52,
-          "shard": 1,
+          "shard": 2,
           "planShard": 2
         },
         {
@@ -89,32 +93,34 @@
         {
           "name": "T2: Cloud project list cross-device (T-CLOUDLIST)",
           "seconds": 18,
-          "shard": 1,
+          "shard": 3,
           "planShard": 3
         },
         {
           "name": "T2: Billing orphan cleanup (stubbed Paddle)",
           "seconds": 17,
-          "shard": 1,
+          "shard": 2,
           "planShard": 2
         },
         {
           "name": "T2: AI badge E2E",
           "seconds": 1,
-          "shard": 1,
+          "shard": 3,
           "planShard": 3
         },
         {
           "name": "T2: Market features",
           "seconds": 29,
-          "shard": 1,
+          "shard": 3,
           "planShard": 3
         }
       ]
     },
     "cloud-auth": {
       "shards": [
-        1
+        1,
+        2,
+        3
       ],
       "planShards": [
         1,
@@ -137,7 +143,7 @@
         {
           "name": "T2: Email auth",
           "seconds": 41,
-          "shard": 1,
+          "shard": 3,
           "planShard": 3
         },
         {
@@ -149,25 +155,25 @@
         {
           "name": "T2: Team Enterprise (matrix, expiry, templates, bulk, audit)",
           "seconds": 16,
-          "shard": 1,
+          "shard": 2,
           "planShard": 2
         },
         {
           "name": "T2: Tenant isolation (F1 - B cannot touch A)",
           "seconds": 74,
-          "shard": 1,
+          "shard": 2,
           "planShard": 2
         },
         {
           "name": "T2: Reviews",
           "seconds": 17,
-          "shard": 1,
+          "shard": 3,
           "planShard": 3
         },
         {
           "name": "T2: Approval preview (H-6)",
           "seconds": 70,
-          "shard": 1,
+          "shard": 3,
           "planShard": 3
         },
         {
@@ -185,25 +191,25 @@
         {
           "name": "T2: Rank 9 API",
           "seconds": 14,
-          "shard": 1,
+          "shard": 3,
           "planShard": 3
         },
         {
           "name": "T2: T9 adoption",
           "seconds": 14,
-          "shard": 1,
+          "shard": 2,
           "planShard": 2
         },
         {
           "name": "T2: Presence",
           "seconds": 26,
-          "shard": 1,
+          "shard": 3,
           "planShard": 3
         },
         {
           "name": "T2: Prefs roundtrip",
           "seconds": 12,
-          "shard": 1,
+          "shard": 3,
           "planShard": 3
         },
         {
@@ -215,63 +221,63 @@
         {
           "name": "T2: Cloud autosave + signin",
           "seconds": 28,
-          "shard": 1,
+          "shard": 2,
           "planShard": 2
         },
         {
           "name": "T2: Wrangler restart for controls admin",
           "seconds": 21,
-          "shard": 1,
+          "shard": 2,
           "planShard": 2,
           "coupledWith": "T2: Controls admin"
         },
         {
           "name": "T2: Controls admin",
           "seconds": 14,
-          "shard": 1,
+          "shard": 2,
           "planShard": 2,
           "coupledWith": "T2: Wrangler restart for controls admin"
         },
         {
           "name": "T3: Client codes E2E (launcher code-entry -> project client scope)",
           "seconds": 19,
-          "shard": 1,
+          "shard": 3,
           "planShard": 3
         },
         {
           "name": "T2: Project API keys E2E (scoped X-API-Key read + review-queue writes)",
           "seconds": 14,
-          "shard": 1,
+          "shard": 3,
           "planShard": 3
         },
         {
           "name": "T2: MCP budget access (H-5: two switches, read tools, propose-only writes, decision feed)",
           "seconds": 14,
-          "shard": 1,
+          "shard": 2,
           "planShard": 2
         },
         {
           "name": "T2: MCP parity (project vs app-wide catalog, schema, refusals, projected output)",
           "seconds": 0,
-          "shard": 1,
+          "shard": 2,
           "planShard": 2
         },
         {
           "name": "T2: App-wide MCP (OAuth AS, PKCE, gates, write-path proposals)",
           "seconds": 0,
-          "shard": 1,
+          "shard": 2,
           "planShard": 2
         },
         {
           "name": "T2: MCP admin API (account config, client revoke, project opt-out)",
           "seconds": 0,
-          "shard": 1,
+          "shard": 2,
           "planShard": 2
         },
         {
           "name": "T3: Project Photos browser half (panel, uploader identity, stage, upload, download, delete, view read-only)",
           "seconds": 25,
-          "shard": 1,
+          "shard": 2,
           "planShard": 2
         }
       ]
