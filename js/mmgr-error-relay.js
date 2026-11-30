@@ -5,14 +5,29 @@
    configuration. Every served page loads this one external script, so a
    fault in the app's own JS still reaches the logbook. It records:
 
-     - window error / unhandled promise rejection;
-     - a same-origin /api call that returns 5xx or cannot reach the server;
-     - deliberate MMGR.reportError(message, action) calls.
+     exception  an uncaught script error (window 'error');
+     rejection  an unhandled promise rejection;
+     resource   a script/style/image/font/media that failed to load;
+     csp        a Content-Security-Policy violation;
+     api        a same-origin /api call that answered 5xx;
+     network    a same-origin /api call that never reached the server;
+     console    a console.error() from the app or a library;
+     handled    a deliberate MMGR.reportHandled() refusal (a blocked task,
+                not a crash - e.g. the calculator refusing a line).
+
+   The kind is what lets the owner triage: a 'resource' fault is a deploy
+   problem, a 'handled' row is a product problem, a 'console' row is usually
+   a library complaining.
 
    When the SAME action later succeeds, MMGR.reportSuccess(action) (or the
-   built-in fetch observer) tells the server to auto-close the open row for
-   this device. Nothing else is sent: no project data, no form values, no
+   built-in fetch/XHR observer) tells the server to auto-close the open row
+   for this device. Nothing else is sent: no project data, no form values, no
    headers. The server redacts the message again before storing it.
+
+   Noise is filtered on purpose. A reporter that cries wolf gets ignored:
+   Chrome's "ResizeObserver loop" warning, the opaque "Script error." from a
+   cross-origin script, errors raised inside a browser extension, and a user
+   aborting a request are all NOT faults and are never sent.
 
    All failures are silent to the visitor. Nothing here may throw into the
    page it is watching.
@@ -28,7 +43,30 @@
   var QUEUE_KEY = 'mmgr_err_queue';
   var PENDING_KEY = 'mmgr_err_pending';
   var MAX_QUEUE = 40;
+  // A page that loops a fault can fire thousands of events a second. The
+  // server dedupes by fingerprint, so a cap costs no diagnostic detail; it
+  // only stops the browser posting in a storm.
+  var MAX_CAPTURES = 25;
   var VERSION = 'web-2026-11-30';
+
+  var KIND_EXCEPTION = 'exception';
+  var KIND_REJECTION = 'rejection';
+  var KIND_RESOURCE = 'resource';
+  var KIND_CSP = 'csp';
+  var KIND_API = 'api';
+  var KIND_NETWORK = 'network';
+  var KIND_CONSOLE = 'console';
+  var KIND_HANDLED = 'handled';
+
+  // Benign by construction - reporting these would bury the real faults.
+  var NOISE = [
+    /^Script error\.?$/i,
+    /ResizeObserver loop/i,
+    /^AbortError\b/i,
+    /The user aborted a request/i,
+    /^Non-Error (promise )?rejection/i,
+    /^Load failed$/i
+  ];
 
   function lsGet(key) {
     try {
@@ -104,6 +142,44 @@
     return p.replace(/^\/team\/accept\/[A-Za-z0-9_-]+/, '/team/accept').slice(0, 200);
   }
 
+  // A URL is never stored whole: the file name is what identifies a broken
+  // asset, and the query string is where a token would hide.
+  function basename(url) {
+    try {
+      var s = String(url || '');
+      if (!s) {
+        return '';
+      }
+      s = s.split(/[?#]/)[0];
+      var parts = s.split('/');
+      var last = parts[parts.length - 1] || parts[parts.length - 2] || '';
+      return last.slice(0, 60);
+    } catch (e) {
+      return '';
+    }
+  }
+
+  function isNoise(text) {
+    for (var i = 0; i < NOISE.length; i++) {
+      if (NOISE[i].test(text)) {
+        return true;
+      }
+    }
+    return false;
+  }
+
+  // An error thrown inside an extension is not our bug, and its URL is not
+  // something we can act on.
+  function fromExtension(file) {
+    var f = String(file || '');
+    return (
+      f.indexOf('chrome-extension://') === 0 ||
+      f.indexOf('moz-extension://') === 0 ||
+      f.indexOf('safari-extension://') === 0 ||
+      f.indexOf('safari-web-extension://') === 0
+    );
+  }
+
   function deliver(url, payload, onFail) {
     try {
       var res = fetch(url, {
@@ -174,19 +250,52 @@
     return s;
   }
 
-  function capture(msg, action) {
+  var autoCaptures = 0;
+  var onceCaptures = 0;
+  var seenOnce = {};
+
+  /* capture(message, action, kind, mode)
+       mode 'auto'  - every occurrence is sent (the server counts them);
+       mode 'once'  - the first occurrence per page load is sent (loops);
+       mode 'force' - a deliberate API call: no noise filter, no cap.
+
+     The two automatic modes have SEPARATE budgets, so a page that sprays
+     console warnings can never crowd out the exception that explains them. */
+  function capture(msg, action, kind, mode) {
     try {
       var text = scrub(msg).slice(0, 500);
       if (!text) {
         text = 'unknown error';
       }
+      if (mode !== 'force') {
+        if (isNoise(text)) {
+          return;
+        }
+        if (mode === 'once') {
+          if (onceCaptures >= MAX_CAPTURES) {
+            return;
+          }
+        } else if (autoCaptures >= MAX_CAPTURES) {
+          return;
+        }
+      }
       var label = String(action || 'app').slice(0, 80) || 'app';
+      if (mode === 'once') {
+        var fp = label + '|' + text;
+        if (seenOnce[fp]) {
+          return;
+        }
+        seenOnce[fp] = 1;
+        onceCaptures += 1;
+      } else if (mode !== 'force') {
+        autoCaptures += 1;
+      }
       // Register the action so a later success on this device can auto-close
       // it. Deliberate reportError() calls get the same treatment as a caught
       // fetch failure, which is what makes the round-trip work.
       markPending(label);
       var item = {
-        kind: 'error',
+        kind: kind || KIND_EXCEPTION,
         page: pageName(),
         action: label,
         msg: text,
@@ -242,56 +351,117 @@
     window.addEventListener(
       'error',
       function (e) {
-        capture((e && e.message) || 'window error', 'global');
+        var t = e && e.target;
+        // A resource failure arrives as a plain Event whose target is the
+        // element that failed; a script error arrives as an ErrorEvent.
+        if (t && t !== window && t !== document && t.tagName) {
+          var tag = String(t.tagName).toLowerCase();
+          var url = t.src || t.href || t.currentSrc || '';
+          capture(
+            tag + ' failed to load' + (basename(url) ? ': ' + basename(url) : ''),
+            'resource:' + tag,
+            KIND_RESOURCE,
+            'once'
+          );
+          return;
+        }
+        if (fromExtension(e && e.filename)) {
+          return;
+        }
+        var where = basename(e && e.filename);
+        capture(
+          ((e && e.message) || 'window error') + (where ? ' (' + where + ')' : ''),
+          'global',
+          KIND_EXCEPTION,
+          'auto'
+        );
       },
       true
     );
     window.addEventListener('unhandledrejection', function (e) {
       var r = e && e.reason;
-      capture(r && r.message ? r.message : String(r || 'unhandled rejection'), 'promise');
+      var text;
+      if (r && typeof r.message === 'string' && r.message) {
+        text = r.message;
+      } else if (r === undefined || r === null) {
+        text = 'unhandled rejection with no reason';
+      } else {
+        try {
+          text = typeof r === 'string' ? r : JSON.stringify(r).slice(0, 300);
+        } catch (err) {
+          text = String(r);
+        }
+      }
+      capture(text, 'promise', KIND_REJECTION, 'auto');
     });
     window.addEventListener('online', flush);
   }
 
-  // ---- Same-origin API observation ----------------------------------------
-  // Wraps fetch only to OBSERVE. The original promise, arguments and `this`
-  // are passed through untouched, so no caller can tell the wrapper is there.
-  var originalFetch = window.fetch;
-  if (typeof originalFetch === 'function') {
-    window.fetch = function () {
-      var args = arguments;
-      var info = requestInfo(args[0], args[1]);
-      var out;
+  // ---- Content-Security-Policy --------------------------------------------
+  // A blocked resource means the page is missing code the deploy expected to
+  // be there - a class of fault that otherwise only appears in DevTools.
+  if (document.addEventListener) {
+    document.addEventListener('securitypolicyviolation', function (e) {
       try {
-        out = originalFetch.apply(this, args);
+        var directive = (e && e.violatedDirective) || 'a policy';
+        var blocked = basename(e && e.blockedURI);
+        capture(
+          'CSP blocked ' + directive + (blocked ? ': ' + blocked : ''),
+          'csp',
+          KIND_CSP,
+          'once'
+        );
+      } catch (err) {
+        /* ignored */
+      }
+    });
+  }
+
+  // ---- console.error ------------------------------------------------------
+  // Libraries swallow exceptions and log them here; without this hook those
+  // faults never reach the logbook.
+  function argText(v) {
+    try {
+      if (v === undefined) {
+        return 'undefined';
+      }
+      if (v === null) {
+        return 'null';
+      }
+      if (typeof v === 'string') {
+        return v;
+      }
+      if (v instanceof Error) {
+        return v.message || String(v);
+      }
+      if (typeof v === 'object') {
+        return JSON.stringify(v).slice(0, 300);
+      }
+      return String(v);
+    } catch (e) {
+      return '[unserialisable]';
+    }
+  }
+  if (window.console && typeof window.console.error === 'function') {
+    var consoleError = window.console.error;
+    window.console.error = function () {
+      try {
+        var parts = [];
+        for (var i = 0; i < arguments.length; i++) {
+          parts.push(argText(arguments[i]));
+        }
+        var text = parts.join(' ').slice(0, 400);
+        if (text) {
+          capture(text, 'console', KIND_CONSOLE, 'once');
+        }
       } catch (e) {
-        if (info) {
-          capture('network request failed', info.action);
-        }
-        throw e;
+        /* ignored */
       }
-      if (!out || typeof out.then !== 'function') {
-        return out;
-      }
-      return out.then(
-        function (res) {
-          if (info && res && res.status >= 500) {
-            capture('request failed with HTTP ' + res.status, info.action);
-          } else if (info && res && res.status < 400) {
-            resolve(info.action);
-          }
-          return res;
-        },
-        function (err) {
-          if (info) {
-            capture('network request failed', info.action);
-          }
-          throw err;
-        }
-      );
+      return consoleError.apply(window.console, arguments);
     };
   }
 
+  // ---- Same-origin API observation ----------------------------------------
   function requestInfo(input, init) {
     try {
       var raw = typeof input === 'string' ? input : input && input.url;
@@ -313,10 +483,104 @@
     }
   }
 
+  function isAbort(err) {
+    try {
+      return !!err && (err.name === 'AbortError' || /abort/i.test(String(err.message || '')));
+    } catch (e) {
+      return false;
+    }
+  }
+
+  // Wraps fetch only to OBSERVE. The original promise, arguments and `this`
+  // are passed through untouched, so no caller can tell the wrapper is there.
+  var originalFetch = window.fetch;
+  if (typeof originalFetch === 'function') {
+    window.fetch = function () {
+      var args = arguments;
+      var info = requestInfo(args[0], args[1]);
+      var out;
+      try {
+        out = originalFetch.apply(this, args);
+      } catch (e) {
+        if (info) {
+          capture('network request failed', info.action, KIND_NETWORK, 'once');
+        }
+        throw e;
+      }
+      if (!out || typeof out.then !== 'function') {
+        return out;
+      }
+      return out.then(
+        function (res) {
+          if (info && res && res.status >= 500) {
+            capture('request failed with HTTP ' + res.status, info.action, KIND_API, 'once');
+          } else if (info && res && res.status < 400) {
+            resolve(info.action);
+          }
+          return res;
+        },
+        function (err) {
+          // A user who cancels is not a fault, and neither is a request the
+          // page itself aborted on navigation.
+          if (info && !isAbort(err)) {
+            capture('network request failed', info.action, KIND_NETWORK, 'once');
+          }
+          throw err;
+        }
+      );
+    };
+  }
+
+  // XHR is rarer here, but a library that still uses it would otherwise be
+  // invisible to the relay.
+  if (window.XMLHttpRequest && window.XMLHttpRequest.prototype) {
+    var xhrOpen = window.XMLHttpRequest.prototype.open;
+    var xhrSend = window.XMLHttpRequest.prototype.send;
+    window.XMLHttpRequest.prototype.open = function (method, url) {
+      try {
+        var info = requestInfo(url, { method: method });
+        this.__mmgrAction = info ? info.action : '';
+      } catch (e) {
+        /* ignored */
+      }
+      return xhrOpen.apply(this, arguments);
+    };
+    window.XMLHttpRequest.prototype.send = function () {
+      var xhr = this;
+      try {
+        if (xhr.__mmgrAction) {
+          xhr.addEventListener('load', function () {
+            if (xhr.status >= 500) {
+              capture('request failed with HTTP ' + xhr.status, xhr.__mmgrAction, KIND_API, 'once');
+            } else if (xhr.status > 0 && xhr.status < 400) {
+              resolve(xhr.__mmgrAction);
+            }
+          });
+          xhr.addEventListener('error', function () {
+            capture('network request failed', xhr.__mmgrAction, KIND_NETWORK, 'once');
+          });
+          xhr.addEventListener('timeout', function () {
+            capture('request timed out', xhr.__mmgrAction, KIND_NETWORK, 'once');
+          });
+        }
+      } catch (e) {
+        /* ignored */
+      }
+      return xhrSend.apply(this, arguments);
+    };
+  }
+
   // ---- Public API ----------------------------------------------------------
   window.MMGR = window.MMGR || {};
-  window.MMGR.reportError = function (msg, action) {
-    capture(msg, action);
+  // A fault: an exception, or anything the app decided is a real failure.
+  window.MMGR.reportError = function (msg, action, kind) {
+    capture(msg, action, kind || KIND_EXCEPTION, 'force');
+  };
+  // A blocked task the app handled in words (a refusal, not a crash). It is
+  // logged so the owner can see the product problem, and it still auto-closes
+  // when the same action later succeeds.
+  window.MMGR.reportHandled = function (msg, action) {
+    capture(msg, action, KIND_HANDLED, 'force');
   };
   window.MMGR.reportSuccess = function (action) {
     resolve(action);

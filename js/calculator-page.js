@@ -4598,37 +4598,45 @@
     // flag that case so the render can say so honestly instead of relabelling.
     const matPresent = isFinite(matRaw) && matRaw >= 0;
     const labPresent = isFinite(labRaw) && labRaw >= 0;
-    // ---- C2 (AUDIT-DIRECTIVE-2026-10-18): NEVER charge across currencies ----
-    // The planning model's rates are US dollars. With a local currency and no
-    // exchange rate the engine used to fall back to that raw model and charge
-    // USD 22 / USD 28 as J$22 / J$28 (the CSV even printed "model rates are US
-    // dollars" beside the J$ total). That is how two quotes for the same job
-    // came out 32.7x apart. It now refuses in plain words instead of guessing;
-    // an all-in line, a book pick, a custom line and a crew-day line are all
-    // exempt because none of them touches the model rates.
+    // C2 (2026-10-18): never charge across currencies - the USD model once
+    // priced USD 22 as J$22 (quotes 32.7x apart). A refusal beats a guess.
+    // C2b (2026-11-30): ONE typed rate is enough - materials are the user's
+    // own figure - so both sides must be empty to refuse, and the absent side
+    // is ZERO below, never the USD model.
     if (
       st._fxMissing &&
       !isCustom &&
       !isBook &&
       !allIn &&
       !dayBasis &&
-      !(matPresent && labPresent)
+      !matPresent &&
+      !labPresent
     ) {
+      // Advice the user cannot follow is worse than none: a trade the book
+      // does not carry is never told to pick a book rate.
+      const curName = st.currency || DEFAULT_CURRENCY;
+      const advice = st._bookCovers
+        ? 'Pick the ' + RATEBOOK_NAME + ' rate for this work, or type your own labour rate.'
+        : 'Type your labour rate (the only rate this line needs), and a material rate if you have one.';
       return {
+        code: 'fx-missing',
         error:
           'No exchange rate is set for ' +
-          (st.currency || 'this currency') +
-          ', so the planning model (US dollars) cannot price this line. Choose the book rate to ' +
-          'use the ' +
-          RATEBOOK_NAME +
-          ', type your own material and labour rates, or add the rate in ' +
-          'Exchange rates.'
+          curName +
+          ', so nothing on this line can be priced. ' +
+          advice +
+          ' Or add the ' +
+          curName +
+          ' rate in Exchange rates.'
       };
     }
     const matOverride = matPresent && (matModel === null || String(matRaw) !== matModel);
     const labOverride = labPresent && (labModel === null || String(labRaw) !== labModel);
-    const mr = matPresent ? matRaw : modelMr;
-    const lr = labPresent ? labRaw : av ? av.rate.lab : w.rate.lab;
+    // C2b: on a line with no exchange rate, an empty side is ZERO. Falling back
+    // to the model rate here is exactly the cross-currency charge C2 forbids -
+    // it would put USD material under a J$ labour figure the user typed.
+    const mr = matPresent ? matRaw : st._fxMissing ? 0 : modelMr;
+    const lr = labPresent ? labRaw : st._fxMissing ? 0 : av ? av.rate.lab : w.rate.lab;
     // B3: optional third rate (equipment / plant hire) on the same per-unit
     // basis; empty or 0 = inactive. Overhead & margin % applies to the
     // equipment-inclusive subtotal.
@@ -4915,6 +4923,9 @@
     // model's US dollars. Without it the engine charged USD 22 as J$22.
     const curNow = st.currency || DEFAULT_CURRENCY;
     st._fxMissing = curNow !== BASE_CURRENCY && fxFactor(curNow) == null;
+    // C2b: the refusal speaks differently when the book carries this trade.
+    const bkNow = activeBook();
+    st._bookCovers = !!(bkNow && bkNow.rates && bkNow.rates[st.work]);
     // MAT-1: the accessory planning prices are US dollars, so the engine is told
     // the same rate the rate fields were prefilled with (null = no rate, which
     // blanks the price and leaves the line unpriced - rule N3).
@@ -11416,6 +11427,8 @@
   }
 
   let lastResult = null;
+  // The last refusal code reported; render() runs on every keystroke.
+  let lastRefusalCode = '';
 
   // D3: optional business letterhead for printed/PDF estimates. Device-local
   // (mmgr_calc_biz_name); the quote head is display:none on screen.
@@ -11964,11 +11977,26 @@
       return;
     }
     if (r.error) {
+      // A coded refusal is a blocked task, not a "fill this in" prompt: report
+      // it once per distinct refusal, never once per keystroke.
+      if (r.code && r.code !== lastRefusalCode) {
+        lastRefusalCode = r.code;
+        try {
+          if (window.MMGR && typeof window.MMGR.reportHandled === 'function') {
+            window.MMGR.reportHandled(r.error, 'calculator');
+          }
+        } catch (e) {
+          /* the logbook never breaks the page that reports to it */
+        }
+      }
       // D-9 (AUDIT-DIRECTIVE-2026-10-18): an engine error string now carries
       // the user's currency, so it is escaped at its one HTML insert.
       setOut('<div class="calc-empty">' + esc(r.error) + '</div>');
       return;
     }
+    // A priced line clears the refusal memory: the same refusal after this
+    // point is a fresh occurrence and is reported again.
+    lastRefusalCode = '';
     lastResult = r;
     if ($('calc-out-actions')) {
       $('calc-out-actions').classList.remove('is-hide');

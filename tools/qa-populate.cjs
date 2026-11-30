@@ -240,6 +240,72 @@ async function ensureServer() {
       honest
     );
 
+    // ---- C2b (owner 2026-11-30): one typed rate is enough ----------------
+    // The rate book carries LABOUR rates and materials are the user's own
+    // figure, so a labour-only line must price in the local currency. The
+    // missing side is ZERO, never the US-dollar model, and a line with
+    // NOTHING typed still refuses instead of relabelling USD as J$.
+    const c2b = await page.evaluate(() => {
+      const E = window.__calcEngine;
+      const base = {
+        work: 'render',
+        units: 'metric',
+        d1: 10,
+        d2: 3,
+        currency: 'JMD',
+        basis: 'measured',
+        _fxMissing: true,
+        _bookCovers: false
+      };
+      const withLab = Object.assign({}, base, { rateLab: '900' });
+      const withMat = Object.assign({}, base, { rateMat: '450' });
+      const withBoth = Object.assign({}, base, { rateMat: '450', rateLab: '900' });
+      const withNothing = Object.assign({}, base);
+      const bookTrade = Object.assign({}, base, { work: 'blockwall', _bookCovers: true });
+      return {
+        lab: E.computeFor(withLab),
+        mat: E.computeFor(withMat),
+        both: E.computeFor(withBoth),
+        none: E.computeFor(withNothing),
+        book: E.computeFor(bookTrade)
+      };
+    });
+    check(
+      'C2b a labour-only line prices in JMD',
+      !c2b.lab.error && Number(c2b.lab.total) > 0 && Number(c2b.lab.lab) > 0,
+      c2b.lab && (c2b.lab.error || { total: c2b.lab.total, lab: c2b.lab.lab })
+    );
+    check(
+      'C2b the absent material side is ZERO, not a USD model rate',
+      !c2b.lab.error && Number(c2b.lab.mat) === 0 && Number(c2b.lab.mr) === 0,
+      c2b.lab && { mat: c2b.lab.mat, mr: c2b.lab.mr }
+    );
+    check(
+      'C2b a material-only line prices too, with zero labour',
+      !c2b.mat.error && Number(c2b.mat.mat) > 0 && Number(c2b.mat.lab) === 0,
+      c2b.mat && (c2b.mat.error || { mat: c2b.mat.mat, lab: c2b.mat.lab })
+    );
+    check(
+      'C2b both sides typed price above labour alone',
+      !c2b.both.error && Number(c2b.both.total) > Number(c2b.lab.total),
+      c2b.both && { total: c2b.both.total, labOnly: c2b.lab.total }
+    );
+    check(
+      'C2b an empty line still refuses, with the fx-missing code',
+      !!c2b.none.error && c2b.none.code === 'fx-missing',
+      c2b.none && { error: c2b.none.error, code: c2b.none.code }
+    );
+    check(
+      'C2b the refusal names the labour rate for a trade the book lacks',
+      /labour rate/i.test(String((c2b.none && c2b.none.error) || '')),
+      c2b.none && c2b.none.error
+    );
+    check(
+      'C2b a book-covered trade is pointed at the rate book instead',
+      !!c2b.book.error && /Rate Book/.test(String(c2b.book.error || '')),
+      c2b.book && c2b.book.error
+    );
+
     await ctx.close();
   } catch (e) {
     failed++;

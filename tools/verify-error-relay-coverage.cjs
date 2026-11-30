@@ -66,8 +66,16 @@ if (!fs.existsSync(path.join(ROOT, relayPath))) {
   const needs = [
     ['reportError', /reportError\s*=/],
     ['reportSuccess', /reportSuccess\s*=/],
+    ['reportHandled', /reportHandled\s*=/],
     ['window error hook', /addEventListener\(\s*'error'/],
     ['unhandledrejection hook', /addEventListener\(\s*'unhandledrejection'/],
+    ['CSP violation hook', /securitypolicyviolation/],
+    ['console.error hook', /console\.error\s*=/],
+    ['XHR hook', /XMLHttpRequest/],
+    ['resource classification', /KIND_RESOURCE\s*=\s*'resource'/],
+    ['noise filter', /function isNoise/],
+    ['abort filter', /function isAbort/],
+    ['extension filter', /function fromExtension/],
     ['report endpoint', /\/api\/errors\/report/],
     ['resolve endpoint', /\/api\/errors\/resolve/]
   ];
@@ -75,12 +83,25 @@ if (!fs.existsSync(path.join(ROOT, relayPath))) {
   if (absent.length) {
     fail(relayPath + ' is missing: ' + absent.join(', '));
   } else {
-    pass(relayPath + ' defines the API and both endpoints');
+    pass(relayPath + ' captures every fault class and both endpoints');
   }
   if (/Math\.random/.test(relay)) {
     fail(relayPath + ' uses Math.random - the device token must use crypto');
   } else {
     pass(relayPath + ' uses no weak randomness');
+  }
+  // Every kind the relay can send must be one the server accepts, or the row
+  // silently loses its label.
+  const serverKinds = (read('src/errors.js').match(/const KINDS = \[([\s\S]*?)\]/) || [])[1] || '';
+  const relayKinds = Array.from(relay.matchAll(/KIND_[A-Z]+\s*=\s*'([a-z]+)'/g)).map(m => m[1]);
+  const unlabelled = relayKinds.filter(k => serverKinds.indexOf("'" + k + "'") === -1);
+  if (!relayKinds.length || unlabelled.length) {
+    fail(
+      'relay kinds are not all accepted by src/errors.js: ' +
+        (unlabelled.join(', ') || 'none found')
+    );
+  } else {
+    pass('all ' + relayKinds.length + ' relay kinds are accepted by the server');
   }
 }
 
@@ -124,14 +145,27 @@ if (unwired.length) {
   pass('src/router.js wires all four /api/errors routes');
 }
 
-// 6. the migration exists
-if (fs.existsSync(path.join(ROOT, 'migrations/0043_client_errors.sql'))) {
-  pass('migrations/0043_client_errors.sql exists');
+// 6. the migrations exist
+const missingMigrations = [
+  'migrations/0043_client_errors.sql',
+  'migrations/0044_client_error_kinds.sql'
+].filter(f => !fs.existsSync(path.join(ROOT, f)));
+if (missingMigrations.length) {
+  fail('missing migration(s): ' + missingMigrations.join(', '));
 } else {
-  fail('migrations/0043_client_errors.sql is missing');
+  pass('both logbook migrations exist');
 }
 
-// 7. the privacy page discloses the feature and its storage keys
+// 7. the logbook page shows the kind, so the classification is usable
+const page = read('errors.html');
+const pageJs = read('js/errors.js');
+if (/el-kind/.test(page) && /el-kind/.test(pageJs) && /kind/.test(pageJs)) {
+  pass('the logbook page renders a kind tag per row');
+} else {
+  fail('the logbook page does not render the error kind');
+}
+
+// 8. the privacy page discloses the feature and its storage keys
 const privacy = read('privacy.html');
 const disclosures = ['Operational Error Diagnostics', 'mmgr_err_device', 'mmgr_err_queue'];
 const undisclosed = disclosures.filter(s => privacy.indexOf(s) === -1);

@@ -264,6 +264,33 @@ The client-error logbook (2026-11-30) is a diagnostic sink, and a sink that can 
 
 Private owner pages follow one gate: `/operator` and `/errors` are BOTH spellings gated on the owner SESSION email (`readSession` + `provenEmail`), with a real 404 for everyone else. Do not add an emailed-code requirement to a READ-ONLY page - the code exists for cross-project WRITE actions only. A private page must stay OUT of the `sw.js` SHELL (it is not a public asset), while its supporting script (the relay) MUST be in the shell and served no-cache. A new page that forgets the relay script is invisible to the logbook; `tools/verify-error-relay-coverage.cjs` is the gate that catches it, and it belongs in `npm run verify`.
 
+A sink that only hears crashes is a sink that stays empty. Audit the COVERAGE
+of a reporter the same way you audit its safety: enumerate the fault classes
+the app can actually produce (a script throw, a rejected promise, an asset that
+404s, a CSP block, a console.error from a library, an API 5xx, a refused task
+the app handled in words) and confirm each one reaches the logbook with a label.
+A handled refusal - the calculator declining to price a line, a cloud project
+refusing to open - is the class most often missed, because nothing throws: the
+engine returns `{ error }` and the UI renders it. If it is not reported, the
+owner sees an error on screen and an empty logbook, which reads as "the logbook
+is broken".
+
+The mirror rule: a reporter that cries wolf gets ignored, so the noise filter is
+part of the feature, not an optimisation. Chrome's `ResizeObserver loop` warning,
+the opaque `Script error.` from a cross-origin script, faults raised inside a
+browser extension, and a request the user aborted are NOT faults. Give the
+automatic modes separate capture budgets (a page that sprays console warnings
+must not exhaust the budget that would have reported the exception), and give
+deliberate `reportError`/`reportHandled` calls a bypass so a real report can
+never be filtered by a heuristic aimed at noise.
+
+A refusal message is a diagnosis, not decoration. When one code path answers
+"not linked to the account" for a signed-out tab, a deleted project AND a rate
+limit, the reader is sent hunting the wrong problem - and there is no recovery
+action. Map the real status to the real cause and to what the user can DO about
+it, retry the transient half (429 / 5xx) once before speaking, and report the
+final refusal so the next occurrence arrives with its status attached.
+
 ## CI shard gates: API job names are not YAML job ids
 
 A gate that reads `GET /actions/runs/<id>/jobs` must match API job names to

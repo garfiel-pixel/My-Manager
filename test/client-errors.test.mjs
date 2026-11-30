@@ -27,13 +27,15 @@ import { routeApi } from '../src/router.js';
 import { signSession, sessionKey } from '../src/lib/http.js';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
-const MIGRATION = fs.readFileSync(path.join(ROOT, 'migrations', '0043_client_errors.sql'), 'utf8');
+const MIGRATIONS = ['0043_client_errors.sql', '0044_client_error_kinds.sql'].map(f =>
+  fs.readFileSync(path.join(ROOT, 'migrations', f), 'utf8')
+);
 const OWNER_EMAIL = 'garfieldprocis@gmail.com';
 const SECRET = 'test-secret-client-errors';
 
 function makeDb() {
   const db = new DatabaseSync(':memory:');
-  db.exec(MIGRATION);
+  MIGRATIONS.forEach(sql => db.exec(sql));
   function prepare(sql) {
     const stmt = {
       _args: [],
@@ -317,4 +319,74 @@ test('router wires the ingest route and enforces the same-origin gate', async ()
   const list = new Request('https://mymanagerworkspace.com/api/errors/list', { method: 'GET' });
   const anonList = await routeApi(list, env, new URL(list.url));
   assert.equal(anonList.status, 404, 'the list route is owner-gated through the router');
+});
+
+test('a report carries its kind, and an unknown kind falls back to exception', async () => {
+  const env = makeEnv();
+  await handleErrorReport(
+    postRequest({
+      page: '/calculator.html',
+      action: 'calculator',
+      msg: 'Nothing on this line is priced in JMD yet.',
+      kind: 'handled',
+      device: 'dev-1'
+    }),
+    env
+  );
+  await handleErrorReport(
+    postRequest({
+      page: '/app.html',
+      action: 'load',
+      msg: 'boom',
+      kind: 'not-a-real-kind',
+      device: 'dev-1'
+    }),
+    env
+  );
+  const byMsg = {};
+  rows(env).forEach(r => {
+    byMsg[r.msg] = r.kind;
+  });
+  assert.equal(byMsg['Nothing on this line is priced in JMD yet.'], 'handled');
+  assert.equal(byMsg['boom'], 'exception', 'an unknown kind is stored, never rejected');
+});
+
+test('the list returns the kind and filters by it; a recurrence relabels the row', async () => {
+  const env = makeEnv();
+  const body = {
+    page: '/app.html',
+    action: 'cloud-load',
+    msg: 'This project is not linked to the account you are signed in with.',
+    kind: 'handled',
+    device: 'dev-1'
+  };
+  await handleErrorReport(postRequest(body), env);
+  await handleErrorReport(postRequest({ ...body, kind: 'exception' }), env);
+
+  const ownerCookie = await cookieFor(env, 'google:owner', OWNER_EMAIL);
+  const list = await handleErrorsList(
+    getRequest('/api/errors/list', ownerCookie),
+    env,
+    new URL('https://x/api/errors/list?status=all')
+  );
+  assert.equal(list.status, 200);
+  const data = await list.json();
+  assert.equal(data.rows.length, 1, 'the recurrence deduped into one row');
+  assert.equal(data.rows[0].kind, 'exception', 'the latest report relabels the row');
+  assert.equal(data.rows[0].occurrences, 2);
+
+  const handledOnly = await handleErrorsList(
+    getRequest('/api/errors/list', ownerCookie),
+    env,
+    new URL('https://x/api/errors/list?status=all&kind=handled')
+  );
+  const handledData = await handledOnly.json();
+  assert.equal(handledData.rows.length, 0, 'the kind filter excludes the relabelled row');
+
+  const exceptionOnly = await handleErrorsList(
+    getRequest('/api/errors/list', ownerCookie),
+    env,
+    new URL('https://x/api/errors/list?status=all&kind=exception')
+  );
+  assert.equal((await exceptionOnly.json()).rows.length, 1);
 });

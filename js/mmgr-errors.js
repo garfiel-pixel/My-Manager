@@ -134,7 +134,14 @@ var MMGR = window.MMGR || {};
       // 2026-11-30: deliberate MMGR.Errors.log() calls also reach the central
       // owner-only logbook through the standalone relay. The relay loads first
       // and defines reportError; a page without it simply keeps the local log.
-      if (typeof ns.reportError === 'function') {
+      // Its OWN window/promise hooks are skipped: the relay already reports
+      // those with the same action label, and forwarding them again would
+      // double the occurrence count on a row the owner uses to judge impact.
+      if (
+        typeof ns.reportError === 'function' &&
+        entry.action !== 'global' &&
+        entry.action !== 'promise'
+      ) {
         try {
           ns.reportError(entry.msg, entry.action);
         } catch (e) {

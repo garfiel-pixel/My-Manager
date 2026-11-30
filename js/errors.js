@@ -88,6 +88,25 @@
       '<p class="el-empty">No ' + esc(word ? word + ' ' : '') + 'errors recorded.</p>';
   }
 
+  // What kind of fault this is, in one short word the owner can scan. The
+  // relay classifies every report; an older row (before kinds existed) says
+  // 'Exception', which is what it would have been.
+  var KIND_LABEL = {
+    exception: 'Exception',
+    rejection: 'Promise',
+    resource: 'Asset',
+    csp: 'CSP',
+    api: 'API',
+    network: 'Network',
+    console: 'Console',
+    handled: 'Refused'
+  };
+
+  function kindOf(r) {
+    var k = String(r && r.kind ? r.kind : 'exception').toLowerCase();
+    return KIND_LABEL[k] ? k : 'exception';
+  }
+
   function rowHtml(r) {
     var closed = r.status === 'closed';
     var by =
@@ -95,6 +114,7 @@
     var closeLabel = closed ? 'Reopen' : 'Close';
     var closeStatus = closed ? 'open' : 'closed';
     var occurrences = Number(r.occurrences) || 1;
+    var kind = kindOf(r);
     var meta =
       '<div class="el-meta">' +
       '<span>first ' +
@@ -117,6 +137,11 @@
       esc(r.id) +
       '">' +
       '<div class="el-row-top">' +
+      '<span class="el-kind" data-kind="' +
+      esc(kind) +
+      '">' +
+      esc(KIND_LABEL[kind]) +
+      '</span>' +
       '<span class="el-page">' +
       esc(r.page) +
       '</span>' +
