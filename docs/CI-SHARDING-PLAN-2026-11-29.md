@@ -34,6 +34,12 @@ green, `verify-ci-coverage` 12/12, `verify-ci-shards` 56/56,
 `verify-ci-shard-runtime` 27/27 against cached API output, registry 255/255.
 Teeth proven: a guard changed to `matrix.shard == 4` turns the static gate
 red (55/56), and a step marked `skipped` turns the runtime gate red (22/23).
+The first PR run (`46397143613`) then found a CI-only defect in the runtime
+gate: Actions names matrix jobs `cloud-core (1)` / `browser-app (2/3)`, never
+the bare job id, so the exact-id match reported zero jobs. Both forms are now
+parsed and the gate was re-checked against that real run payload. The same
+run's one red harness (`qa-team-ui` G6) passed 27/27 on a local reproduction
+(CI flake, not an app or harness regression).
 
 ---
 

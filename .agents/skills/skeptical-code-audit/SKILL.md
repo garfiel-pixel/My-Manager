@@ -229,6 +229,16 @@ Guard: before running the harnesses, grep the harness tree for the SENTENCE or t
 
 Also check the auth seam: when an owner-only surface is introduced, harness mocks that return a user without the new flag silently fall into the denied branch and fail on a missing selector. Add the flag to the shared mock, and add a separate non-owner gate for the denial path - do not prove the gate by deleting the mock's identity.
 
+## CI shard gates: API job names are not YAML job ids
+
+A gate that reads `GET /actions/runs/<id>/jobs` must match API job names to
+workflow job ids through GitHub's matrix renaming. A single-shard matrix is
+reported as `cloud-core (1)`; a three-shard matrix as `browser-app (2/3)`.
+Matching only the exact id, or only the `(N/M)` form, finds zero jobs in CI and
+turns a completeness gate red for a reason that looks nothing like the guard it
+protects. Parse both forms, and teeth-test the gate against a real API payload
+from a finished run before claiming it works.
+
 ## Reporting findings
 
 Structure the final report as:

@@ -161,7 +161,9 @@ function shardOf(name, key) {
   if (name.indexOf(key + ' (') !== 0) {
     return -1;
   }
-  const m = String(name).match(/\((\d+)\/(\d+)\)$/);
+  /* A single-shard matrix job is named "cloud-core (1)"; a multi-shard
+     one is "cloud-core (2/3)". Both carry the shard number. */
+  const m = String(name).match(/\((\d+)(?:\/\d+)?\)$/);
   return m ? Number(m[1]) : -1;
 }
 

@@ -14,8 +14,14 @@ the tree, execution records and live state before any checkbox moved:
   * F2 custom domain - DONE (bought, paid, live); checkbox ticked below.
   * F3 Microsoft sign-in - shipped live; Yahoo still PAUSED by owner.
   * F4 O3 tuning, F5 placeholder - still genuinely open (owner/traffic).
-  * CI sharding plan - still PLAN ONLY (none of its four tools exists); its
-    baseline was stale and has been re-measured and corrected in place.
+  * CI sharding plan - Phase 0 LANDED on ci/shard-heavy-jobs (PR #88): the four
+    tools exist, the manifest is generated, the static and runtime gates are
+    wired and teeth-tested; Phases 1-5 remain planned. Baseline re-measured on
+    run 46331776899. First PR run found one gate defect (API matrix job names
+    are "job (1)" / "job (2/3)", never the bare id) - fixed in the runtime gate,
+    with the guard recorded in docs/CI-TEST-COVERAGE.md and the
+    skeptical-code-audit skill. Its one red harness (qa-team-ui G6) reproduced
+    GREEN locally in 27/27 - a CI flake, not an app or harness regression.
 No app code changed in this reconciliation.
 
 --------------------------------------------------------------------
