@@ -3059,3 +3059,15 @@ narrower reading of §14.3).
   truncated pre-click snapshot. Verified: qa-team-ui 27/27 locally before
   and after the change. Durable guard item 29 added to the local
   skeptical-code-audit skill; re-hashed in skills-lock.json.
+- QA-FULL CHROME READINESS 2026-11-30 (branch fix/qa-full-chrome-ready): after
+  PR #91 fixed the shard-runtime auth flake, the post-merge main run
+  46420277942 went red again - this time browser-calc (1) step "T4: Full
+  gap-list battery (qa-full)" died in 40s with a bare "FATAL: fetch failed".
+  Cause: the harness waited only 18s (60 x 300ms) for Chrome's DevTools
+  endpoint, then fell through to an unguarded fetch; on a contended runner
+  Chrome needed longer. Same symptom seen 2026-11-05. Harness fix, no app
+  change: readiness budget is 60s (120 x 500ms), and on timeout it kills the
+  spawned browser and throws a named error. The auth fix in PR #91 (pass
+  GITHUB_TOKEN to the shard-runtime step) is separately verified: 27/27
+  authenticated on run 46413239346 and both PR #91 heads. Durable guard added
+  to the local skeptical-code-audit skill; re-hashed in skills-lock.json.

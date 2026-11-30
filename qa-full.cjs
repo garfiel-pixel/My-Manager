@@ -110,14 +110,27 @@ async function pickPort(start) {
     ],
     { stdio: 'ignore' }
   );
-  for (let i = 0; i < 60; i++) {
+  // A contended CI runner can take far longer than 18 s to bring Chrome's
+  // DevTools endpoint up. The old 60 x 300 ms budget fell straight through to
+  // a bare "FATAL: fetch failed" (seen 2026-11-05 and again 2026-11-30 on the
+  // sharded browser-calc lane). Give it 60 s, and if it still never answers,
+  // fail with a message that names the real cause instead of a bare fetch.
+  let ready = false;
+  for (let i = 0; i < 120; i++) {
     try {
       const r = await fetch('http://127.0.0.1:' + CDP + '/json/version');
       if (r.ok) {
+        ready = true;
         break;
       }
     } catch (e) {}
-    await delay(300);
+    await delay(500);
+  }
+  if (!ready) {
+    try {
+      proc.kill();
+    } catch (e) {}
+    throw new Error('Chrome DevTools did not become ready on 127.0.0.1:' + CDP + ' within 60s');
   }
   const targets = await (await fetch('http://127.0.0.1:' + CDP + '/json')).json();
   ws = new WebSocket(targets.find(t => t.type === 'page').webSocketDebuggerUrl);
