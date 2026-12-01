@@ -873,6 +873,14 @@ svg {
   background: var(--ppc-surface-2);
 }
 
+/* The card clips its children, so an offset outline on the bar would be cut
+   off at the edges. Draw the focus ring inside the bar instead. */
+.ppc-phase-head:focus-visible {
+  outline: 3px solid var(--ppc-gold);
+  outline-offset: -4px;
+  border-radius: 0;
+}
+
 .ppc-phase.is-done .ppc-phase-head {
   background: var(--ppc-ok-soft);
 }
