@@ -42,6 +42,43 @@
   .op-meta{font-size:.85rem;color:var(--op-muted);word-break:break-word}
   .op-actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
   .op-empty{color:var(--op-muted);font-size:.9rem}
+  .op-ppc-counts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+  .op-ppc-count{background:var(--op-bg);border:1px solid var(--op-line);border-radius:12px;padding:12px 14px}
+  .op-ppc-count strong{display:block;font-size:1.4rem;line-height:1.1}
+  .op-ppc-count span{font-size:.75rem;color:var(--op-muted)}
+  .op-ppc-filters{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+  .op-ppc-filters select{min-height:40px;padding:6px 10px;border:1px solid var(--op-line);border-radius:8px;background:var(--op-card);color:var(--op-ink)}
+  .op-ppc-filters label{display:inline-flex;gap:6px;align-items:center;font-size:.82rem;color:var(--op-muted)}
+  .op-ppc-wrap{overflow-x:auto;border:1px solid var(--op-line);border-radius:12px}
+  .op-ppc-table{width:100%;min-width:720px;border-collapse:collapse;font-size:.84rem}
+  .op-ppc-table th,.op-ppc-table td{padding:10px 12px;border-bottom:1px solid var(--op-line);text-align:left;vertical-align:top}
+  .op-ppc-table th{background:var(--op-bg);font-size:.7rem;letter-spacing:.05em;text-transform:uppercase;color:var(--op-muted)}
+  .op-ppc-table tr:last-child td{border-bottom:0}
+  .op-ppc-table tbody tr{cursor:pointer}
+  .op-ppc-table tbody tr:hover{background:var(--op-bg)}
+  .op-ppc-name{font-weight:700}
+  .op-ppc-sub{display:block;font-size:.75rem;color:var(--op-muted)}
+  .op-ppc-badge{display:inline-block;padding:1px 8px;border:1px solid var(--op-line);border-radius:999px;font-size:.68rem;font-weight:700}
+  .op-ppc-badge.help{border-color:#e0b98b;background:#fdf5ec;color:#8a4b08}
+  .op-ppc-badge.done{border-color:#9bc4ad;background:#eef6f1;color:#1f5c3a}
+  .op-ppc-detail{margin-top:18px;padding:18px;border:1px solid var(--op-line);border-radius:14px;background:var(--op-bg)}
+  .op-ppc-detail h3{font-size:1.05rem;margin:0 0 4px}
+  .op-ppc-grid{display:grid;gap:14px}
+  .op-ppc-phase{border:1px solid var(--op-line);border-radius:10px;background:var(--op-card);padding:12px 14px;margin-top:10px}
+  .op-ppc-phase h4{font-size:.92rem;margin:0 0 6px}
+  .op-ppc-item{display:flex;gap:10px;align-items:flex-start;padding:7px 0;border-top:1px solid var(--op-line);font-size:.82rem}
+  .op-ppc-item:first-of-type{border-top:0}
+  .op-ppc-item input{width:18px;height:18px;margin-top:2px;accent-color:var(--op-gold)}
+  .op-ppc-item small{display:block;color:var(--op-muted);font-size:.74rem}
+  .op-ppc-actions{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
+  .op-ppc-note{border-top:1px solid var(--op-line);padding:8px 0;font-size:.82rem}
+  .op-ppc-note:first-child{border-top:0}
+  .op-ppc-note time{display:block;font-size:.7rem;color:var(--op-muted)}
+  .op-ppc-form{display:grid;gap:8px;margin-top:12px}
+  .op-ppc-form textarea,.op-ppc-form input,.op-ppc-form select{width:100%;min-height:40px;padding:8px 10px;border:1px solid var(--op-line);border-radius:8px;background:var(--op-card);color:var(--op-ink)}
+  .op-ppc-form textarea{min-height:70px}
+  .op-ppc-cols{display:grid;gap:14px}
+  @media (min-width:760px){.op-ppc-counts{grid-template-columns:repeat(4,minmax(0,1fr))}.op-ppc-cols{grid-template-columns:1.1fr .9fr}}
   :focus-visible{outline:2px solid var(--op-gold);outline-offset:2px}
 </style>
 <script src="js/mmgr-error-relay.js" data-sync="1"></script>
@@ -86,8 +123,49 @@
         <div id="op-billing-list"></div>
       </div>
     </section>
+    <section class="op-section" id="op-ppc" aria-labelledby="op-ppc-title">
+      <h2 id="op-ppc-title">PPC applicants</h2>
+      <div class="op-stack">
+        <div class="op-ppc-counts" id="op-ppc-counts"></div>
+        <div class="op-ppc-filters">
+          <label for="op-ppc-track">Path</label>
+          <select id="op-ppc-track">
+            <option value="">All paths</option>
+            <option value="A">GOJEP only</option>
+            <option value="B">TCC or TCL</option>
+            <option value="C">Goods and Services</option>
+            <option value="D">Works</option>
+            <option value="E">Consultant</option>
+          </select>
+          <label><input type="checkbox" id="op-ppc-help-filter"> Open help only</label>
+          <label><input type="checkbox" id="op-ppc-stalled-filter"> Stalled 14+ days</label>
+          <button type="button" class="btn btn-o btn-s" id="op-ppc-refresh">Refresh</button>
+        </div>
+        <p class="op-status" id="op-ppc-status" role="status" aria-live="polite"></p>
+        <div id="op-ppc-list"></div>
+        <div id="op-ppc-detail" hidden></div>
+      </div>
+    </section>
+    <section class="op-section" id="op-ppc-content" aria-labelledby="op-ppc-content-title">
+      <h2 id="op-ppc-content-title">PPC content version</h2>
+      <div class="op-stack">
+        <p class="op-meta">The public pages show the verification date of the newest version. Publishing a new version shows the update banner to applicants without clearing their progress.</p>
+        <div id="op-ppc-versions"></div>
+        <div class="op-ppc-form">
+          <label for="op-ppc-version">Version</label>
+          <input id="op-ppc-version" type="text" placeholder="2026-12-01" maxlength="10">
+          <label for="op-ppc-verified">Verified on</label>
+          <input id="op-ppc-verified" type="text" placeholder="2026-12-01" maxlength="10">
+          <label for="op-ppc-version-notes">Notes</label>
+          <input id="op-ppc-version-notes" type="text" maxlength="500" placeholder="What changed">
+          <button type="button" class="btn btn-o btn-s" id="op-ppc-publish">Publish version</button>
+        </div>
+        <p class="op-status" id="op-ppc-content-status" role="status" aria-live="polite"></p>
+      </div>
+    </section>
   </section>
 </main>
 <script defer src="js/operator.js"></script>
+<script defer src="js/ppc-operator.js"></script>
 </body>
 </html>

@@ -6,6 +6,8 @@ import { evaluateWebhooks } from './src/webhooks.js';
 import { fxRefresh } from './src/fx.js';
 import { pruneDecidedReports } from './src/mcp/report-store.js';
 import { pruneErrors } from './src/errors.js';
+import { renderPpcPage, ppcPageKind } from './src/ppc/pages.js';
+import { readContentMeta, purgeArchivedApplicants } from './src/ppc/store.js';
 import { bindRequestContext, readSession, provenEmail } from './src/lib/http.js';
 import { ADMIN_OWNER_EMAIL } from './src/auth/admin-otp.js';
 
@@ -714,6 +716,13 @@ export default {
     } catch (e) {
       console.error('client-error retention sweep failed:', e && e.message);
     }
+    // PPC applicant records: archived plans are purged after 24 months.
+    try {
+      const ppcSweep = await purgeArchivedApplicants(env);
+      console.log('ppc retention sweep: deleted=' + ppcSweep.deleted);
+    } catch (e) {
+      console.error('ppc retention sweep failed:', e && e.message);
+    }
   },
 
   async fetch(request, env, ctx) {
@@ -752,6 +761,42 @@ export default {
         normalized === '/.well-known/microsoft-identity-association'
       ) {
         return routeApi(request, env, url);
+      }
+
+      // PPC AND GOJEP APPLICANT TOOL (owner 2026-12-01). The /tools tree is
+      // otherwise a private prefix (it is the build-tooling folder), so these
+      // three page routes are answered here, before the private-path guard,
+      // and never touch the asset layer. No inline script, so the CSP hash
+      // list is unchanged. The verification date is read from D1 and falls
+      // back to the shipped constant if the table is not there yet.
+      if (normalized === '/tools/ppc-registration') {
+        return Response.redirect(new URL('/tools/ppc', url).toString(), 301);
+      }
+      const ppcKind = ppcPageKind(normalized);
+      if (ppcKind && (request.method === 'GET' || request.method === 'HEAD')) {
+        let ppcMeta = { version: '2026-12-01', verifiedOn: '2026-12-01' };
+        try {
+          ppcMeta = await readContentMeta(env);
+        } catch (e) {
+          /* The shipped constant is the fallback, never a blank page. */
+        }
+        const ppcHeaders = Object.assign(
+          {
+            'Content-Type': 'text/html; charset=utf-8',
+            'Cache-Control': 'no-store'
+          },
+          HEADERS
+        );
+        ppcHeaders['Content-Security-Policy'] = enforcedCspFor(request, normalized, true, env);
+        const ppcReportOnly = cspReportOnlyFor(request, normalized, true, env);
+        if (ppcReportOnly) {
+          ppcHeaders['Content-Security-Policy-Report-Only'] = ppcReportOnly;
+        }
+        const ppcHtml = renderPpcPage(ppcKind, ppcMeta);
+        return new Response(request.method === 'HEAD' ? null : ppcHtml, {
+          status: 200,
+          headers: ppcHeaders
+        });
       }
 
       // PRIVATE OWNER PAGES: /operator (2026-11-25) and the client-error

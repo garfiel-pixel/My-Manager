@@ -80,7 +80,11 @@ const SKIP_DIRS = new Set([
   'web-research',
   'dogfood-output',
   // Accountability evidence (logs + screenshots) is for review, not deploy.
-  'REVIEW-ARTIFACTS'
+  'REVIEW-ARTIFACTS',
+  // 2026-12-01: owner idea folders. The PPC mockup folder carries .html that
+  // `*.md` does not cover; mirrors the .assetsignore entries added the same day.
+  'ppf reg',
+  'review then throw away'
 ]);
 const SKIP_FILE_RE = [
   /\.dev\.vars/,
