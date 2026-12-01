@@ -428,6 +428,7 @@ svg {
 }
 
 .ppc-hint {
+  display: block;
   margin-top: 6px;
   color: var(--ppc-muted);
   font-size: 0.82rem;
@@ -836,12 +837,19 @@ svg {
 
 /* ---------- phases ---------- */
 
+.ppc-plan-hint {
+  margin: 0 0 10px;
+  color: var(--ppc-muted);
+  font-size: 0.8rem;
+}
+
 .ppc-phase {
   margin-bottom: 12px;
   border: 1px solid var(--ppc-line);
   border-radius: var(--ppc-radius);
   background: var(--ppc-surface);
   overflow: hidden;
+  scroll-margin-top: 12px;
 }
 
 .ppc-phase.is-done {
@@ -858,6 +866,11 @@ svg {
   border: 0;
   background: transparent;
   text-align: left;
+  cursor: pointer;
+}
+
+.ppc-phase-head:hover {
+  background: var(--ppc-surface-2);
 }
 
 .ppc-phase.is-done .ppc-phase-head {
@@ -883,6 +896,40 @@ svg {
   color: var(--ppc-surface);
 }
 
+.ppc-ico {
+  width: 18px;
+  height: 18px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2.4;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.ppc-chev {
+  display: inline-flex;
+  flex-shrink: 0;
+  width: 22px;
+  height: 22px;
+  color: var(--ppc-muted);
+  transition: transform 0.18s ease;
+}
+
+.ppc-chev svg {
+  width: 22px;
+  height: 22px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.ppc-phase-head[aria-expanded='true'] .ppc-chev,
+.ppc-rules-wrap[open] .ppc-chev {
+  transform: rotate(180deg);
+}
+
 .ppc-phase-head-text {
   flex: 1;
   min-width: 0;
@@ -903,33 +950,36 @@ svg {
   line-height: 1.4;
 }
 
-.ppc-pill {
-  display: inline-flex;
+/* Closed bars keep a two line summary so the list stays scannable; opening
+   the bar shows the whole subtitle. Nothing is lost, only deferred. */
+.ppc-phase:not(.is-open) .ppc-phase-sub {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
+}
+
+.ppc-phase-meta {
   flex-shrink: 0;
-  align-items: center;
-  gap: 5px;
-  min-height: 26px;
-  padding: 2px 9px;
-  border: 1px solid var(--ppc-line);
-  border-radius: 999px;
   color: var(--ppc-muted);
-  font-size: 0.62rem;
+  font-size: 0.74rem;
   font-weight: 700;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
+  font-variant-numeric: tabular-nums;
   white-space: nowrap;
 }
 
-.ppc-pill-current {
+.ppc-phase.is-current {
   border-color: var(--ppc-gold);
-  background: var(--ppc-gold-soft);
+}
+
+.ppc-phase.is-current .ppc-phase-meta {
   color: var(--ppc-gold);
 }
 
-.ppc-pill-done {
-  border-color: var(--ppc-ok-line);
-  background: var(--ppc-ok-soft);
-  color: var(--ppc-ok);
+.ppc-phase.is-current .ppc-phase-num {
+  border-color: var(--ppc-gold-fill);
+  background: var(--ppc-gold-fill);
+  color: var(--ppc-on-gold);
 }
 
 .ppc-phase-body {
@@ -953,6 +1003,43 @@ svg {
   font-size: 0.68rem;
   letter-spacing: 0.08em;
   text-transform: uppercase;
+}
+
+.ppc-rules-wrap {
+  margin: 14px 0;
+  border: 1px solid var(--ppc-line);
+  border-radius: 10px;
+  background: var(--ppc-surface-2);
+}
+
+.ppc-rules-wrap > summary {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 44px;
+  padding: 8px 14px;
+  list-style: none;
+  cursor: pointer;
+  font-size: 0.82rem;
+  font-weight: 700;
+}
+
+.ppc-rules-wrap > summary::-webkit-details-marker {
+  display: none;
+}
+
+.ppc-rules-wrap > summary .ppc-chev {
+  margin-left: auto;
+}
+
+.ppc-rules-wrap[open] > summary {
+  border-bottom: 1px solid var(--ppc-line);
+}
+
+.ppc-rules-wrap .ppc-table-wrap {
+  margin: 0;
+  border: 0;
+  border-radius: 0 0 10px 10px;
 }
 
 .ppc-table-wrap {
@@ -989,22 +1076,24 @@ svg {
 }
 
 .ppc-items {
-  display: grid;
-  gap: 8px;
-  margin: 14px 0;
+  margin: 14px -10px 0;
+  border-top: 1px solid var(--ppc-line);
 }
 
 .ppc-item {
   display: flex;
   gap: 12px;
   align-items: flex-start;
-  padding: 12px 13px;
-  border: 1px solid var(--ppc-line);
-  border-radius: 12px;
+  padding: 14px 10px;
+  border-bottom: 1px solid var(--ppc-line);
+  border-radius: 10px;
+}
+
+.ppc-item:last-child {
+  border-bottom: 0;
 }
 
 .ppc-item.is-checked {
-  border-color: var(--ppc-ok-line);
   background: var(--ppc-ok-soft);
 }
 
@@ -1020,15 +1109,20 @@ svg {
   min-width: 0;
 }
 
+.ppc-item-label {
+  display: block;
+  cursor: pointer;
+}
+
 .ppc-item-title {
   display: block;
   font-size: 0.92rem;
   font-weight: 700;
   line-height: 1.35;
-  cursor: pointer;
 }
 
 .ppc-item-desc {
+  display: block;
   margin-top: 4px;
   color: var(--ppc-muted);
   font-size: 0.82rem;
@@ -1075,10 +1169,9 @@ svg {
 
 .ppc-after {
   margin-top: 14px;
-  padding: 13px 14px;
-  border: 1px solid var(--ppc-ok-line);
-  border-left: 4px solid var(--ppc-ok);
-  border-radius: 0 12px 12px 0;
+  padding: 11px 14px;
+  border-left: 3px solid var(--ppc-ok);
+  border-radius: 0 10px 10px 0;
   background: var(--ppc-ok-soft);
   font-size: 0.84rem;
   line-height: 1.55;
@@ -1111,6 +1204,22 @@ svg {
 .ppc-help-btn:hover {
   border-color: var(--ppc-gold);
   color: var(--ppc-gold);
+}
+
+.ppc-phase-foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  margin-top: 14px;
+}
+
+.ppc-phase-foot .ppc-help-btn {
+  margin-top: 0;
+}
+
+.ppc-next {
+  margin-left: auto;
 }
 
 /* ---------- completion and contact ---------- */
@@ -1408,6 +1517,15 @@ svg {
     letter-spacing: 0.05em;
     text-transform: uppercase;
   }
+
+  .ppc-phase-foot .ppc-btn,
+  .ppc-phase-foot .ppc-help-btn {
+    width: 100%;
+  }
+
+  .ppc-next {
+    margin-left: 0;
+  }
 }
 
 /* ---------- reduced motion ---------- */
@@ -1447,6 +1565,10 @@ svg {
   .ppc-sync,
   .ppc-contact,
   .ppc-help-btn,
+  .ppc-next,
+  .ppc-chev,
+  .ppc-plan-hint,
+  .ppc-phase-foot,
   .ppc-dialog,
   .ppc-notice {
     display: none !important;
