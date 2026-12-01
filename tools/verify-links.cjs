@@ -79,9 +79,27 @@ for (const f of files.filter(x => x.endsWith('.html'))) {
   const t = fs.readFileSync(path.join(ROOT, f), 'utf8');
   ids.set(f, new Set([...t.matchAll(/\bid=["']([^"']+)["']/g)].map(m => m[1])));
 }
+// 2026-12-01: the PPC pages are rendered by the Worker from src/ppc/pages.js,
+// so their ids never reach a file on disk. Read that module's literal ids so a
+// skip link or an anchor into the tool is checked, not silently ignored.
+const renderedIds = new Set();
+for (const mod of ['src/ppc/pages.js']) {
+  const p = path.join(ROOT, mod);
+  if (!fs.existsSync(p)) {
+    continue;
+  }
+  for (const m of fs.readFileSync(p, 'utf8').matchAll(/\bid=["']([^"'$]+)["']/g)) {
+    renderedIds.add(m[1]);
+  }
+}
 
 const isExternal = h => /^(https?:)?\/\//.test(h) || /^(mailto:|tel:|javascript:|data:)/.test(h);
-const WORKER_ROUTE = h => h === '/' || /^\/(api|auth|cdn-cgi)(\/|$)/.test(h);
+const WORKER_ROUTE = h =>
+  h === '/' ||
+  /^\/(api|auth|cdn-cgi)(\/|$)/.test(h) ||
+  // 2026-12-01: the PPC tool is rendered by the Worker (src/ppc/pages.js), so
+  // there is no tools.html on disk for these to resolve against.
+  /^\/tools(\/ppc(\/(apply|summary))?)?$/.test(h);
 
 // 2026-11-24: internal links are extensionless (/about, not about.html).
 // The edge resolves them to the .html file and the static id map is keyed by
@@ -120,7 +138,9 @@ for (const f of files) {
       const own = ids.get(f);
       // js files emit links on behalf of a page - accept a static id in
       // any served page, since the emitter cannot be attributed here.
-      const hit = own ? own.has(frag) : [...ids.values()].some(s => s.has(frag));
+      const hit = own
+        ? own.has(frag) || renderedIds.has(frag)
+        : [...ids.values()].some(s => s.has(frag)) || renderedIds.has(frag);
       if (!hit) badAnchors.push(where + ' -> ' + raw + ' (no static id)');
       continue;
     }

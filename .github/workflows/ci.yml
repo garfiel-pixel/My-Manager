@@ -148,6 +148,16 @@ jobs:
         id: a11y
         run: node tools/verify-a11y-labels.cjs
 
+      # PPC and GOJEP applicant tool (2026-12-01). The tool renders from
+      # src/ppc/content.js, so a renamed item id, an unverified fee figure or a
+      # stray em dash ships without touching any other gate. This proves the
+      # content shape, the frozen item ids, the progress maths, the text rules
+      # and the page/D1/route wiring.
+
+      - name: Verify PPC and GOJEP applicant tool
+        id: ppc
+        run: node tools/qa-ppc-tool.cjs
+
       # Unit layer (node:test, Wave 8.11 billing helpers). The 10 tests and the
       # `npm test` script existed but NOTHING ran them: the composite
       # `npm run verify` chain never included it and CI calls its steps
