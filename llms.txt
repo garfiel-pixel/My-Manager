@@ -36,6 +36,15 @@
 - [Offline construction software](https://mymanagerworkspace.com/offline-construction-software)
 - [Construction estimating software](https://mymanagerworkspace.com/construction-estimating-software)
 
+## Free tools
+
+- [Tools hub](https://mymanagerworkspace.com/tools): small focused instruments
+  for the paperwork around construction work, no account needed.
+- [PPC and GOJEP applicant walkthrough](https://mymanagerworkspace.com/tools/ppc):
+  a five path plan from the applicant's current position to a submitted Public
+  Procurement Commission application or a bid ready GOJEP position, with a
+  checklist that remembers progress and a printable summary.
+
 ## Capabilities
 
 - Charter, bid leveling and go/no-go
