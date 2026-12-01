@@ -433,6 +433,43 @@ const server = http.createServer((req, res) => {
       p = '/index.html';
     }
 
+    // PPC and GOJEP applicant tool (owner 2026-12-01). The pages are rendered
+    // by the same module the Worker uses, so local QA sees the real markup.
+    // The API is not mirrored here: browser checks that need persistence run
+    // against wrangler dev, where D1 is real.
+    var ppcPath = p.length > 1 && p.charAt(p.length - 1) === '/' ? p.slice(0, -1) : p;
+    var ppcPages = {
+      '/tools': 'hub',
+      '/tools/ppc': 'tool',
+      '/tools/ppc/apply': 'tool',
+      '/tools/ppc/summary': 'summary'
+    };
+    if (ppcPages[ppcPath] && (req.method === 'GET' || req.method === 'HEAD')) {
+      import('./src/ppc/pages.js')
+        .then(function (mod) {
+          var html = mod.renderPpcPage(ppcPages[ppcPath], mod.PPC_FALLBACK_META);
+          var headers = Object.assign(
+            {
+              'Content-Type': 'text/html; charset=utf-8',
+              'Cache-Control': 'no-cache'
+            },
+            SECURITY_HEADERS
+          );
+          var consentOk = analyticsAllowed(req.headers.cookie);
+          headers['Content-Security-Policy'] = SECURITY_HEADERS['Content-Security-Policy'].replace(
+            '%%ANALYTICS%%',
+            consentOk ? ' https://static.cloudflareinsights.com' : ''
+          );
+          res.writeHead(200, headers);
+          res.end(req.method === 'HEAD' ? undefined : html);
+        })
+        .catch(function (e) {
+          res.writeHead(500, { 'Content-Type': 'text/plain; charset=utf-8' });
+          res.end('PPC page render failed: ' + String(e && e.message));
+        });
+      return;
+    }
+
     // INTEGRATED-STRUCTURE-API-WINDOW plan §1: mirror of the Worker's
     // OWNER 2026-09-14: dev mirror of the Worker's POST /api/contact -
     // same validation contract as src/contact.js (email required, plain

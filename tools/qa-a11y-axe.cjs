@@ -85,7 +85,12 @@ const PAGES = [
   'admin.html',
   'operator.html',
   'calculator.html',
-  'seed-test.html'
+  'seed-test.html',
+  // 2026-12-01: the PPC tool pages are Worker-rendered and follow the OS
+  // colour scheme with a prefers-color-scheme block, so the mmgr_theme toggle
+  // cannot reach them. Same reason as operator.html above.
+  'tools',
+  'tools/ppc'
 ];
 // Pages whose whole job is a heading (the register's A-6 subjects).
 const HEADING_PAGES = ['signin.html', 'verify.html', 'reset.html', 'admin.html'];
@@ -133,7 +138,10 @@ const LIGHT_ONLY = [
   // engages and the dark pass is skipped - the page is measured in its real
   // default palette. It is a private owner-only console, not a marketing page,
   // so it is listed here explicitly rather than being silently relabelled.
-  'operator.html'
+  'operator.html',
+  // 2026-12-01: see the PPC note in PAGES.
+  'tools',
+  'tools/ppc'
 ];
 
 function resolvePlaywright() {
@@ -353,7 +361,7 @@ function axeSource() {
     { expected: LIGHT_ONLY, measured: lightOnlySeen }
   );
   check(
-    'zero serious or critical axe violations (19 pages; dark measured only where it engages)',
+    'zero serious or critical axe violations (every served page; dark measured only where it engages)',
     blocking.length === 0,
     blocking.slice(0, 12)
   );

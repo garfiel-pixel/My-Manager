@@ -58,4 +58,14 @@
     <loc>https://mymanagerworkspace.com/construction-estimating-software</loc>
     <lastmod>2026-11-24</lastmod>
   </url>
+  <!-- 2026-12-01: the free tools hub and the PPC and GOJEP applicant
+       walkthrough. Public, indexable, no account needed. -->
+  <url>
+    <loc>https://mymanagerworkspace.com/tools</loc>
+    <lastmod>2026-12-01</lastmod>
+  </url>
+  <url>
+    <loc>https://mymanagerworkspace.com/tools/ppc</loc>
+    <lastmod>2026-12-01</lastmod>
+  </url>
 </urlset>

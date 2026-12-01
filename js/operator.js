@@ -78,6 +78,8 @@
     $('op-console').hidden = false;
     loadCloud();
     loadBilling();
+    // PPC console (js/ppc-operator.js) loads its own section on this signal.
+    document.dispatchEvent(new CustomEvent('mmgr:operator-ready'));
   }
 
   async function checkSession() {

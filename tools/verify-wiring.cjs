@@ -259,6 +259,12 @@ for (const f of htmlFiles) {
     if (target.indexOf('${') !== -1 || /^\/api(?:\/|$)/.test(target)) {
       continue;
     }
+    // 2026-12-01: the PPC tool pages are rendered by the Worker from
+    // src/ppc/pages.js. There is no tools.html, so the footer link is a real
+    // page with no file behind it - the same class as an API route.
+    if (/^\/tools(\/ppc(\/(apply|summary))?)?$/.test(target)) {
+      continue;
+    }
     let rel;
     if (/\.html$/i.test(target)) {
       rel = target.replace(/^\//, '');

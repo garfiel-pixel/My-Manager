@@ -31,6 +31,13 @@ _archive
 # fetchable as static assets.
 adittion to scope
 the last update towrads maintainance mode
+# 2026-12-01: the owner's rough idea folder for the PPC registration tool. It
+# holds a 1,877-line static mockup plus a walkthrough HTML, and `tools` was
+# already excluded but the folder root was not - so a raw `wrangler deploy`
+# would have published the mockup at /ppf%20reg/tools/ppc-registration/.
+ppf reg
+# Local review scratch (an export handed to another model). Never served.
+review then throw away
 *.txt
 qa-*.cjs
 tools

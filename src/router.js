@@ -118,6 +118,22 @@ import {
 } from './cloud/presence.js';
 import { handleCspReport } from './csp-report.js';
 import { handleErrorReport, handleErrorsList, handleErrorsClose } from './errors.js';
+import {
+  handlePpcContent,
+  handlePpcMeta,
+  handlePpcSave,
+  handlePpcSelf,
+  handlePpcArchive,
+  handlePpcHelp,
+  handlePpcOperatorList,
+  handlePpcOperatorDetail,
+  handlePpcOperatorNote,
+  handlePpcOperatorItem,
+  handlePpcOperatorStatus,
+  handlePpcOperatorGrade,
+  handlePpcOperatorContentList,
+  handlePpcOperatorContentPublish
+} from './ppc/api.js';
 import { handleCalcWorkspaceGet, handleCalcWorkspacePut } from './cloud/calc-workspace.js';
 import { API_SHAPES, handleApiShape } from './api/shapes.js';
 import {
@@ -478,6 +494,67 @@ export async function routeApi(request, env, url) {
         return r;
       }
       return handleErrorsClose(request, env);
+    }
+
+    // 3d. PPC AND GOJEP APPLICANT TOOL (owner 2026-12-01). Public content and
+    // plan endpoints are same-origin and rate limited. The applicant secret is
+    // the only credential for a plan. Every operator route checks the owner
+    // session inside the handler and answers a real 404 to anyone else.
+    if (path === '/api/ppc/content' && request.method === 'GET') {
+      return handlePpcContent(request, env);
+    }
+    if (path === '/api/ppc/meta' && request.method === 'GET') {
+      return handlePpcMeta(request, env);
+    }
+    if (path === '/api/ppc/applicants' && request.method === 'POST') {
+      const r = await rl(request, 'general', env);
+      if (r) {
+        return r;
+      }
+      return handlePpcSave(request, env);
+    }
+    if (path === '/api/ppc/help' && request.method === 'POST') {
+      const r = await rl(request, 'general', env);
+      if (r) {
+        return r;
+      }
+      return handlePpcHelp(request, env);
+    }
+    const ppcSelfMatch = /^\/api\/ppc\/self\/([A-Za-z0-9-]{8,64})$/.exec(path);
+    if (ppcSelfMatch && request.method === 'GET') {
+      return handlePpcSelf(request, env, url, ppcSelfMatch[1]);
+    }
+    const ppcArchiveMatch = /^\/api\/ppc\/self\/([A-Za-z0-9-]{8,64})\/archive$/.exec(path);
+    if (ppcArchiveMatch && request.method === 'POST') {
+      return handlePpcArchive(request, env, ppcArchiveMatch[1]);
+    }
+    if (path === '/api/ppc/operator/applicants' && request.method === 'GET') {
+      return handlePpcOperatorList(request, env);
+    }
+    if (path === '/api/ppc/operator/content' && request.method === 'GET') {
+      return handlePpcOperatorContentList(request, env);
+    }
+    if (path === '/api/ppc/operator/content' && request.method === 'POST') {
+      return handlePpcOperatorContentPublish(request, env);
+    }
+    const ppcOpMatch =
+      /^\/api\/ppc\/operator\/applicants\/([A-Za-z0-9-]{8,64})(?:\/(note|item|status|grade))?$/.exec(
+        path
+      );
+    if (ppcOpMatch && request.method === 'GET' && !ppcOpMatch[2]) {
+      return handlePpcOperatorDetail(request, env, ppcOpMatch[1]);
+    }
+    if (ppcOpMatch && request.method === 'POST' && ppcOpMatch[2]) {
+      if (ppcOpMatch[2] === 'note') {
+        return handlePpcOperatorNote(request, env, ppcOpMatch[1]);
+      }
+      if (ppcOpMatch[2] === 'item') {
+        return handlePpcOperatorItem(request, env, ppcOpMatch[1]);
+      }
+      if (ppcOpMatch[2] === 'status') {
+        return handlePpcOperatorStatus(request, env, ppcOpMatch[1]);
+      }
+      return handlePpcOperatorGrade(request, env, ppcOpMatch[1]);
     }
 
     // B (2026-11-09): the one client-emitted product event (calculator
