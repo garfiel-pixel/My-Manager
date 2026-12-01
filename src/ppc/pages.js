@@ -65,7 +65,7 @@ function head(title, description, canonical, extra) {
     '">' +
     '<link rel="icon" href="/favicon.ico" sizes="48x48">' +
     '<link rel="icon" type="image/svg+xml" href="/images/mpw-favicon.svg">' +
-    '<link rel="stylesheet" href="/css/ppc.css?v=1">' +
+    '<link rel="stylesheet" href="/css/ppc.css?v=2">' +
     (extra || '') +
     '</head>'
   );
@@ -206,7 +206,7 @@ function intakeBody(meta) {
     ICON.clock +
     '<span>PPC and GOJEP applicant walkthrough</span></p>' +
     '<h1>Get from where you are to a submitted application</h1>' +
-    '<p class="ppc-lede">Answer six short questions. The tool builds the phase list for your path, pre-marks what you already hold, and opens the first thing you still need. No account. Nothing uploaded until you choose to save it for the operator.</p>' +
+    '<p class="ppc-lede">Answer six short questions. The tool builds the phase list for your path, pre-marks what you already hold, and opens the first thing you still need. No account needed.</p>' +
     '<div class="ppc-stamp">' +
     ICON.clock +
     '<div><strong>Statutory figures verified as of ' +
@@ -418,7 +418,7 @@ function documentFor(kind, meta) {
     body +
     footer(meta) +
     (view === 'hub' ? '' : dataBlock()) +
-    (view === 'hub' ? '' : '<script src="/js/ppc-tool.js?v=1" defer></script>') +
+    (view === 'hub' ? '' : '<script src="/js/ppc-tool.js?v=2" defer></script>') +
     '</body></html>'
   );
 }

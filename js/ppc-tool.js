@@ -82,6 +82,14 @@
     return items.length > 0 && items.every(itemDone);
   }
 
+  function phaseCount(phase) {
+    var items = phaseRequiredItems(phase);
+    return {
+      total: items.length,
+      done: items.filter(itemDone).length
+    };
+  }
+
   function progressNow() {
     var phases = currentPhases();
     var total = 0;
@@ -791,145 +799,187 @@
       return;
     }
     var phases = currentPhases();
-    var openId = state.openPhase || firstOpenPhase();
-    host.innerHTML = phases
-      .map(function (phase) {
-        var done = phaseIsDone(phase);
-        var isOpen = openId === phase.id;
-        var current = !done && firstOpenPhase() === phase.id;
-        var bodyId = 'ppc-body-' + phase.id.replace(/[^a-z0-9]+/gi, '-');
-        var pill = done
-          ? '<span class="ppc-pill ppc-pill-done">Complete</span>'
-          : current
-            ? '<span class="ppc-pill ppc-pill-current">Current</span>'
-            : '<span class="ppc-pill">To do</span>';
-        var num = done ? 'OK' : String(phase.order);
-        var rules = phase.rulesTable
-          ? '<div class="ppc-table-wrap"><table class="ppc-rules"><caption class="ppc-sr">' +
-            esc(phase.title) +
-            ' rules</caption><thead><tr>' +
-            phase.rulesTable.headers
-              .map(function (h) {
-                return '<th scope="col">' + esc(h) + '</th>';
-              })
-              .join('') +
-            '</tr></thead><tbody>' +
-            phase.rulesTable.rows
-              .map(function (row) {
-                return (
-                  '<tr>' +
-                  row
-                    .map(function (cell, cellIndex) {
-                      return (
-                        '<td data-label="' +
-                        esc(phase.rulesTable.headers[cellIndex] || '') +
-                        '">' +
-                        esc(cell) +
-                        '</td>'
-                      );
-                    })
-                    .join('') +
-                  '</tr>'
-                );
-              })
-              .join('') +
-            '</tbody></table></div>'
-          : '';
-        var items = phase.items
-          .map(function (item) {
-            var checked = itemDone(item);
-            var auto =
-              checked &&
-              item.satisfiedBy &&
-              state.holdings[item.satisfiedBy] &&
-              !state.overrides[item.id];
-            var tags = (item.tags || [])
-              .map(function (tag, index) {
-                return (
-                  '<span class="ppc-tag' +
-                  (index === 0 ? ' is-warn' : '') +
-                  '">' +
-                  esc(tag) +
-                  '</span>'
-                );
-              })
-              .join('');
-            var condition = item.condition
-              ? '<p class="ppc-hint">' + esc(item.condition) + '</p>'
-              : '';
-            var autoBadge = auto
-              ? '<span class="ppc-auto">You said you already have this</span>'
-              : '';
-            var inputId = 'ppc-item-' + item.id;
-            return (
-              '<li class="ppc-item' +
-              (checked ? ' is-checked' : '') +
-              '"><input type="checkbox" id="' +
-              esc(inputId) +
-              '" data-item="' +
-              esc(item.id) +
-              '"' +
-              (checked ? ' checked' : '') +
-              '><div class="ppc-item-body"><label class="ppc-item-title" for="' +
-              esc(inputId) +
-              '">' +
-              esc(item.title) +
-              '</label><p class="ppc-item-desc">' +
-              esc(item.description) +
-              '</p>' +
-              condition +
-              (tags ? '<div class="ppc-tags">' + tags + '</div>' : '') +
-              autoBadge +
-              '</div></li>'
-            );
-          })
-          .join('');
-        return (
-          '<article class="ppc-phase' +
-          (done ? ' is-done' : '') +
-          (isOpen ? ' is-open' : '') +
-          '" data-phase="' +
-          esc(phase.id) +
-          '">' +
-          '<h3><button type="button" class="ppc-phase-head" data-toggle="' +
-          esc(phase.id) +
-          '" aria-expanded="' +
-          (isOpen ? 'true' : 'false') +
-          '" aria-controls="' +
-          esc(bodyId) +
-          '"><span class="ppc-phase-num">' +
-          esc(num) +
-          '</span><span class="ppc-phase-head-text"><span class="ppc-phase-title">Phase ' +
-          esc(phase.order) +
-          ': ' +
-          esc(phase.title) +
-          '</span><span class="ppc-phase-sub">' +
-          esc(phase.subtitle) +
-          '</span></span>' +
-          pill +
-          '</button></h3>' +
-          '<div class="ppc-phase-body" id="' +
-          esc(bodyId) +
-          '"' +
-          (isOpen ? '' : ' hidden') +
-          '>' +
-          '<div class="ppc-plain"><strong>In plain English</strong>' +
-          esc(phase.plainEnglish) +
-          '</div>' +
-          rules +
-          '<ul class="ppc-items">' +
-          items +
-          '</ul>' +
-          '<div class="ppc-after"><strong>After this phase</strong>' +
-          esc(phase.afterNote) +
-          '</div>' +
-          '<button type="button" class="ppc-help-btn" data-help="' +
-          esc(phase.id) +
-          '">Ask for help with this step</button>' +
-          '</div></article>'
-        );
+    // One bar open at a time. undefined means nothing has been chosen yet, so
+    // the current step opens; null means the applicant closed every bar and
+    // that choice is kept across reloads. A saved id that is not in this plan
+    // (a track or grade change) falls back to the current step.
+    var openId =
+      state.openPhase === null ||
+      phases.some(function (p) {
+        return p.id === state.openPhase;
       })
-      .join('');
+        ? state.openPhase
+        : firstOpenPhase();
+    host.innerHTML =
+      (state.hintDismissed
+        ? ''
+        : '<p class="ppc-plan-hint">Tap a phase to open it. One stays open at a time.</p>') +
+      phases
+        .map(function (phase, index) {
+          var done = phaseIsDone(phase);
+          var isOpen = openId === phase.id;
+          var current = !done && firstOpenPhase() === phase.id;
+          var bodyId = 'ppc-body-' + phase.id.replace(/[^a-z0-9]+/gi, '-');
+          var count = phaseCount(phase);
+          // A compact done/total on the right keeps the count visible when the
+          // bar is closed without lengthening the subtitle. The word pill was
+          // removed: on a 360px phone it squeezed the title into three lines.
+          var meta = count.total ? count.done + '/' + count.total : '';
+          var num = done
+            ? '<svg class="ppc-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>'
+            : esc(String(phase.order));
+          var rules = phase.rulesTable
+            ? '<details class="ppc-rules-wrap"><summary><span>Key rules at a glance</span><span class="ppc-chev" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></svg></span></summary><div class="ppc-table-wrap"><table class="ppc-rules"><caption class="ppc-sr">' +
+              esc(phase.title) +
+              ' rules</caption><thead><tr>' +
+              phase.rulesTable.headers
+                .map(function (h) {
+                  return '<th scope="col">' + esc(h) + '</th>';
+                })
+                .join('') +
+              '</tr></thead><tbody>' +
+              phase.rulesTable.rows
+                .map(function (row) {
+                  return (
+                    '<tr>' +
+                    row
+                      .map(function (cell, cellIndex) {
+                        return (
+                          '<td data-label="' +
+                          esc(phase.rulesTable.headers[cellIndex] || '') +
+                          '">' +
+                          esc(cell) +
+                          '</td>'
+                        );
+                      })
+                      .join('') +
+                    '</tr>'
+                  );
+                })
+                .join('') +
+              '</tbody></table></div></details>'
+            : '';
+          var items = phase.items
+            .map(function (item) {
+              var checked = itemDone(item);
+              var auto =
+                checked &&
+                item.satisfiedBy &&
+                state.holdings[item.satisfiedBy] &&
+                !state.overrides[item.id];
+              var tags = (item.tags || [])
+                .map(function (tag, index) {
+                  return (
+                    '<span class="ppc-tag' +
+                    (index === 0 ? ' is-warn' : '') +
+                    '">' +
+                    esc(tag) +
+                    '</span>'
+                  );
+                })
+                .join('');
+              var condition = item.condition
+                ? '<span class="ppc-hint">' + esc(item.condition) + '</span>'
+                : '';
+              var autoBadge = auto
+                ? '<span class="ppc-auto">You said you already have this</span>'
+                : '';
+              var inputId = 'ppc-item-' + item.id;
+              // The label wraps the title and the description so a thumb can
+              // tap anywhere in the row, not just the words of the title.
+              return (
+                '<li class="ppc-item' +
+                (checked ? ' is-checked' : '') +
+                '"><input type="checkbox" id="' +
+                esc(inputId) +
+                '" data-item="' +
+                esc(item.id) +
+                '"' +
+                (checked ? ' checked' : '') +
+                '><div class="ppc-item-body"><label class="ppc-item-label" for="' +
+                esc(inputId) +
+                '"><span class="ppc-item-title">' +
+                esc(item.title) +
+                '</span><span class="ppc-item-desc">' +
+                esc(item.description) +
+                '</span>' +
+                condition +
+                '</label>' +
+                (tags ? '<div class="ppc-tags">' + tags + '</div>' : '') +
+                autoBadge +
+                '</div></li>'
+              );
+            })
+            .join('');
+          // The next phase that still has work, not simply the next in order:
+          // a pre-marked phase can already be complete.
+          var next = null;
+          for (var n = index + 1; n < phases.length; n += 1) {
+            if (!phaseIsDone(phases[n])) {
+              next = phases[n];
+              break;
+            }
+          }
+          var nextBtn =
+            done && next
+              ? '<button type="button" class="ppc-btn ppc-btn-primary ppc-btn-small ppc-next" data-next="' +
+                esc(next.id) +
+                '">Continue to phase ' +
+                esc(String(next.order)) +
+                '</button>'
+              : '';
+          return (
+            '<article class="ppc-phase' +
+            (done ? ' is-done' : '') +
+            (current ? ' is-current' : '') +
+            (isOpen ? ' is-open' : '') +
+            '" data-phase="' +
+            esc(phase.id) +
+            '">' +
+            '<h3><button type="button" class="ppc-phase-head" data-toggle="' +
+            esc(phase.id) +
+            '" aria-expanded="' +
+            (isOpen ? 'true' : 'false') +
+            '" aria-controls="' +
+            esc(bodyId) +
+            '"><span class="ppc-phase-num">' +
+            num +
+            '</span><span class="ppc-phase-head-text"><span class="ppc-phase-title">Phase ' +
+            esc(phase.order) +
+            ': ' +
+            esc(phase.title) +
+            (done ? '<span class="ppc-sr">, complete</span>' : '') +
+            (current ? '<span class="ppc-sr">, current step</span>' : '') +
+            '</span><span class="ppc-phase-sub">' +
+            esc(phase.subtitle) +
+            '</span></span>' +
+            (meta ? '<span class="ppc-phase-meta">' + esc(meta) + '</span>' : '') +
+            '<span class="ppc-chev" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></svg></span>' +
+            '</button></h3>' +
+            '<div class="ppc-phase-body" id="' +
+            esc(bodyId) +
+            '"' +
+            (isOpen ? '' : ' hidden') +
+            '>' +
+            '<div class="ppc-plain"><strong>In plain English</strong>' +
+            esc(phase.plainEnglish) +
+            '</div>' +
+            rules +
+            '<ul class="ppc-items">' +
+            items +
+            '</ul>' +
+            '<div class="ppc-after"><strong>After this phase</strong>' +
+            esc(phase.afterNote) +
+            '</div>' +
+            '<div class="ppc-phase-foot"><button type="button" class="ppc-help-btn" data-help="' +
+            esc(phase.id) +
+            '">Ask for help with this step</button>' +
+            nextBtn +
+            '</div>' +
+            '</div></article>'
+          );
+        })
+        .join('');
   }
 
   function renderProgress() {
@@ -1410,8 +1460,31 @@
       if (toggle) {
         var id = toggle.getAttribute('data-toggle');
         state.openPhase = state.openPhase === id ? null : id;
+        state.hintDismissed = true;
         persist();
         renderPhases();
+        // The list is rebuilt, so put focus back on the bar that was used.
+        // Without this it drops to the document body and keyboard users lose
+        // their place.
+        var again = host.querySelector('[data-toggle="' + id + '"]');
+        if (again) {
+          again.focus();
+        }
+        return;
+      }
+      var next = event.target.closest('[data-next]');
+      if (next) {
+        state.openPhase = next.getAttribute('data-next');
+        state.hintDismissed = true;
+        persist();
+        renderPhases();
+        var head = host.querySelector(
+          '.ppc-phase[data-phase="' + state.openPhase + '"] .ppc-phase-head'
+        );
+        if (head) {
+          head.focus();
+          head.scrollIntoView({ block: 'start' });
+        }
         return;
       }
       var help = event.target.closest('[data-help]');
