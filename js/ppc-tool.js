@@ -264,7 +264,10 @@
       return Promise.resolve();
     }
     if (!state.applicantId && !ensureSecret()) {
-      setSync('Saved on this device. This browser cannot create the code for operator help.', 'err');
+      setSync(
+        'Saved on this device. This browser cannot create the code for operator help.',
+        'err'
+      );
       return Promise.resolve();
     }
     syncBusy = true;
