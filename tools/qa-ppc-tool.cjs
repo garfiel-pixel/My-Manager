@@ -20,7 +20,9 @@
      7. the rendered page carries the intake, the help dialog, the JSON
         content block and no inline script (CSP hash list stays untouched);
      8. D1 migration, router wiring, Worker page branch, retention sweep,
-        serve.cjs parity and the operator console load.
+        serve.cjs parity and the operator console load;
+     9. the plan strip stays a compact identity block on a phone (it must
+        not repeat the phase, progress or current step the panel states).
 
    Usage:  node tools/qa-ppc-tool.cjs
    ============================================================ */
@@ -456,6 +458,29 @@ const FROZEN_IDS = [
     pass('.assetsignore keeps the owner idea folder out of the upload');
   } else {
     fail('.assetsignore would publish the ppf reg mockup');
+  }
+
+  // 9. the plan strip stays a compact identity block. Phase, progress and the
+  //    current step are all stated by the panel directly below it, so a strip
+  //    that repeats them costs a phone three extra rows for nothing.
+  const tool = read('js/ppc-tool.js');
+  if (has(tool, 'ppc-strip-item is-code') && !has(tool, 'is-step') && !has(tool, 'Current step')) {
+    pass('the plan strip carries no duplicate phase or current-step cell');
+  } else {
+    fail('the plan strip repeats the phase or current-step cell');
+  }
+
+  const css = read('css/ppc.css');
+  const phoneAt = css.indexOf('@media (max-width: 639px)');
+  const phone = phoneAt > -1 ? css.slice(phoneAt, phoneAt + 2000) : '';
+  if (
+    has(phone, 'grid-template-columns: minmax(0, 1fr);') &&
+    has(phone, '.ppc-strip-item.is-phase') &&
+    has(phone, '.ppc-strip-item.is-progress')
+  ) {
+    pass('the phone strip collapses to one column and drops the duplicate cells');
+  } else {
+    fail('the phone strip layout regressed to a tall multi-row grid');
   }
 
   console.log('\n' + passed + ' passed, ' + failed + ' failed');

@@ -750,10 +750,67 @@ svg {
   font-weight: 700;
 }
 
-.ppc-code-hint {
-  flex-basis: 100%;
+.ppc-strip-quiet {
   color: var(--ppc-muted);
-  font-size: 0.74rem;
+  font-size: 0.8rem;
+  font-weight: 600;
+}
+
+/* Phone: the strip becomes a compact identity block. Phase, progress and the
+   current step are dropped because the progress panel directly below states
+   all three, and the current phase bar is already marked. */
+@media (max-width: 639px) {
+  .ppc-strip {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .ppc-strip-item {
+    display: flex;
+    gap: 12px;
+    align-items: baseline;
+    justify-content: space-between;
+    padding: 8px 14px;
+  }
+
+  .ppc-strip-item.is-name {
+    display: block;
+    padding: 10px 14px;
+  }
+
+  .ppc-strip-k {
+    flex: 0 0 auto;
+  }
+
+  .ppc-strip-v {
+    margin-top: 0;
+    text-align: right;
+    font-size: 0.9rem;
+  }
+
+  .is-name .ppc-strip-v {
+    margin-top: 2px;
+    text-align: left;
+    font-size: 0.96rem;
+  }
+
+  .ppc-code-row {
+    justify-content: flex-end;
+    margin-top: 0;
+  }
+
+  .ppc-copy {
+    min-height: 44px;
+    padding: 4px 14px;
+  }
+
+  .ppc-code {
+    font-size: 0.86rem;
+  }
+
+  .ppc-strip-item.is-phase,
+  .ppc-strip-item.is-progress {
+    display: none;
+  }
 }
 
 /* ---------- progress ---------- */
@@ -1467,7 +1524,9 @@ svg {
   }
 
   .ppc-strip {
-    grid-template-columns: repeat(7, minmax(0, 1fr));
+    grid-template-columns: none;
+    grid-auto-flow: column;
+    grid-auto-columns: minmax(0, 1fr);
   }
 
   .ppc-phase-head {

@@ -65,7 +65,7 @@ function head(title, description, canonical, extra) {
     '">' +
     '<link rel="icon" href="/favicon.ico" sizes="48x48">' +
     '<link rel="icon" type="image/svg+xml" href="/images/mpw-favicon.svg">' +
-    '<link rel="stylesheet" href="/css/ppc.css?v=2">' +
+    '<link rel="stylesheet" href="/css/ppc.css?v=3">' +
     (extra || '') +
     '</head>'
   );
@@ -418,7 +418,7 @@ function documentFor(kind, meta) {
     body +
     footer(meta) +
     (view === 'hub' ? '' : dataBlock()) +
-    (view === 'hub' ? '' : '<script src="/js/ppc-tool.js?v=2" defer></script>') +
+    (view === 'hub' ? '' : '<script src="/js/ppc-tool.js?v=3" defer></script>') +
     '</body></html>'
   );
 }

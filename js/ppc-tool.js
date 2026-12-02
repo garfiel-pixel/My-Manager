@@ -741,42 +741,34 @@
     var phases = currentPhases();
     var current = firstOpenPhase();
     var currentNumber = current ? phaseNumber(current) : phases.length;
-    var currentPhase = current
-      ? phases.filter(function (p) {
-          return p.id === current;
-        })[0]
-      : null;
     var progress = progressNow();
     var codeBlock = state.shortCode
       ? '<div class="ppc-code-row"><span class="ppc-code">' +
         esc(state.shortCode) +
         '</span><button type="button" class="ppc-copy" data-copy-code="' +
         esc(state.shortCode) +
-        '">Copy</button><span class="ppc-code-hint">Give this code when you ask for help.</span></div>'
-      : '<span class="ppc-code-hint">A short code is issued when the plan syncs. It is not required to keep working.</span>';
+        '">Copy</button></div>'
+      : '<span class="ppc-strip-v ppc-strip-quiet">Issued when the plan syncs</span>';
 
     strip.innerHTML =
-      '<div class="ppc-strip-item"><span class="ppc-strip-k">Name</span><span class="ppc-strip-v">' +
+      '<div class="ppc-strip-item is-name"><span class="ppc-strip-k">Name</span><span class="ppc-strip-v">' +
       esc(state.displayName) +
       '</span></div>' +
-      '<div class="ppc-strip-item"><span class="ppc-strip-k">Path</span><span class="ppc-strip-v">' +
+      '<div class="ppc-strip-item is-path"><span class="ppc-strip-k">Path</span><span class="ppc-strip-v">' +
       esc(t ? t.short : state.track) +
       (state.track === 'D' ? ' Grade ' + esc(state.grade) : '') +
       '</span></div>' +
-      '<div class="ppc-strip-item"><span class="ppc-strip-k">Phase</span><span class="ppc-strip-v">' +
+      '<div class="ppc-strip-item is-phase"><span class="ppc-strip-k">Phase</span><span class="ppc-strip-v">' +
       esc(current ? currentNumber + ' of ' + phases.length : 'All complete') +
       '</span></div>' +
-      '<div class="ppc-strip-item"><span class="ppc-strip-k">Progress</span><span class="ppc-strip-v">' +
+      '<div class="ppc-strip-item is-progress"><span class="ppc-strip-k">Progress</span><span class="ppc-strip-v">' +
       esc(progress.percent + '%') +
       '</span></div>' +
-      '<div class="ppc-strip-item"><span class="ppc-strip-k">Current step</span><span class="ppc-strip-v">' +
-      esc(currentPhase ? currentPhase.title : 'Plan complete') +
-      '</span></div>' +
-      '<div class="ppc-strip-item"><span class="ppc-strip-k">Short code</span>' +
+      '<div class="ppc-strip-item is-code"><span class="ppc-strip-k">Short code</span>' +
       codeBlock +
       '</div>' +
       (state.holdingsMeta && state.holdingsMeta.tccExpiry
-        ? '<div class="ppc-strip-item"><span class="ppc-strip-k">TCC expiry</span><span class="ppc-strip-v">' +
+        ? '<div class="ppc-strip-item is-expiry"><span class="ppc-strip-k">TCC expiry</span><span class="ppc-strip-v">' +
           esc(state.holdingsMeta.tccExpiry) +
           '</span></div>'
         : '');
