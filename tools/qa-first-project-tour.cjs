@@ -422,12 +422,26 @@ const tourState = page =>
     await b.waitForTimeout(150);
   }
   const reducedState = await tourState(b);
+  // Re-baselined 2026-12-23: the opening card is target-less by owner design
+  // (2026-11-21 E) and dims the whole viewport from #tour-root while
+  // #tour-ring stays hidden. The old check only passed because place() was
+  // skipped for a null target, leaving an empty ring visible; a real
+  // spotlight is still required on targeted steps, and the opening card must
+  // paint its dim and sit inside the viewport.
   const reducedWalk = await b.evaluate(() => {
     const cardText = (document.getElementById('tour-text') || {}).textContent || '';
     const ring = document.getElementById('tour-ring');
+    const root = document.getElementById('tour-root');
+    const rcs = root ? getComputedStyle(root) : null;
+    const card = document.getElementById('tour-card');
+    const cr = card ? card.getBoundingClientRect() : null;
+    const dim =
+      !!rcs && rcs.backgroundColor !== 'rgba(0, 0, 0, 0)' && rcs.backgroundColor !== 'transparent';
     return {
       text: cardText.length,
-      spotlight: !!ring && getComputedStyle(ring).display !== 'none'
+      spotlight: (!!ring && getComputedStyle(ring).display !== 'none') || dim,
+      cardOnScreen:
+        !!cr && cr.top >= 0 && cr.bottom <= innerHeight && cr.left >= 0 && cr.right <= innerWidth
     };
   });
   check(
@@ -435,7 +449,8 @@ const tourState = page =>
     reducedOpen &&
       !!(reducedState.count && reducedState.title && reducedState.text) &&
       reducedWalk.text > 20 &&
-      reducedWalk.spotlight,
+      reducedWalk.spotlight &&
+      reducedWalk.cardOnScreen,
     { reducedOpen, reducedState, reducedWalk }
   );
   await b.keyboard.press('Escape');

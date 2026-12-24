@@ -484,7 +484,7 @@
       // fallback while the rail is still laying out, and the real target
       // appears a few frames later. Retrying only on a miss left the ring
       // parked on the fallback for the whole step.
-      const key = r ? [r.left, r.top, r.width, r.height].map(Math.round).join(',') : '';
+      const key = r ? [r.left, r.top, r.width, r.height].map(Math.round).join(',') : 'none';
       if (key !== lastKey) {
         lastKey = key;
         place(target);

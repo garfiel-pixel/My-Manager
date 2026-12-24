@@ -1,69 +1,58 @@
 # My MaNaGeR - reflection.txt (active; last session only)
 
-SESSION 2026-11-08 - I-1 ROOT-CAUSE FIX: PERSIST OWNER CODE + AUTO-CLAIM
+SESSION 2026-12-23 - MOBILE / IPHONE UI FIXES (owner report: cooked UI on mobile)
 
-WHAT LANDED (commit 9ccb650 on feature/complete-backlog)
-
-1. I-1 root cause confirmed and fixed. A cloud project created while signed OUT
-   is stored with google_sub = NULL on the server. Its only recovery key - the
-   owner code - lived in sessionStorage (js/mmgr-cloud.js:124 setCode), which is
-   wiped on re-auth. After re-sign-in the code was gone, the project never
-   appeared under "My Cloud Projects", and the recovery path (claim) could never
-   fire. That is exactly the owner's "my cloud projects are not the ones I
-   uploaded" report.
-   - Fix (owner decision: "Persist code + auto-claim"): getCode/setCode/
-     clearCode now read/write localStorage instead of sessionStorage, so the code
-     survives re-auth and reload.
-   - Added collectHeldOwnerCodes() (scans every mmgr_cloud_code_<pid> key) and
-     autoClaimHeldProjects(): on mmgr:google-signed-in and mmgr:user-changed it
-     checks checkMe(), then POSTs /api/cloud/projects/<pid>/claim for each held
-     code, then dispatches mmgr:cloud-linked so the dashboard re-fetches. The
-     claim is idempotent (already-linked rows return alreadyLinked) and is
-     skipped when no session is active.
-
-2. Mirrored the localStorage move to the three direct readers that bypassed
-   getCode()/setCode():
-   - js/mmgr-cloud-dash.js:205 - open-by-code "owner" seed now writes
-     localStorage (was sessionStorage). Editor code seed left as sessionStorage.
-   - js/mmgr-ai.js:2069 - MCP project owner code read from localStorage.
-   - js/mmgr-presence.js:43 - access-evidence owner code read from localStorage.
-
-3. Server contract for I-1 already proven sound by T-CLOUDLIST (tools/
-   qa-cloudlist.cjs, 11/11): anonymous create -> owner code + google_sub NULL;
-   account list does NOT see it; claim with code+session links it and it appears
-   in the account list AND on a second device (same sub). No server change was
-   needed; the gap was purely client glue + the session-only code store.
+WHAT CHANGED
+- iOS input zoom: phone-width rule in css/src/91-design-system.css and
+  css/marketing.css raises visible inputs, selects and textareas to 16px.
+  iPhone Safari was zooming the page in on the first field tap (almost every
+  app input was 11-14px).
+- app.html launcher hero: wrapped the title text in .db-hero-txt and added a
+  <=560px size/flow rule in css/src/82-launcher.css. "My MaNaGeR Projects" no
+  longer splits into separate flex columns (My / MaNaGeR Projects).
+- css/src/20-shell.css .core-callout-txt: block flow instead of flex, so the
+  inline <strong> no longer renders as a narrow vertical column. Also added
+  min-height: 100dvh beside 100vh on body.
+- css/src/50-calculator.css .bcp-guide-head: flex-wrap: wrap so the "How to
+  use" title stays one line and the tabs/buttons wrap below.
+- css/src/92-procurement.css .proc-empty: removed display:block (it broke the
+  td colspan cell and squeezed the empty-row sentence into one word per line);
+  td.proc-empty keeps white-space: normal.
+- css/src/97-scrub-smart-time.css: <=480px stacks the meeting clock row so
+  each label sits above its own input.
+- js/mmgr-tour.js: flush() uses 'none' as the key for a target-less step, so
+  place(null) runs and centres the opening/closing tour card (it previously
+  stayed at the document origin).
+- css/marketing.css .promo-note: normal block paragraph instead of flex-wrap
+  over inline strong/text runs.
+- sw.js CACHE v735 -> v736, ledger entry in docs/SW-CHANGELOG.md.
+- tools/qa-first-project-tour.cjs T8 re-baselined: the opening card is
+  target-less by owner design (2026-11-21 E) and dims the viewport from
+  #tour-root; the old ring check passed only because of the place() bug.
 
 VERIFICATION ACTUALLY RUN
-- node build.js - rebuilt dist/bundle.js; confirmed the new logic is in the
-  minified bundle (the cloud-linked dispatch and the mmgr_cloud_code_ read are
-  present; function names are renamed by esbuild minify, so grep on the literal
-  name returns 0 by design).
-- npm run verify: exit 0. 205/205 tests, sizes gate pass, test-registry 199/199.
-- node tools/qa-cloudlist.cjs: 11/11 PASS (T-CLOUDLIST unchanged, server contract
-  intact after the client edit).
-- T-COPY / T-PHOTOS / T-BENTO gates (from the landing wave) remain 9/9, 5/5,
-  10/10 and are registered in ci.yml + docs/CI-TEST-COVERAGE.md.
+- node build.js: rebuilt css/mmgr.css, css/marketing.css outputs and bundles.
+- npm run verify: exit 0 (all static gates, ESLint, Prettier, sizes, tests).
+- node tools/verify-css-integrity.cjs: PASS (ARM 0, ARM 1, ARM 2).
+- node tools/qa-first-project-tour.cjs: 13/13.
+- node tools/qa-tour.cjs: 61/61.
+- node tools/qa-ux-landscape.cjs: 58/58.
+- node tools/qa-calc-picker-mobile.cjs: 13/13.
+- node tools/qa-procurement.cjs: 51/51.
+- node tools/qa-marketing-layout.cjs: PASS.
+- Local Playwright mobile scans at 390x844 and 320x568: zero horizontal
+  document overflow on all 24 project sections and the main pages; visible
+  inputs/selects/textarea now 16px; tour opening card centred at x=12; no
+  small-input matches on index, features, pricing, contact, signin, app,
+  calculator.
 
 NOT DONE, AND WHY
-- Playwright client harness for I-1 (true end-to-end UI regression with a forged
-  Google cookie, same technique as qa-team-rbac/qa-cloudlist). Deferred to
-  "harden later": Playwright is installed but no chromium binary is cached
-  (npx playwright install chromium, ~150MB, needs network). Server contract +
-  client glue are done and gated without it.
-- Final merge to main: held until a clean full battery plus the owner's sign-off
-  on the production deploy (owner hard order: do NOT delete/remove anything from
-  Cloudflare - all wrangler use this session was local/--local and non-
-  destructive).
+- Real iPhone Safari device test: only Chromium mobile emulation was
+  available in this environment; the 16px rule targets the known Safari zoom
+  trigger but had no physical iOS run.
+- Not committed or deployed (owner did not ask).
 
 BRANCH STATE
-- feature/complete-backlog is green: I-1 client fix (9ccb650), I-6/I-7/I-8
-  landing + gates (58c1536), T-CLOUDLIST (a055cf9, 400bcf9). All wrangler usage
-  was local and non-destructive per the standing order.
-
-LESSON WORTH KEEPING
-When the same value is read from storage in five places, centralizing it in one
-getter/setter is not optional - three of those reads bypassed getCode() and had
-to be moved in lockstep, or the persisted code would have stayed invisible to
-the parts that needed it. The session-only choice that "protected" the code was
-the exact thing that made I-1 unrecoverable.
+- Working tree on main has the 13 modified files listed in git diff --stat.
+  Untracked folders "ppf reg/" and "review then throw away/" were already
+  present before this session and were not touched.

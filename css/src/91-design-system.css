@@ -123,3 +123,22 @@ body.dark-mode .dashboard-card {
     pointer-events: auto;
   }
 }
+
+/* ============================================================
+   iOS INPUT ZOOM GUARD
+   ------------------------------------------------------------
+   iPhone Safari zooms the whole page in when a form control smaller
+   than 16px takes focus, and the zoom stays until blur, so the layout
+   looks broken after the first tap. Raise every visible control to
+   16px on phone widths; the desktop scale is unchanged.
+   ============================================================ */
+@media (max-width: 768px) {
+  body
+    input:not([type='checkbox']):not([type='radio']):not([type='range']):not([type='file']):not(
+      [type='color']
+    ),
+  body select,
+  body textarea {
+    font-size: 16px !important;
+  }
+}

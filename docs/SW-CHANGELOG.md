@@ -1761,3 +1761,16 @@ error." from a cross-origin script, errors raised inside a browser extension,
 and a user-aborted request. The calculator also prices a labour-only line in
 the local currency instead of refusing it (the absent side is zero, never the
 USD model). The relay changed, so every client must refetch it: this bump.
+
+v736 - MOBILE / IPHONE UI FIXES (owner report 2026-12-23). Phone layout fixes
+across the app and public pages: inputs and selects now render at 16px on
+phone widths so iPhone Safari does not auto-zoom the page on focus; the
+launcher hero title flows as one text block instead of splitting into flex
+columns; the Core Mode callout text flows inline; the calculator's How to use
+header wraps its controls instead of squeezing the title to one word per line;
+the procurement empty-row cell spans its table properly; the meeting clock
+row stacks label above input on narrow screens; the first-project tour's
+target-less card is centred (its flush() never called place() for a null
+target); the pricing promo note is a normal paragraph. app.html, css/mmgr.css,
+css/marketing.css, js/mmgr-tour.js are SHELL assets, so returning clients must
+refetch. No inline script changed - CSP hashes stay.

@@ -695,6 +695,7 @@ body {
   background: var(--canvas);
   color: var(--text);
   min-height: 100vh;
+  min-height: 100dvh;
   overflow-x: hidden;
   cursor: default;
   letter-spacing: -0.01em;
@@ -2354,9 +2355,7 @@ body.sidebar-open .sb-close .ico {
   margin-bottom: 18px;
 }
 .core-callout-txt {
-  display: flex;
-  align-items: center;
-  gap: 10px;
+  display: block;
   font-size: 0.8rem;
   line-height: 1.5;
   color: var(--text);
@@ -2365,6 +2364,8 @@ body.sidebar-open .sb-close .ico {
 .core-callout-txt .ico {
   color: var(--gold-text);
   flex-shrink: 0;
+  vertical-align: -0.18em;
+  margin-right: 6px;
 }
 .core-callout-actions {
   display: flex;
