@@ -5206,10 +5206,6 @@ body.dark-mode .signin-card {
    (gold on white alone would read at about 3.4:1, which is under the 4.5:1
    floor for text this size - that is exactly why the sentence is NOT gold). */
 .promo-note {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: baseline;
-  gap: 2px 6px;
   margin: 0 0 16px;
   padding: 11px 14px;
   border: 1px solid rgba(var(--gold-rgb), 0.34);
@@ -5719,6 +5715,20 @@ body.dark-mode .consent-choose {
   }
   .consent-btn {
     min-width: 96px;
+  }
+}
+
+/* iOS INPUT ZOOM GUARD: iPhone Safari zooms the page in when a form control
+   smaller than 16px takes focus. Raise visible controls to 16px on phones
+   so the layout holds after the first tap; desktop sizes are unchanged. */
+@media (max-width: 768px) {
+  body
+    input:not([type='checkbox']):not([type='radio']):not([type='range']):not([type='file']):not(
+      [type='color']
+    ),
+  body select,
+  body textarea {
+    font-size: 16px !important;
   }
 }
 

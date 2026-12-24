@@ -144,6 +144,19 @@ body.is-scrubbing * {
 .scrub-clock-row .t-xs {
   flex-basis: 100%;
 }
+@media (max-width: 480px) {
+  .scrub-clock-row {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 4px;
+  }
+  .scrub-clock-row input {
+    width: 100%;
+  }
+  .scrub-clock-row .t-xs {
+    margin-top: 4px;
+  }
+}
 
 @media (pointer: coarse) {
   .scrub-chip {

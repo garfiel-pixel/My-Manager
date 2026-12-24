@@ -880,9 +880,10 @@ body.dark-mode .bcp-run:focus-visible {
 }
 .bcp-guide-head {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
-  gap: 10px;
+  gap: 8px 10px;
   margin-bottom: 8px;
 }
 .bcp-guide-head .card-title {

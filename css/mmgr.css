@@ -1010,6 +1010,7 @@ body {
   background: var(--canvas);
   color: var(--text);
   min-height: 100vh;
+  min-height: 100dvh;
   overflow-x: hidden;
   cursor: default;
   letter-spacing: -0.01em;
@@ -2669,9 +2670,7 @@ body.sidebar-open .sb-close .ico {
   margin-bottom: 18px;
 }
 .core-callout-txt {
-  display: flex;
-  align-items: center;
-  gap: 10px;
+  display: block;
   font-size: 0.8rem;
   line-height: 1.5;
   color: var(--text);
@@ -2680,6 +2679,8 @@ body.sidebar-open .sb-close .ico {
 .core-callout-txt .ico {
   color: var(--gold-text);
   flex-shrink: 0;
+  vertical-align: -0.18em;
+  margin-right: 6px;
 }
 .core-callout-actions {
   display: flex;
@@ -16380,9 +16381,10 @@ body.dark-mode .bcp-run:focus-visible {
 }
 .bcp-guide-head {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
-  gap: 10px;
+  gap: 8px 10px;
   margin-bottom: 8px;
 }
 .bcp-guide-head .card-title {
@@ -21261,6 +21263,14 @@ body.dark-mode.db-page .db-new-project:hover {
   body.db-page .top .db-hero-row {
     flex-direction: column;
     align-items: flex-start;
+  }
+  body.db-page .top h1 {
+    font-size: clamp(1.35rem, 6.8vw, 1.9rem);
+    line-height: 1.15;
+    gap: 8px;
+  }
+  body.db-page .top .db-hero-txt {
+    min-width: 0;
   }
   body.db-page .db-new-project {
     width: 100%;
@@ -26471,6 +26481,25 @@ body.dark-mode .dashboard-card {
     pointer-events: auto;
   }
 }
+
+/* ============================================================
+   iOS INPUT ZOOM GUARD
+   ------------------------------------------------------------
+   iPhone Safari zooms the whole page in when a form control smaller
+   than 16px takes focus, and the zoom stays until blur, so the layout
+   looks broken after the first tap. Raise every visible control to
+   16px on phone widths; the desktop scale is unchanged.
+   ============================================================ */
+@media (max-width: 768px) {
+  body
+    input:not([type='checkbox']):not([type='radio']):not([type='range']):not([type='file']):not(
+      [type='color']
+    ),
+  body select,
+  body textarea {
+    font-size: 16px !important;
+  }
+}
 /* ============================================================
    PART H (owner 2026-10-16): Procurement tab - supplier price
    book + AI quote panel. Token-driven: body.dark-mode re-maps
@@ -26504,11 +26533,13 @@ body.dark-mode .dashboard-card {
 }
 
 .proc-empty {
-  display: block;
   padding: 14px;
   color: var(--slate);
   font-size: 0.82rem;
   line-height: 1.5;
+}
+td.proc-empty {
+  white-space: normal;
 }
 
 .pv-disc {
@@ -27308,6 +27339,19 @@ body.is-scrubbing * {
 
 .scrub-clock-row .t-xs {
   flex-basis: 100%;
+}
+@media (max-width: 480px) {
+  .scrub-clock-row {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 4px;
+  }
+  .scrub-clock-row input {
+    width: 100%;
+  }
+  .scrub-clock-row .t-xs {
+    margin-top: 4px;
+  }
 }
 
 @media (pointer: coarse) {
