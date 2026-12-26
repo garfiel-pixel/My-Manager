@@ -1774,3 +1774,15 @@ target-less card is centred (its flush() never called place() for a null
 target); the pricing promo note is a normal paragraph. app.html, css/mmgr.css,
 css/marketing.css, js/mmgr-tour.js are SHELL assets, so returning clients must
 refetch. No inline script changed - CSP hashes stay.
+v737 - BOOT SKELETONS + READ-BUCKET 429 FIX (owner 2026-12-26). PR #109 mirrors
+the dashboard layout inside project.html's #boot-splash (header, nav pills,
+rail, banner, ask bar, two strips, three cards, FAB) and adds a static
+#calc-boot overlay to calculator.html; css/mmgr.css and js/calculator-page.js
+changed with them. PR #108 splits cloud reads into a table-only 180/min
+cloudRead bucket keyed by account, dedupes boot reads on the client
+(js/mmgr-cloud-dash.js shared project reader, js/mmgr-cloud.js sharedRead,
+js/cloud/review.js, js/mmgr-approval.js badge), and makes the launcher honour
+Retry-After. project.html, calculator.html, app.html, css/mmgr.css,
+js/calculator-page.js, js/mmgr-cloud-dash.js, js/mmgr-cloud.js,
+js/mmgr-approval.js are SHELL assets, so returning clients must refetch.
+No inline script changed - CSP hashes stay.
