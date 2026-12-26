@@ -68,6 +68,29 @@
     }
   }
 
+  // A refusal is a blocked action, not a crash: report it so the owner
+  // logbook shows the operator flow that refused, and auto-close it the
+  // moment the same action succeeds on this device.
+  function reportHandled(message, action) {
+    try {
+      if (window.MMGR && typeof window.MMGR.reportHandled === 'function') {
+        window.MMGR.reportHandled(message, action);
+      }
+    } catch (e) {
+      /* the logbook never breaks the page that reports to it */
+    }
+  }
+
+  function reportSuccess(action) {
+    try {
+      if (window.MMGR && typeof window.MMGR.reportSuccess === 'function') {
+        window.MMGR.reportSuccess(action);
+      }
+    } catch (e) {
+      /* the logbook never breaks the page that reports to it */
+    }
+  }
+
   function showLock() {
     $('op-console').hidden = true;
     $('op-lock').hidden = false;
@@ -122,9 +145,12 @@
         return {};
       });
       if (!res.ok || !data.ok) {
-        status('op-status', (data && data.error) || 'The code could not be sent.', 'err');
+        var why = (data && data.error) || 'The code could not be sent.';
+        status('op-status', why, 'err');
+        reportHandled(why + ' (HTTP ' + res.status + ')', 'operator:signin-request');
         return;
       }
+      reportSuccess('operator:signin-request');
       $('op-verify-form').hidden = false;
       status(
         'op-status',
@@ -148,6 +174,7 @@
     err.textContent = '';
     if (!/^\d{20}$/.test(code)) {
       err.textContent = 'Enter the 20 digits from the email, with no spaces.';
+      reportHandled('sign-in code refused: not 20 digits', 'operator:signin-verify');
       return;
     }
     var button = $('op-verify');
@@ -163,9 +190,12 @@
         return {};
       });
       if (!res.ok || !data.ok || !data.token) {
-        err.textContent = (data && data.error) || 'That code was not accepted.';
+        var why = (data && data.error) || 'That code was not accepted.';
+        err.textContent = why;
+        reportHandled(why + ' (HTTP ' + res.status + ')', 'operator:signin-verify');
         return;
       }
+      reportSuccess('operator:signin-verify');
       setToken(data.token);
       $('op-code').value = '';
       $('op-verify-form').hidden = true;
@@ -208,15 +238,14 @@
         return {};
       });
       if (!res.ok || !data.ok) {
+        var why = (data && data.error) || 'Could not load cloud projects.';
         if (!quiet) {
-          status(
-            'op-cloud-status',
-            (data && data.error) || 'Could not load cloud projects.',
-            'err'
-          );
+          status('op-cloud-status', why, 'err');
         }
+        reportHandled(why + ' (HTTP ' + res.status + ')', 'operator:cloud-load');
         return;
       }
+      reportSuccess('operator:cloud-load');
       var projects = data.projects || [];
       var list = $('op-cloud-list');
       if (!projects.length) {
@@ -282,9 +311,12 @@
         return {};
       });
       if (!res.ok || !data.ok) {
-        status('op-billing-status', (data && data.error) || 'Could not load subscriptions.', 'err');
+        var why = (data && data.error) || 'Could not load subscriptions.';
+        status('op-billing-status', why, 'err');
+        reportHandled(why + ' (HTTP ' + res.status + ')', 'operator:billing-load');
         return;
       }
+      reportSuccess('operator:billing-load');
       var rows = data.subscriptions || [];
       var list = $('op-billing-list');
       if (!rows.length) {
@@ -372,9 +404,12 @@
         return {};
       });
       if (!res.ok || !data.ok) {
-        status('op-cloud-status', (data && data.error) || 'The action was refused.', 'err');
+        var why = (data && data.error) || 'The action was refused.';
+        status('op-cloud-status', why, 'err');
+        reportHandled(why + ' (HTTP ' + res.status + ')', 'operator:cloud-' + action);
         return;
       }
+      reportSuccess('operator:cloud-' + action);
       status(
         'op-cloud-status',
         action === 'reissue'
@@ -406,9 +441,12 @@
         return {};
       });
       if (!res.ok || !data.ok) {
-        status('op-billing-status', (data && data.error) || 'Not cleared.', 'err');
+        var why = (data && data.error) || 'Not cleared.';
+        status('op-billing-status', why, 'err');
+        reportHandled(why + ' (HTTP ' + res.status + ')', 'operator:billing-clear');
         return;
       }
+      reportSuccess('operator:billing-clear');
       status('op-billing-status', 'Cancelled at the provider and cleared.', 'ok');
       loadBilling();
     } catch (e) {
@@ -433,7 +471,11 @@
   $('op-send').addEventListener('click', sendCode);
   $('op-verify-form').addEventListener('submit', verifyCode);
   $('op-signout').addEventListener('click', signOut);
-  $('op-cloud-load').addEventListener('click', loadCloud);
-  $('op-billing-load').addEventListener('click', loadBilling);
+  $('op-cloud-load').addEventListener('click', function () {
+    loadCloud();
+  });
+  $('op-billing-load').addEventListener('click', function () {
+    loadBilling();
+  });
   checkSession();
 })();

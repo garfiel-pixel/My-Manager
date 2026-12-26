@@ -3071,3 +3071,16 @@ narrower reading of §14.3).
   GITHUB_TOKEN to the shard-runtime step) is separately verified: 27/27
   authenticated on run 46413239346 and both PR #91 heads. Durable guard added
   to the local skeptical-code-audit skill; re-hashed in skills-lock.json.
+- OPERATOR REFUSALS + SILENT BUGS 2026-12-26 (branch fix/operator-refusal-reporting):
+  fixed three operator-console bugs and wired refusal reporting. (1) PPC content
+  publish rejected every valid date: js/ppc-operator.js used /^d{4}-d{2}-d{2}$/
+  (literal d) instead of /^\d{4}-\d{2}-\d{2}$/, so the POST never fired. (2) The
+  Load cloud projects button passed the click Event as loadCloud(quiet), so it
+  suppressed every status line including a 500 failure. (3) PPC action
+  confirmations (note/status/grade/item) were wiped by the follow-up refresh;
+  refreshAfterAction now uses quiet reloads and repaints the confirmation last.
+  All operator refusal branches now call MMGR.reportHandled (with
+  MMGR.reportSuccess on the matching success so the row auto-closes), so blocked
+  actions reach the owner error logbook; .op-error is styled. Gate: qa-operator
+  O10/O11/O12 (11 checks). Durable guard item 32 added to the local
+  skeptical-code-audit skill; re-hashed in skills-lock.json.

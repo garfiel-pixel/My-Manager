@@ -24,6 +24,10 @@
      O6  a valid code reveals the console and hides the lock
      O7  the console loads cloud projects and subscriptions with the token
      O8  sign out returns to the lock and clears the stored token
+     O9  reissue sends the admin token and reports email delivery
+     O10 the Load cloud projects button writes its status, including a failure
+     O11 publishing a PPC content version with valid dates posts and confirms
+     O12 a refused PPC publish reaches the logbook and a success auto-closes it
 
    Usage:  node tools/qa-operator.cjs
    Registry: docs/CI-TEST-COVERAGE.md -> CI row; wired in ci.yml T4.
@@ -150,8 +154,16 @@ const VALID_CODE = '12345678901234567890';
         body: JSON.stringify(hdr === 'stub-operator-token' ? { ok: true } : { ok: false })
       });
     });
-    await page.route('**/api/cloud/admin/projects', route =>
-      route.fulfill({
+    let cloudFail = false;
+    await page.route('**/api/cloud/admin/projects', route => {
+      if (cloudFail) {
+        return route.fulfill({
+          status: 500,
+          contentType: 'application/json',
+          body: JSON.stringify({ ok: false, error: 'boom' })
+        });
+      }
+      return route.fulfill({
         status: 200,
         contentType: 'application/json',
         body: JSON.stringify({
@@ -165,8 +177,8 @@ const VALID_CODE = '12345678901234567890';
             }
           ]
         })
-      })
-    );
+      });
+    });
     let recoverHeader = '';
     await page.route('**/api/cloud/projects/op-1/recover', route => {
       const req = route.request();
@@ -191,6 +203,49 @@ const VALID_CODE = '12345678901234567890';
         body: JSON.stringify({ ok: true })
       })
     );
+
+    // PPC operator console + error relay stubs.
+    await page.route('**/api/ppc/operator/applicants', route =>
+      route.fulfill({
+        status: 200,
+        contentType: 'application/json',
+        body: JSON.stringify({ ok: true, applicants: [] })
+      })
+    );
+    let publishBody = null;
+    await page.route('**/api/ppc/operator/content', route => {
+      if (route.request().method() === 'POST') {
+        publishBody = route.request().postDataJSON ? route.request().postDataJSON() : {};
+        return route.fulfill({
+          status: 201,
+          contentType: 'application/json',
+          body: JSON.stringify({ ok: true, version: { version: publishBody.version } })
+        });
+      }
+      return route.fulfill({
+        status: 200,
+        contentType: 'application/json',
+        body: JSON.stringify({ ok: true, versions: [] })
+      });
+    });
+    const reports = [];
+    const resolves = [];
+    await page.route('**/api/errors/report', route => {
+      reports.push(route.request().postDataJSON ? route.request().postDataJSON() : {});
+      return route.fulfill({
+        status: 200,
+        contentType: 'application/json',
+        body: JSON.stringify({ ok: true })
+      });
+    });
+    await page.route('**/api/errors/resolve', route => {
+      resolves.push(route.request().postDataJSON ? route.request().postDataJSON() : {});
+      return route.fulfill({
+        status: 200,
+        contentType: 'application/json',
+        body: JSON.stringify({ ok: true })
+      });
+    });
 
     const state = () =>
       page.evaluate(() => ({
@@ -310,6 +365,93 @@ const VALID_CODE = '12345678901234567890';
         /emailed to the project owner/.test(reissueStatus) &&
         !/New owner code: [A-Za-z0-9]/.test(reissueStatus),
       { recoverHeader, reissueStatus }
+    );
+
+    // O12: a refused PPC publish is shown and reported as handled.
+    await page.fill('#op-ppc-version', '2026-1-1');
+    await page.fill('#op-ppc-verified', '2026-12-20');
+    await page.click('#op-ppc-publish');
+    for (let i = 0; i < 30; i++) {
+      if (reports.some(r => r && r.kind === 'handled' && r.action === 'operator:ppc-publish')) {
+        break;
+      }
+      await delay(100);
+    }
+    const publishRefusalText = await page.evaluate(
+      () => (document.getElementById('op-ppc-content-status') || {}).textContent || ''
+    );
+    const refusedReport = reports.find(
+      r => r && r.kind === 'handled' && r.action === 'operator:ppc-publish'
+    );
+    check(
+      'O12 a refused PPC publish is shown and reported to the logbook as handled',
+      /Use dates in the form/.test(publishRefusalText) && !!refusedReport,
+      { publishRefusalText, refusedReport }
+    );
+
+    // O11: a valid PPC publish posts the dates and auto-closes the refusal.
+    await page.fill('#op-ppc-version', '2026-12-20');
+    await page.fill('#op-ppc-verified', '2026-12-20');
+    await page.fill('#op-ppc-version-notes', 'Updated content');
+    await page.click('#op-ppc-publish');
+    for (let i = 0; i < 30; i++) {
+      if (publishBody && resolves.some(r => r && r.action === 'operator:ppc-publish')) {
+        break;
+      }
+      await delay(100);
+    }
+    const publishStatus = await page.evaluate(
+      () => (document.getElementById('op-ppc-content-status') || {}).textContent || ''
+    );
+    check(
+      'O11 publishing a PPC content version with valid dates posts and confirms',
+      !!publishBody &&
+        publishBody.version === '2026-12-20' &&
+        publishBody.verifiedOn === '2026-12-20' &&
+        /Version published/.test(publishStatus) &&
+        resolves.some(r => r && r.action === 'operator:ppc-publish'),
+      { publishBody, publishStatus, resolves: resolves.slice(-3) }
+    );
+
+    // O10: the Load cloud projects button writes its own status line.
+    await page.evaluate(() => {
+      document.getElementById('op-cloud-status').textContent = '';
+    });
+    await page.click('#op-cloud-load');
+    for (let i = 0; i < 30; i++) {
+      const txt = await page.evaluate(
+        () => (document.getElementById('op-cloud-status') || {}).textContent || ''
+      );
+      if (/cloud project\(s\) loaded/.test(txt)) {
+        break;
+      }
+      await delay(100);
+    }
+    const reloadOkText = await page.evaluate(
+      () => (document.getElementById('op-cloud-status') || {}).textContent || ''
+    );
+    cloudFail = true;
+    await page.evaluate(() => {
+      document.getElementById('op-cloud-status').textContent = '';
+    });
+    await page.click('#op-cloud-load');
+    for (let i = 0; i < 30; i++) {
+      const txt = await page.evaluate(
+        () => (document.getElementById('op-cloud-status') || {}).textContent || ''
+      );
+      if (/boom/.test(txt)) {
+        break;
+      }
+      await delay(100);
+    }
+    const reloadErrText = await page.evaluate(
+      () => (document.getElementById('op-cloud-status') || {}).textContent || ''
+    );
+    cloudFail = false;
+    check(
+      'O10 the Load cloud projects button writes its status, including a failure',
+      /1 cloud project\(s\) loaded/.test(reloadOkText) && /boom/.test(reloadErrText),
+      { reloadOkText, reloadErrText }
     );
 
     // O8: sign out returns to the lock and clears the token.

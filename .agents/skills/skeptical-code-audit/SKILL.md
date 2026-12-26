@@ -249,6 +249,25 @@ Run these checks systematically across every relevant file, not just the one cur
     429 (`/api/*` and the presence WebSocket). Classify local-QA 429s as
     expected but never production 429s, and keep 5xx/404 as real findings —
     a flaky `main` is a red gate waiting for a busy runner, not a product bug.
+32. **A validation regex with a literal instead of a class, and an Event passed
+    as a flag** — two silent operator-console bugs (2026-12-26).
+    `js/ppc-operator.js` validated the PPC content version with
+    `/^d{4}-d{2}-d{2}$/` (missing backslashes, so it matched `dddd`), rejecting
+    every real date client-side before the correct server regex
+    (`src/ppc/api.js`) ever ran; no exception, no 4xx, so the error logbook
+    stayed empty. And `js/operator.js` bound `addEventListener('click', loadCloud)`
+    where `loadCloud(quiet)` takes a boolean — the click `Event` is truthy, so
+    the button suppressed its own loading/success/error status line forever
+    (even a 500 was swallowed). Guards: (a) test every date/number validation
+    regex against a real sample in the harness
+    (`node -e "console.log(/^\d{4}-\d{2}-\d{2}$/.test('2026-12-20'))"`), and
+    grep a new regex for a bare `d{`/`w{`/`s{`; (b) never pass a handler that
+    takes a flag directly to `addEventListener` — wrap it in
+    `function () { fn(); }`; (c) wire `MMGR.reportHandled(msg, action)` on every
+    refusal branch and `MMGR.reportSuccess(action)` on success so blocked
+    actions appear in the owner `/errors` logbook and auto-close — silent
+    refusals leave no trace otherwise. Harness proof: `tools/qa-operator.cjs`
+    O10/O11/O12.
 
 ## Owner reversals are contract changes too
 

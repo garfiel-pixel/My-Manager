@@ -30,7 +30,8 @@
   .op-input{width:100%;box-sizing:border-box;font-size:1rem;letter-spacing:.08em;padding:10px 12px;border:1px solid var(--op-line);border-radius:8px;background:var(--op-card);color:var(--op-ink)}
   .op-stack{display:grid;gap:10px}
   .op-status{min-height:1.25rem;font-size:.85rem;color:var(--op-muted);margin:8px 0 0!important}
-  .op-status[data-kind="err"]{color:#B91C1C}
+  .op-status[data-kind="err"],.op-error{color:#B91C1C}
+  .op-error{min-height:1.25rem;font-size:.85rem;margin:8px 0 0!important}
   .op-status[data-kind="ok"]{color:#15803D}
   .op-console[hidden],.op-lock[hidden],[hidden]{display:none!important}
   .op-head{display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between;margin:0 0 24px}
