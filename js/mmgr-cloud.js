@@ -71,6 +71,53 @@ var MMGR = window.MMGR || {};
   let _signedIn = false; // last known sign-in state (display only)
   let _sections = null; // cached GET /api/cloud/sections payload
 
+  // SHARED READ CACHE (owner report 2026-12-26): render() runs several times
+  // during boot and every pass used to re-fetch /meta, the review queue and
+  // the share lists. One switch project -> launcher -> project burned almost
+  // the whole shared 30/min general allowance. Identical reads now share one
+  // in-flight promise and a short TTL; failed reads are never cached.
+  // Convention: an explicit listEditors()/listClientCodes()/listApiKeys()/
+  // cloudReviewList() call defaults to a FRESH read (only force === false
+  // shares the cache); render() passes false so the boot passes collapse.
+  const _readCache = new Map(); // key -> { at, pending, promise }
+  /**
+   * @param {string} key
+   * @param {number} ttlMs
+   * @param {() => Promise<any>} run
+   * @param {boolean} [force]
+   * @returns {Promise<any>}
+   */
+  function sharedRead(key, ttlMs, run, force) {
+    if (force) {
+      _readCache.delete(key);
+    }
+    const now = Date.now();
+    const hit = _readCache.get(key);
+    if (hit && (hit.pending || now - hit.at < ttlMs)) {
+      return hit.promise;
+    }
+    const entry = { at: now, pending: true, promise: null };
+    entry.promise = Promise.resolve()
+      .then(run)
+      .then(
+        function (v) {
+          entry.pending = false;
+          if (v && v.ok === false) {
+            _readCache.delete(key);
+          } else {
+            entry.at = Date.now();
+          }
+          return v;
+        },
+        function (e) {
+          _readCache.delete(key);
+          throw e;
+        }
+      );
+    _readCache.set(key, entry);
+    return entry.promise;
+  }
+
   function $(id) {
     return document.getElementById(id);
   }
@@ -1164,6 +1211,33 @@ var MMGR = window.MMGR || {};
     _sessOwner = false;
     _sessOwnerProbed = false;
   }
+  function fetchMetaData(force) {
+    return sharedRead(
+      'meta:' + pid(),
+      4000,
+      async function () {
+        const cred = activeCredential();
+        const headers = /** @type {Record<string,string>} */ ({});
+        if (cred && cred.header) {
+          headers[cred.header] = cred.code;
+        }
+        try {
+          const res = await fetch('/api/cloud/projects/' + encodeURIComponent(pid()) + '/meta', {
+            method: 'GET',
+            credentials: 'same-origin',
+            headers: headers
+          });
+          const data = await res.json().catch(function () {
+            return null;
+          });
+          return res.ok && data && data.ok ? data : { ok: false };
+        } catch (e) {
+          return { ok: false };
+        }
+      },
+      force
+    );
+  }
   async function probeOwnerSession(force) {
     if (_sessOwnerProbed && !force) {
       return _sessOwner;
@@ -1183,15 +1257,9 @@ var MMGR = window.MMGR || {};
       return _sessOwner;
     } // not signed in - no session credential
     try {
-      const res = await fetch('/api/cloud/projects/' + encodeURIComponent(pid()) + '/meta', {
-        method: 'GET',
-        credentials: 'same-origin'
-      });
-      if (res.ok) {
-        const data = await res.json().catch(function () {
-          return {};
-        });
-        _sessOwner = !!(data && data.ok && data.linked);
+      const data = await fetchMetaData(false);
+      if (data && data.ok) {
+        _sessOwner = !!data.linked;
         reconcileSyncMode(data);
       }
     } catch (e) {
@@ -2042,7 +2110,7 @@ var MMGR = window.MMGR || {};
         'ok'
       );
       if (listEditors) {
-        listEditors();
+        listEditors(true);
       }
     } catch (e) {
       setStatus('Cloud is unavailable on this host (needs the Worker API).', 'err');
@@ -2052,7 +2120,7 @@ var MMGR = window.MMGR || {};
   // List existing editor codes (owner-only) into #cloud-editor-list.
   // OWNER 2026-09-13: same de-gating as createEditor - the session owner
   // lists without a local code (server authenticates via either-auth).
-  async function listEditors() {
+  async function listEditors(force) {
     const wrap = $('cloud-editor-list');
     if (!wrap) {
       return;
@@ -2067,20 +2135,38 @@ var MMGR = window.MMGR || {};
       return;
     }
     try {
-      const headers = /** @type {Record<string,string>} */ ({});
-      if (cred.header) {
-        headers[cred.header] = cred.code;
-      }
-      const res = await fetch('/api/cloud/projects/' + encodeURIComponent(pid()) + '/editors', {
-        method: 'GET',
-        credentials: 'same-origin',
-        headers: headers
-      });
-      const data = await res.json().catch(function () {
-        return {};
-      });
-      if (!res.ok || !data.ok) {
-        wrap.innerHTML = '<div class="sr-hint">Could not load editor codes.</div>';
+      const data = await sharedRead(
+        'editors:' + pid() + ':' + (cred.header || 'session'),
+        3000,
+        async function () {
+          const headers = /** @type {Record<string,string>} */ ({});
+          if (cred.header) {
+            headers[cred.header] = cred.code;
+          }
+          try {
+            const res = await fetch(
+              '/api/cloud/projects/' + encodeURIComponent(pid()) + '/editors',
+              {
+                method: 'GET',
+                credentials: 'same-origin',
+                headers: headers
+              }
+            );
+            const d = await res.json().catch(function () {
+              return {};
+            });
+            return res.ok && d && d.ok ? d : { ok: false, unavailable: false };
+          } catch (e) {
+            return { ok: false, unavailable: true };
+          }
+        },
+        force !== false
+      );
+      if (!data || !data.ok) {
+        wrap.innerHTML =
+          data && data.unavailable
+            ? '<div class="sr-hint">Cloud unavailable here.</div>'
+            : '<div class="sr-hint">Could not load editor codes.</div>';
         return;
       }
       const eds = data.editors || [];
@@ -2167,7 +2253,7 @@ var MMGR = window.MMGR || {};
       clearPendingEditorCode();
       await render();
       setStatus('Editor code revoked.', 'ok');
-      listEditors();
+      listEditors(true);
     } catch (e) {
       setStatus('Cloud is unavailable on this host (needs the Worker API).', 'err');
     }
@@ -2238,13 +2324,13 @@ var MMGR = window.MMGR || {};
           '). Copy it from the banner, it is shown once.',
         'ok'
       );
-      listClientCodes();
+      listClientCodes(true);
     } catch (e) {
       setStatus('Cloud is unavailable on this host (needs the Worker API).', 'err');
     }
   }
 
-  async function listClientCodes() {
+  async function listClientCodes(force) {
     const wrap = $('cloud-client-list');
     if (!wrap) {
       return;
@@ -2259,23 +2345,38 @@ var MMGR = window.MMGR || {};
       return;
     }
     try {
-      const headers = /** @type {Record<string,string>} */ ({});
-      if (cred.header) {
-        headers[cred.header] = cred.code;
-      }
-      const res = await fetch(
-        '/api/cloud/projects/' + encodeURIComponent(pid()) + '/client-codes',
-        {
-          method: 'GET',
-          credentials: 'same-origin',
-          headers: headers
-        }
+      const data = await sharedRead(
+        'clientcodes:' + pid() + ':' + (cred.header || 'session'),
+        3000,
+        async function () {
+          const headers = /** @type {Record<string,string>} */ ({});
+          if (cred.header) {
+            headers[cred.header] = cred.code;
+          }
+          try {
+            const res = await fetch(
+              '/api/cloud/projects/' + encodeURIComponent(pid()) + '/client-codes',
+              {
+                method: 'GET',
+                credentials: 'same-origin',
+                headers: headers
+              }
+            );
+            const d = await res.json().catch(function () {
+              return {};
+            });
+            return res.ok && d && d.ok ? d : { ok: false, unavailable: false };
+          } catch (e) {
+            return { ok: false, unavailable: true };
+          }
+        },
+        force !== false
       );
-      const data = await res.json().catch(function () {
-        return {};
-      });
-      if (!res.ok || !data.ok) {
-        wrap.innerHTML = '<div class="sr-hint">Could not load client codes.</div>';
+      if (!data || !data.ok) {
+        wrap.innerHTML =
+          data && data.unavailable
+            ? '<div class="sr-hint">Cloud unavailable here.</div>'
+            : '<div class="sr-hint">Could not load client codes.</div>';
         return;
       }
       const codes = data.codes || [];
@@ -2358,7 +2459,7 @@ var MMGR = window.MMGR || {};
       }
       clearPendingEditorCode();
       setStatus('Client code revoked.', 'ok');
-      listClientCodes();
+      listClientCodes(true);
     } catch (e) {
       setStatus('Cloud is unavailable on this host (needs the Worker API).', 'err');
     }
@@ -2459,13 +2560,13 @@ var MMGR = window.MMGR || {};
           '). Copy it from the banner, it is shown once.',
         'ok'
       );
-      listApiKeys();
+      listApiKeys(true);
     } catch (e) {
       setStatus('Cloud is unavailable on this host (needs the Worker API).', 'err');
     }
   }
 
-  async function listApiKeys() {
+  async function listApiKeys(force) {
     const wrap = $('cloud-apikey-list');
     if (!wrap) {
       return;
@@ -2480,20 +2581,38 @@ var MMGR = window.MMGR || {};
       return;
     }
     try {
-      const headers = /** @type {Record<string,string>} */ ({});
-      if (cred.header) {
-        headers[cred.header] = cred.code;
-      }
-      const res = await fetch('/api/cloud/projects/' + encodeURIComponent(pid()) + '/api-keys', {
-        method: 'GET',
-        credentials: 'same-origin',
-        headers: headers
-      });
-      const data = await res.json().catch(function () {
-        return {};
-      });
-      if (!res.ok || !data.ok) {
-        wrap.innerHTML = '<div class="sr-hint">Could not load API keys.</div>';
+      const data = await sharedRead(
+        'apikeys:' + pid() + ':' + (cred.header || 'session'),
+        3000,
+        async function () {
+          const headers = /** @type {Record<string,string>} */ ({});
+          if (cred.header) {
+            headers[cred.header] = cred.code;
+          }
+          try {
+            const res = await fetch(
+              '/api/cloud/projects/' + encodeURIComponent(pid()) + '/api-keys',
+              {
+                method: 'GET',
+                credentials: 'same-origin',
+                headers: headers
+              }
+            );
+            const d = await res.json().catch(function () {
+              return {};
+            });
+            return res.ok && d && d.ok ? d : { ok: false, unavailable: false };
+          } catch (e) {
+            return { ok: false, unavailable: true };
+          }
+        },
+        force !== false
+      );
+      if (!data || !data.ok) {
+        wrap.innerHTML =
+          data && data.unavailable
+            ? '<div class="sr-hint">Cloud unavailable here.</div>'
+            : '<div class="sr-hint">Could not load API keys.</div>';
         return;
       }
       const keys = data.keys || [];
@@ -2686,7 +2805,7 @@ var MMGR = window.MMGR || {};
             : 'This key has no budget access.',
         'ok'
       );
-      listApiKeys();
+      listApiKeys(true);
     } catch (e) {
       setStatus('Cloud is unavailable on this host (needs the Worker API).', 'err');
     }
@@ -2761,7 +2880,7 @@ var MMGR = window.MMGR || {};
           : 'This key waits for your review on every change.',
         'ok'
       );
-      listApiKeys();
+      listApiKeys(true);
     } catch (e) {
       setStatus('Cloud is unavailable on this host (needs the Worker API).', 'err');
     }
@@ -2810,7 +2929,7 @@ var MMGR = window.MMGR || {};
       }
       clearPendingEditorCode();
       setStatus('API key revoked.', 'ok');
-      listApiKeys();
+      listApiKeys(true);
     } catch (e) {
       setStatus('Cloud is unavailable on this host (needs the Worker API).', 'err');
     }
@@ -3142,18 +3261,8 @@ var MMGR = window.MMGR || {};
       return '';
     }
     try {
-      const headers = /** @type {Record<string,string>} */ ({});
-      if (cred.header) {
-        headers[cred.header] = cred.code;
-      }
-      const res = await fetch('/api/cloud/projects/' + encodeURIComponent(pid()) + '/meta', {
-        credentials: 'same-origin',
-        headers: headers
-      });
-      const data = await res.json().catch(function () {
-        return {};
-      });
-      if (!res.ok || !data.ok) {
+      const data = await fetchMetaData(false);
+      if (!data || !data.ok) {
         return '';
       }
       reconcileSyncMode(data);
@@ -3984,14 +4093,14 @@ var MMGR = window.MMGR || {};
     }
     if (code) {
       cloudOfflineList();
-      cloudReviewList();
+      cloudReviewList(false);
     } else if (sessOwner) {
       // OWNER FIX 2026-09-24: a session owner's cloud section now carries the
       // review list too - load it on render so proposals are visible without
       // recovering a code first (see the session-owner branch above).
       // (cloudOfflineList is NOT called here: the session-owner body has no
       // #cloud-offline-list broadcast row, so the call would no-op anyway.)
-      cloudReviewList();
+      cloudReviewList(false);
     } else if (getECode() && !getCode()) {
       const escope2 = getEScope();
       // REVIEW QUEUE: an EDITOR's own proposal status (pending / accepted /
@@ -4035,7 +4144,7 @@ var MMGR = window.MMGR || {};
           scopeBox.appendChild(hint);
         }
       }
-      listEditors();
+      listEditors(false);
       // C19 OWNER UI: the client-codes panel shares the same section
       // vocabulary (one fetchSections, two boxes).
       const cBox = $('cloud-client-scope-box');
@@ -4065,7 +4174,7 @@ var MMGR = window.MMGR || {};
           chint.textContent = 'Cloud API unavailable here , client codes need the Worker.';
           cBox.appendChild(chint);
         }
-        listClientCodes();
+        listClientCodes(false);
       }
       // PROJECT API KEYS (owner 2026-09-15): third scope box, same one-fetch,
       // three-boxes pattern. Keys get the section grant + expiry UI.
@@ -4096,7 +4205,7 @@ var MMGR = window.MMGR || {};
           khint.textContent = 'Cloud API unavailable here , API keys need the Worker.';
           kBox.appendChild(khint);
         }
-        listApiKeys();
+        listApiKeys(false);
       }
     } else if (ecode) {
       // gap-audit B11: an EDITOR session must also load the canonical section
@@ -4685,9 +4794,9 @@ var MMGR = window.MMGR || {};
   // row shows the source (editor label or MCP AI), proposed time, an
   // expandable before/after diff panel, and Accept / Reject for pending
   // ones; decided rows show their status. Zero-throw.
-  function cloudReviewList() {
+  function cloudReviewList(force) {
     if (ns.CloudReview) {
-      ns.CloudReview.cloudReviewList();
+      ns.CloudReview.cloudReviewList(force);
     }
   }
 
@@ -5008,19 +5117,8 @@ var MMGR = window.MMGR || {};
     }
     _syncBusy = true;
     try {
-      const headers = /** @type {Record<string,string>} */ ({});
-      if (cred.header) {
-        headers[cred.header] = cred.code;
-      }
-      const res = await fetch('/api/cloud/projects/' + encodeURIComponent(pid()) + '/meta', {
-        method: 'GET',
-        credentials: 'same-origin',
-        headers: headers
-      });
-      const meta = await res.json().catch(function () {
-        return {};
-      });
-      if (!res.ok || !meta || !meta.ok) {
+      const meta = await fetchMetaData(true);
+      if (!meta || !meta.ok) {
         return;
       } // quiet: watcher never shouts
       const cloudStamp = meta.updatedAt || '';
@@ -5044,6 +5142,11 @@ var MMGR = window.MMGR || {};
       // into a field wins for now; the next tick (or tab refocus) merges it.
       if (userMidEdit()) {
         return;
+      }
+      const cred = activeCredential();
+      const headers = /** @type {Record<string,string>} */ ({});
+      if (cred && cred.header) {
+        headers[cred.header] = cred.code;
       }
       const loadRes = await fetch('/api/cloud/projects/' + encodeURIComponent(pid()) + '/load', {
         method: 'POST',

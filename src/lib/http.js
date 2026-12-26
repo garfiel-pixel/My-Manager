@@ -665,6 +665,18 @@ export async function cloudDummyHash() {
 
 const CLOUD_RATE = {
   general: { max: 30, windowMs: 60000 },
+  // cloudRead (owner report 2026-12-26): read-only cloud/account routes -
+  // project list, /load, /meta, share lists, the review queue, team inbox,
+  // billing status - get their own generous bucket. A launcher boot plus one
+  // project open used to burn ~26 of the shared general 30/min allowance, so
+  // leaving a project and opening another inside the same minute answered
+  // 429 on the click. Writes and sensitive routes stay on general.
+  // 180/min (~10 project opens): a flat 60/min binding cap would still refuse
+  // the third rapid switch, so this bucket is table-only (see cloudRateCheck).
+  cloudRead: { max: 180, windowMs: 60000 },
+  // presence: the WebSocket upgrade and its internal auth check. A socket
+  // reconnect loop must never eat the user's API budget.
+  presence: { max: 30, windowMs: 60000 },
   recover: { max: 10, windowMs: 300000 },
   // OWNER 2026-09-14: 5 per 30 min - contact-form spam guard and the
   // forgot-password / admin-recovery send cap (per IP in prod via the
@@ -832,7 +844,28 @@ async function checkRateBucket(ns, cfg, env, useBinding) {
 
 export async function cloudRateCheck(request, bucket, env, keyOverride) {
   const headers = bucket === 'recover' ? ['X-Owner-Code'] : ['X-Owner-Code', 'X-Editor-Code'];
-  const key = keyOverride ? String(keyOverride) : await cloudRateKey(request, headers);
+  let key = keyOverride ? String(keyOverride) : await cloudRateKey(request, headers);
+  // READ-ONLY ACCOUNT KEYING (owner report 2026-12-26): a signed-in session
+  // request carries no code header, so cloudRateKey falls back to the IP -
+  // every tab/device behind one connection then shares one bucket. For the
+  // read bucket (and presence) key on the verified session's account instead,
+  // so each account gets its own allowance. Code-bearing traffic keeps its
+  // existing per-code + per-IP ladder untouched.
+  if (
+    !keyOverride &&
+    (bucket === 'cloudRead' || bucket === 'presence') &&
+    !hasCodeHeader(request, headers)
+  ) {
+    try {
+      const session = await readSession(request, env);
+      const sub = session && session.sub ? String(session.sub).trim().toLowerCase() : '';
+      if (sub) {
+        key = 'acct:' + sub;
+      }
+    } catch (e) {
+      /* no usable session - keep the IP/anon key */
+    }
+  }
   // An unknown bucket falls back to the general allowance - it still gets a
   // limit of its own (the ns is namespaced), it just does not get a stricter
   // one.
@@ -844,8 +877,10 @@ export async function cloudRateCheck(request, bucket, env, keyOverride) {
   const cfgF = factor === 1 ? cfg : Object.assign({}, cfg, { max: Math.round(cfg.max * factor) });
 
   // 1. PER-CODE bucket (unchanged). Per-tenant fairness: one owner or editor
-  //    gets its own allowance.
-  const perCode = await checkRateBucket(bucket + ':' + key, cfgF, env);
+  //    gets its own allowance. cloudRead skips the shared RATE_LIMITER
+  //    binding: it enforces a flat 60/min per key, which would cap the
+  //    generous read bucket at 60 and refuse the third rapid project switch.
+  const perCode = await checkRateBucket(bucket + ':' + key, cfgF, env, bucket !== 'cloudRead');
   if (perCode.limited) {
     return perCode;
   }
