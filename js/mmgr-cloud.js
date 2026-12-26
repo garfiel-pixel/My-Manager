@@ -75,8 +75,10 @@ var MMGR = window.MMGR || {};
   // during boot and every pass used to re-fetch /meta, the review queue and
   // the share lists. One switch project -> launcher -> project burned almost
   // the whole shared 30/min general allowance. Identical reads now share one
-  // in-flight promise and a short TTL; force skips the cache for an explicit
-  // Refresh or a post-action reload. Failed reads are never cached.
+  // in-flight promise and a short TTL; failed reads are never cached.
+  // Convention: an explicit listEditors()/listClientCodes()/listApiKeys()/
+  // cloudReviewList() call defaults to a FRESH read (only force === false
+  // shares the cache); render() passes false so the boot passes collapse.
   const _readCache = new Map(); // key -> { at, pending, promise }
   /**
    * @param {string} key
@@ -2158,7 +2160,7 @@ var MMGR = window.MMGR || {};
             return { ok: false, unavailable: true };
           }
         },
-        !!force
+        force !== false
       );
       if (!data || !data.ok) {
         wrap.innerHTML =
@@ -2368,7 +2370,7 @@ var MMGR = window.MMGR || {};
             return { ok: false, unavailable: true };
           }
         },
-        !!force
+        force !== false
       );
       if (!data || !data.ok) {
         wrap.innerHTML =
@@ -2604,7 +2606,7 @@ var MMGR = window.MMGR || {};
             return { ok: false, unavailable: true };
           }
         },
-        !!force
+        force !== false
       );
       if (!data || !data.ok) {
         wrap.innerHTML =
@@ -4091,14 +4093,14 @@ var MMGR = window.MMGR || {};
     }
     if (code) {
       cloudOfflineList();
-      cloudReviewList();
+      cloudReviewList(false);
     } else if (sessOwner) {
       // OWNER FIX 2026-09-24: a session owner's cloud section now carries the
       // review list too - load it on render so proposals are visible without
       // recovering a code first (see the session-owner branch above).
       // (cloudOfflineList is NOT called here: the session-owner body has no
       // #cloud-offline-list broadcast row, so the call would no-op anyway.)
-      cloudReviewList();
+      cloudReviewList(false);
     } else if (getECode() && !getCode()) {
       const escope2 = getEScope();
       // REVIEW QUEUE: an EDITOR's own proposal status (pending / accepted /
@@ -4142,7 +4144,7 @@ var MMGR = window.MMGR || {};
           scopeBox.appendChild(hint);
         }
       }
-      listEditors();
+      listEditors(false);
       // C19 OWNER UI: the client-codes panel shares the same section
       // vocabulary (one fetchSections, two boxes).
       const cBox = $('cloud-client-scope-box');
@@ -4172,7 +4174,7 @@ var MMGR = window.MMGR || {};
           chint.textContent = 'Cloud API unavailable here , client codes need the Worker.';
           cBox.appendChild(chint);
         }
-        listClientCodes();
+        listClientCodes(false);
       }
       // PROJECT API KEYS (owner 2026-09-15): third scope box, same one-fetch,
       // three-boxes pattern. Keys get the section grant + expiry UI.
@@ -4203,7 +4205,7 @@ var MMGR = window.MMGR || {};
           khint.textContent = 'Cloud API unavailable here , API keys need the Worker.';
           kBox.appendChild(khint);
         }
-        listApiKeys();
+        listApiKeys(false);
       }
     } else if (ecode) {
       // gap-audit B11: an EDITOR session must also load the canonical section

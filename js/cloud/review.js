@@ -457,7 +457,7 @@ var MMGR = window.MMGR || {};
 
   // SHARED REVIEW-QUEUE READ (owner report 2026-12-26): render() called this
   // twice at boot and the approval badge asked again. One in-flight promise +
-  // a short TTL; force skips the cache after an accept/reject or Refresh.
+  // a short TTL; an explicit call defaults to fresh, render passes false.
   let _reviewRead = null; // { at, pending, promise }
   function fetchReviews(force) {
     const pidv = pid();
@@ -518,7 +518,7 @@ var MMGR = window.MMGR || {};
       return;
     }
     try {
-      const data = await fetchReviews(!!force);
+      const data = await fetchReviews(force !== false);
       if (!data || !data.ok) {
         paint('<div class="sr-hint">Could not load proposals.</div>');
         return;

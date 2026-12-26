@@ -671,7 +671,9 @@ const CLOUD_RATE = {
   // project open used to burn ~26 of the shared general 30/min allowance, so
   // leaving a project and opening another inside the same minute answered
   // 429 on the click. Writes and sensitive routes stay on general.
-  cloudRead: { max: 60, windowMs: 60000 },
+  // 180/min (~10 project opens): a flat 60/min binding cap would still refuse
+  // the third rapid switch, so this bucket is table-only (see cloudRateCheck).
+  cloudRead: { max: 180, windowMs: 60000 },
   // presence: the WebSocket upgrade and its internal auth check. A socket
   // reconnect loop must never eat the user's API budget.
   presence: { max: 30, windowMs: 60000 },
@@ -875,8 +877,10 @@ export async function cloudRateCheck(request, bucket, env, keyOverride) {
   const cfgF = factor === 1 ? cfg : Object.assign({}, cfg, { max: Math.round(cfg.max * factor) });
 
   // 1. PER-CODE bucket (unchanged). Per-tenant fairness: one owner or editor
-  //    gets its own allowance.
-  const perCode = await checkRateBucket(bucket + ':' + key, cfgF, env);
+  //    gets its own allowance. cloudRead skips the shared RATE_LIMITER
+  //    binding: it enforces a flat 60/min per key, which would cap the
+  //    generous read bucket at 60 and refuse the third rapid project switch.
+  const perCode = await checkRateBucket(bucket + ':' + key, cfgF, env, bucket !== 'cloudRead');
   if (perCode.limited) {
     return perCode;
   }
