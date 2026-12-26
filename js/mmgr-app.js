@@ -7445,7 +7445,7 @@ window.MMGR = MMGR;
     cloudClientList: () => {
       const C = window.MMGR.Cloud;
       if (C && C.listClientCodes) {
-        C.listClientCodes();
+        C.listClientCodes(true);
       }
     },
     cloudClientRevoke: el => {
@@ -7457,7 +7457,7 @@ window.MMGR = MMGR;
     cloudEditorList: () => {
       const C = window.MMGR.Cloud;
       if (C && C.listEditors) {
-        C.listEditors();
+        C.listEditors(true);
       }
     },
     cloudEditorRevoke: el => {
@@ -7476,7 +7476,7 @@ window.MMGR = MMGR;
     cloudApiKeyList: () => {
       const C = window.MMGR.Cloud;
       if (C && C.listApiKeys) {
-        C.listApiKeys();
+        C.listApiKeys(true);
       }
     },
     cloudApiKeyRevoke: el => {
@@ -7575,11 +7575,11 @@ window.MMGR = MMGR;
     cloudReviewList: () => {
       const C = window.MMGR.Cloud;
       if (C && C.cloudReviewList) {
-        C.cloudReviewList();
+        C.cloudReviewList(true);
       }
       // H-6: the badge follows the queue every time the list is refreshed.
       if (window.MMGR.Approval && window.MMGR.Approval.refreshBadge) {
-        window.MMGR.Approval.refreshBadge();
+        window.MMGR.Approval.refreshBadge(true);
       }
     },
     // H-6: the header notice opens the oldest waiting proposal in the preview.

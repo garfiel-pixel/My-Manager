@@ -1,4 +1,50 @@
 /* global MMGR */
+/* SHARED CLOUD-LIST READ (owner report 2026-12-26): the launcher's sync
+   chips and this dashboard's project cards both read GET /api/cloud/projects
+   on the same boot, and user-changed reads it again - three identical
+   requests inside one second, all out of the 30/min general bucket. One
+   shared in-flight promise + a short good-result cache collapses them to a
+   single request. Exposed on window because app.html's inline fetchCloudSync
+   calls the same function. */
+(function () {
+  'use strict';
+  let pending = null;
+  let cached = null; // { at, out }
+  window.__mmgrReadCloudProjects = function readCloudProjects(force) {
+    const now = Date.now();
+    if (!force && cached && now - cached.at < 3000) {
+      return Promise.resolve(cached.out);
+    }
+    if (pending) {
+      return pending;
+    }
+    pending = fetch('/api/cloud/projects', { method: 'GET', credentials: 'same-origin' })
+      .then(function (res) {
+        return res
+          .json()
+          .catch(function () {
+            return null;
+          })
+          .then(function (data) {
+            return { status: res.status, ok: res.ok, data: data };
+          });
+      })
+      .then(
+        function (out) {
+          pending = null;
+          if (out.ok) {
+            cached = { at: Date.now(), out: out };
+          }
+          return out;
+        },
+        function (err) {
+          pending = null;
+          throw err;
+        }
+      );
+    return pending;
+  };
+})();
 /* ============================================================
    My MaNaGeR , "My Cloud Projects" dashboard (app.html launcher)
    A5-3 decision (2026-08-11): a signed-in Google owner sees every
@@ -113,7 +159,7 @@
   // session" and "not linked", so the honest distinction is what the user can
   // DO about it - sign in again, use the right account, recover the project,
   // or simply wait.
-  function loadRefusal(status) {
+  function loadRefusal(status, retryAfter) {
     if (status === 401) {
       return 'Your sign-in has expired. Sign in again to open this project.';
     }
@@ -127,7 +173,14 @@
       return 'That project was deleted. Restore it from Recover before opening it.';
     }
     if (status === 429) {
-      return 'Too many requests in a row just now. Wait a few seconds, then open it again.';
+      const secs = Number(retryAfter) > 0 ? Math.ceil(Number(retryAfter)) : 15;
+      return (
+        'Too many requests in a row just now. Try again in ' +
+        secs +
+        ' second' +
+        (secs === 1 ? '' : 's') +
+        ' - your projects are still listed here.'
+      );
     }
     if (status >= 500) {
       return 'The cloud service could not answer (error ' + status + '). Try again in a moment.';
@@ -428,7 +481,9 @@
   }
 
   // ---- fetch the session-gated project list ----
-  async function loadList() {
+  // `force` bypasses the shared read cache (used after a held project was
+  // actually claimed, so the new row appears at once).
+  async function loadList(force) {
     const dash = $(DASH);
     const list = $(LIST);
     if (!dash || !list) {
@@ -454,9 +509,25 @@
         railPre.innerHTML = railSkeleton();
       }
     }
-    let res;
+    let out;
     try {
-      res = await fetch('/api/cloud/projects', { method: 'GET', credentials: 'same-origin' });
+      // app.html exposes one shared reader for the cloud list; using it keeps
+      // this dashboard and the launcher's sync chips on a single request.
+      if (typeof window.__mmgrReadCloudProjects === 'function') {
+        out = await window.__mmgrReadCloudProjects(!!force);
+      } else {
+        const res = await fetch('/api/cloud/projects', {
+          method: 'GET',
+          credentials: 'same-origin'
+        });
+        let data = null;
+        try {
+          data = await res.json();
+        } catch (e) {
+          data = null;
+        }
+        out = { status: res.status, ok: res.ok, data: data };
+      }
     } catch (e) {
       // Offline / static host: keep whatever the device already showed and say
       // so plainly. Nothing cached means there is nothing honest to show.
@@ -465,8 +536,9 @@
       );
       return;
     }
-    if (!res.ok) {
-      if (res.status === 401 || res.status === 403) {
+    if (!out || !out.ok) {
+      const status = out ? out.status : 0;
+      if (status === 401 || status === 403) {
         // A real signed-out answer: never keep another account's list.
         dropCache();
         dash.hidden = true;
@@ -478,13 +550,11 @@
         setRailCloudEmpty('Sign in to see your cloud projects.');
         return;
       }
-      keepOrHide('Showing the last cloud list saved on this device (error ' + res.status + ').');
+      keepOrHide('Showing the last cloud list saved on this device (error ' + status + ').');
       return;
     }
-    let data = null;
-    try {
-      data = await res.json();
-    } catch (e) {
+    const data = out.data;
+    if (!data) {
       keepOrHide('Showing the last cloud list saved on this device. Its answer was unreadable.');
       return;
     }
@@ -704,10 +774,12 @@
     }
     setStatus('');
     try {
-      // OWNER REPORT 2026-11-30: a transient refusal (a busy edge, a rate
-      // limit) used to look identical to "this project is not yours" and the
-      // card just stopped. One short retry covers the transient half before
-      // any message is shown.
+      // OWNER REPORT 2026-11-30 + 2026-12-26: a transient refusal (a busy
+      // edge, a rate limit) used to look identical to "this project is not
+      // yours" and the card just stopped. A 5xx gets one short retry; a 429
+      // waits the server's own Retry-After (a fixed 1.2s retry always landed
+      // inside the same 60s window and failed again) and retries once when
+      // that wait is short. The list stays on screen either way.
       const postLoad = function () {
         return fetch('/api/cloud/projects/' + encodeURIComponent(projectId) + '/load', {
           method: 'POST',
@@ -716,8 +788,36 @@
           body: JSON.stringify({})
         });
       };
+      const retryAfterOf = function (response, fallback) {
+        let n = NaN;
+        try {
+          n = Number(response && response.headers && response.headers.get('Retry-After'));
+        } catch (e) {
+          n = NaN;
+        }
+        if (!Number.isFinite(n) || n <= 0) {
+          return fallback;
+        }
+        return Math.min(60, Math.ceil(n));
+      };
       let res = await postLoad();
-      if (!res.ok && (res.status === 429 || res.status >= 500)) {
+      if (!res.ok && res.status === 429) {
+        const wait = retryAfterOf(res, 15);
+        if (wait <= 20) {
+          setStatus(
+            'The cloud is busy. Trying again in ' +
+              wait +
+              ' second' +
+              (wait === 1 ? '' : 's') +
+              '\u2026',
+            false
+          );
+          await new Promise(function (resolve) {
+            setTimeout(resolve, wait * 1000);
+          });
+          res = await postLoad();
+        }
+      } else if (!res.ok && res.status >= 500) {
         await new Promise(function (resolve) {
           setTimeout(resolve, 1200);
         });
@@ -728,7 +828,8 @@
         // refusal, including a signed-out tab, a deleted project and a rate
         // limit - so it sent the owner hunting for the wrong problem. Each
         // status now says what actually happened and what to do about it.
-        const why = loadRefusal(res.status);
+        const wait = res.status === 429 ? retryAfterOf(res, 15) : 0;
+        const why = loadRefusal(res.status, wait);
         setStatus(why, true);
         // A blocked open is a product problem, not a crash: report it so the
         // logbook shows which project and which status, and auto-close it the
@@ -1309,9 +1410,10 @@
     } catch (e) {
       /* offline / static host */
     }
-    if (!signedIn) return;
+    if (!signedIn) return 0;
     const held = collectHeldOwnerCodes();
-    if (!held.length) return;
+    if (!held.length) return 0;
+    let claimed = 0;
     for (const h of held) {
       try {
         const res = await fetch('/api/cloud/projects/' + encodeURIComponent(h.pid) + '/claim', {
@@ -1320,27 +1422,36 @@
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({ ownerCode: h.code })
         });
-        await res.json().catch(function () {
+        const data = await res.json().catch(function () {
           return {};
         });
+        if (res.ok && data && data.ok !== false) {
+          claimed += 1;
+        }
       } catch (e) {
         /* cloud unreachable; keep the code for the next sign-in */
       }
     }
+    return claimed;
   }
 
   document.addEventListener('mmgr:google-signed-in', function () {
     // Claim any locally-held owner code first, then refresh so the freshly
     // linked project appears in My Cloud Projects without a manual reload.
-    autoClaimHeldProjects().then(loadList);
+    // The shared read cache covers the boot fetch when nothing was claimed.
+    autoClaimHeldProjects().then(function (n) {
+      return loadList(n > 0);
+    });
   });
   // A project linked from the drawer is a new row on this list. Re-fetch on
   // the event so the launcher never shows the pre-link answer.
   document.addEventListener('mmgr:cloud-linked', function () {
-    loadList();
+    loadList(true);
   });
   document.addEventListener('mmgr:user-changed', function () {
-    autoClaimHeldProjects().then(loadList);
+    autoClaimHeldProjects().then(function (n) {
+      return loadList(n > 0);
+    });
   });
   // OWNER 2026-11-06 (a cloud project saved on another device did not show up):
   // the list was fetched ONCE at boot, so a tab that stayed open kept its first
