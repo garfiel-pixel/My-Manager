@@ -455,7 +455,49 @@ var MMGR = window.MMGR || {};
     }
   }
 
-  async function cloudReviewList() {
+  // SHARED REVIEW-QUEUE READ (owner report 2026-12-26): render() called this
+  // twice at boot and the approval badge asked again. One in-flight promise +
+  // a short TTL; force skips the cache after an accept/reject or Refresh.
+  let _reviewRead = null; // { at, pending, promise }
+  function fetchReviews(force) {
+    const pidv = pid();
+    const now = Date.now();
+    if (force) {
+      _reviewRead = null;
+    }
+    if (_reviewRead && (_reviewRead.pending || now - _reviewRead.at < 3000)) {
+      return _reviewRead.promise;
+    }
+    const entry = { at: now, pending: true, promise: null };
+    entry.promise = (async function () {
+      try {
+        const res = await fetch('/api/cloud/projects/' + encodeURIComponent(pidv) + '/reviews', {
+          method: 'GET',
+          credentials: 'same-origin',
+          headers: ownerHeaders()
+        });
+        const data = await res.json().catch(function () {
+          return {};
+        });
+        if (!res.ok || !data.ok) {
+          _reviewRead = null;
+          return { ok: false };
+        }
+        return data;
+      } catch (e) {
+        _reviewRead = null;
+        return { ok: false, unavailable: true };
+      }
+    })().then(function (d) {
+      entry.pending = false;
+      entry.at = Date.now();
+      return d;
+    });
+    _reviewRead = entry;
+    return entry.promise;
+  }
+
+  async function cloudReviewList(force) {
     // TASK 17 (2026-11-18): the queue has a top-level MCP home as well as the
     // older Cloud-backup slot. Paint both from one fetch so the two surfaces
     // can never disagree about what is waiting.
@@ -476,15 +518,8 @@ var MMGR = window.MMGR || {};
       return;
     }
     try {
-      const res = await fetch('/api/cloud/projects/' + encodeURIComponent(pid()) + '/reviews', {
-        method: 'GET',
-        credentials: 'same-origin',
-        headers: ownerHeaders()
-      });
-      const data = await res.json().catch(function () {
-        return {};
-      });
-      if (!res.ok || !data.ok) {
+      const data = await fetchReviews(!!force);
+      if (!data || !data.ok) {
         paint('<div class="sr-hint">Could not load proposals.</div>');
         return;
       }
@@ -677,7 +712,7 @@ var MMGR = window.MMGR || {};
           ' discarded. The cloud project is unchanged.',
         'ok'
       );
-      cloudReviewList();
+      cloudReviewList(true);
     } catch (e) {
       setStatus('Cloud is unavailable on this host (needs the Worker API).', 'err');
     }
@@ -815,7 +850,7 @@ var MMGR = window.MMGR || {};
           'Accepted, but there was nothing left to apply - the cloud project already had these values (an earlier accept or save got there first). The proposal is closed.',
           'warn'
         );
-        cloudReviewList();
+        cloudReviewList(true);
         return;
       }
       // F1.3: reload the FULL cloud state (replace, not merge) so the accepted
@@ -839,7 +874,7 @@ var MMGR = window.MMGR || {};
           '.',
         'ok'
       );
-      cloudReviewList();
+      cloudReviewList(true);
     } catch (e) {
       setStatus('Cloud is unavailable on this host (needs the Worker API).', 'err');
     }
@@ -880,7 +915,7 @@ var MMGR = window.MMGR || {};
         return;
       }
       setStatus('Rejected - the change was discarded. The cloud project is unchanged.', 'ok');
-      cloudReviewList();
+      cloudReviewList(true);
     } catch (e) {
       setStatus('Cloud is unavailable on this host (needs the Worker API).', 'err');
     }
