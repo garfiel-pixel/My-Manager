@@ -6560,15 +6560,19 @@ button.rel-badge {
   line-height: 1.35;
 }
 
-/* ---- Boot loading skeleton (Phase F) ---- */
+/* ---- Boot loading skeleton (Phase F; full dashboard mirror 2026-12-26) ----
+   The splash mirrors the real dashboard's above-the-fold layout: full-width
+   top bar (back, menu, title, status chip, mode pills, right-side chips),
+   the dashboard column (Core Mode banner, Ask bar, Attention and This Week
+   strips, three-column row: Completion ring / Health score / Next 3 Priority
+   Actions) and the floating AI button. Tokens only, so light/dark and every
+   skin carry their own palette. */
 #boot-splash {
   position: fixed;
   inset: 0;
   z-index: 10000;
   background: var(--canvas);
-  display: flex;
-  align-items: center;
-  justify-content: center;
+  overflow: hidden;
   transition: opacity 0.3s;
 }
 #boot-splash.off {
@@ -6656,75 +6660,106 @@ button.rel-badge {
   width: 100%;
   padding: 6px 4px;
 }
-.skel-boot-grid {
-  display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  gap: 14px;
-  width: 100%;
-}
-.skel-boot-col {
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-  min-width: 0;
-}
-@media (max-width: 820px) {
-  .skel-boot-grid {
-    grid-template-columns: 1fr 1fr;
-  }
-}
-@media (max-width: 600px) {
-  .skel-boot-grid {
-    grid-template-columns: 1fr;
-  }
-}
+/* Dashboard boot skeleton (owner 2026-12-26): full-width, region-mirroring.
+   The region classes keep the B12 parity hooks (.bs-skel-header,
+   .bs-skel-nav/.skel-sec, .bs-skel-rail/.skel-dot, .skel-boot-grid/.skel-card). */
 .bs-skel {
   display: flex;
   flex-direction: column;
-  gap: 16px;
-  width: min(860px, 92vw);
+  width: 100%;
+  height: 100%;
+  min-height: 0;
 }
 .bs-skel-header {
-  width: 100%;
-  padding: 12px 14px;
-  border: 1px solid var(--border);
-  border-radius: var(--radius-lg, 16px);
-}
-.bs-skel-header .skel-line {
-  flex: 1;
-}
-.bs-skel-wide {
-  width: 100%;
-}
-.bs-skel-tall {
-  height: 200px;
-}
-/* B12 (audit 2026-11-01): the boot skeleton must mirror the real workspace
-   shape - header, section nav, panel grid, rail - not generic grey blocks.
-   The regions below give the splash a #sec-nav strip and a #app-sidebar rail
-   so the loading state reads as the same app it is about to reveal. */
-.bs-skel-nav {
   display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px 20px;
   flex-wrap: wrap;
-  gap: 8px;
-  width: 100%;
+  padding: 12px 24px;
+  min-height: var(--hdr-h, 64px);
+  background: var(--card);
+  border-bottom: 1px solid var(--border);
+  flex-shrink: 0;
 }
+.bs-hdr-left,
+.bs-hdr-right {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+}
+.bs-hdr-right {
+  margin-left: auto;
+}
+.bs-hdr-back {
+  width: 86px;
+  height: 30px;
+  border-radius: var(--radius-rect, 10px);
+  flex-shrink: 0;
+}
+.bs-hdr-menu {
+  width: 34px;
+  height: 34px;
+  border-radius: 10px;
+  flex-shrink: 0;
+}
+.bs-hdr-title {
+  width: min(260px, 26vw);
+  flex-shrink: 0;
+}
+.bs-hdr-chip {
+  width: 76px;
+  height: 28px;
+  border-radius: var(--radius-rect, 10px);
+  flex-shrink: 0;
+}
+.bs-hdr-note {
+  width: 96px;
+  height: 28px;
+  border-radius: var(--radius-rect, 10px);
+  flex-shrink: 0;
+}
+.bs-hdr-user {
+  width: 112px;
+  height: 32px;
+  border-radius: var(--radius-rect, 10px);
+  flex-shrink: 0;
+}
+/* Mode pills inside the header: mirrors .tab-ctrl / .tab-btn. */
 .skel-sec {
   height: 28px;
   flex: 1 1 70px;
   min-width: 64px;
   border-radius: var(--radius-rect, 10px);
 }
+.bs-skel-header .bs-skel-nav {
+  display: flex;
+  gap: 6px;
+  width: auto;
+  flex: 0 1 auto;
+}
+.bs-skel-header .skel-sec {
+  flex: 0 0 68px;
+  min-width: 0;
+  height: 30px;
+}
 .skel-sec-on {
-  /* mirrors the active .sec-btn: a touch of the gold accent edge */
+  /* mirrors the active .tab-btn: a touch of the gold accent edge */
   border: 1px solid var(--gold-ink, rgba(212, 175, 55, 0.5));
   box-shadow: 0 0 0 1px var(--gold-ink, rgba(212, 175, 55, 0.18)) inset;
 }
 .bs-skel-body {
   display: flex;
-  align-items: stretch;
+  align-items: flex-start;
   gap: 14px;
   width: 100%;
+  max-width: 1600px;
+  margin: 0 auto;
+  padding: var(--workspace-pad-y, 24px) var(--workspace-pad-x, 32px);
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow: hidden;
 }
 .bs-skel-rail {
   display: flex;
@@ -6745,6 +6780,250 @@ button.rel-badge {
   width: 14px;
   height: 14px;
   background: var(--gold-ink, rgba(212, 175, 55, 0.55));
+}
+.bs-dash {
+  flex: 1 1 auto;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+/* Core Mode banner: mirrors .core-callout (neutral, never promises the tip). */
+.bs-banner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  flex-wrap: wrap;
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: var(--squircle-md, 20px);
+  padding: 14px 18px;
+}
+.bs-banner-txt {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  flex: 1 1 260px;
+  min-width: 0;
+}
+.bs-banner-btns {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  flex-shrink: 0;
+}
+.bs-w-70 {
+  width: 70%;
+}
+/* Ask bar: mirrors #ai-command-card. */
+.bs-ask {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: var(--squircle-md, 20px);
+  padding: 12px 16px;
+}
+.bs-ask-ico {
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  flex-shrink: 0;
+}
+.bs-ask-line {
+  flex: 1 1 auto;
+  height: 14px;
+  min-width: 0;
+}
+/* Attention / This Week strips: mirrors the dashboard cards. */
+.bs-strip {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: var(--squircle-md, 20px);
+  padding: 16px 20px;
+}
+.bs-strip-title {
+  width: 120px;
+  height: 12px;
+}
+/* Action blocks: stand-ins for the real buttons. */
+.bs-btn {
+  width: 150px;
+  height: 30px;
+  flex-shrink: 0;
+}
+.bs-btn-sm {
+  width: 64px;
+  height: 30px;
+  flex-shrink: 0;
+}
+.bs-btn-wide {
+  width: 60%;
+  margin-top: auto;
+}
+/* Three-column row: mirrors #panel-dash .g3 (Completion / Health / Next 3). */
+.skel-boot-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 18px;
+  width: 100%;
+}
+.bs-card {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  height: auto;
+  min-height: 210px;
+  padding: 20px 24px;
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: var(--squircle-md, 20px);
+  min-width: 0;
+}
+.bs-ring-row {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+}
+.bs-ring {
+  width: 76px;
+  height: 76px;
+  border-radius: 50%;
+  flex-shrink: 0;
+  /* a ring, not a disc: the real Completion placeholder is a progress ring */
+  background: transparent;
+  border: 9px solid var(--skel-base);
+}
+.bs-ring::after {
+  display: none;
+}
+.bs-ring-meta {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  flex: 1 1 auto;
+  min-width: 0;
+}
+.bs-score-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.bs-score {
+  width: 48px;
+  height: 34px;
+  border-radius: var(--radius, 8px);
+  flex-shrink: 0;
+}
+.bs-bar {
+  flex: 1 1 auto;
+  height: 10px;
+  min-width: 0;
+}
+.bs-rows {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.bs-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+.bs-count {
+  width: 26px;
+  height: 10px;
+  border-radius: 4px;
+  flex-shrink: 0;
+}
+/* Floating AI button: mirrors #ai-fab. */
+.bs-fab {
+  position: fixed;
+  right: 22px;
+  bottom: 22px;
+  width: 54px;
+  height: 54px;
+  border-radius: 50%;
+  z-index: 1;
+}
+@media (max-width: 1100px) {
+  .bs-hdr-note {
+    display: none;
+  }
+  .bs-hdr-title {
+    width: min(180px, 20vw);
+  }
+  .skel-boot-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .skel-boot-grid > .bs-card:last-child {
+    grid-column: 1 / -1;
+  }
+}
+@media (max-width: 768px) {
+  .bs-skel-header {
+    padding: 10px 16px;
+    gap: 10px 12px;
+  }
+  .bs-hdr-note,
+  .bs-hdr-chip {
+    display: none;
+  }
+  .bs-hdr-left {
+    flex: 1 1 auto;
+  }
+  .bs-skel-header .bs-skel-nav {
+    order: 3;
+    flex: 1 1 100%;
+  }
+  .bs-skel-header .skel-sec {
+    flex: 1 1 0;
+  }
+  .bs-hdr-title {
+    width: auto;
+    flex: 1 1 60px;
+    min-width: 48px;
+    max-width: 200px;
+  }
+  .bs-skel-body {
+    padding: var(--workspace-pad-y, 16px) var(--workspace-pad-x, 16px);
+  }
+  .bs-skel-rail {
+    display: none;
+  }
+  .bs-dash {
+    gap: 14px;
+  }
+  .skel-boot-grid {
+    grid-template-columns: 1fr;
+    gap: 14px;
+  }
+  .skel-boot-grid > .bs-card:last-child {
+    grid-column: auto;
+  }
+  .bs-banner {
+    padding: 12px 14px;
+  }
+  .bs-banner-btns {
+    flex-wrap: wrap;
+  }
+  .bs-strip {
+    padding: 14px 16px;
+  }
+  .bs-card {
+    min-height: 0;
+    padding: 16px;
+  }
+  .bs-fab {
+    right: 16px;
+    bottom: 16px;
+  }
 }
 /* Wave 5: layout classes for the per-section skeleton templates. Shape only -
    the .skel-box sheen carries the motion, and reduced motion stays static. */
@@ -18408,6 +18687,262 @@ body.dark-mode .ltr-seg {
 }
 body.dark-mode .sent-bar {
   border: 1px solid var(--lit-black-20);
+}
+
+/* ---- Calculator boot skeleton (owner 2026-12-26) ----
+   calculator.html is static, so the overlay paints from first style paint
+   while the bottom scripts load, then calculator-page.js adds .off (and a
+   8s CSS guard reveals the page if a script ever fails). Mirrors .bcp-top,
+   the lede line, #calc-guide-card and the .bcp-grid input/estimate cards.
+   Tokens only, so light/dark hold. */
+#calc-boot {
+  position: fixed;
+  inset: 0;
+  z-index: 10000;
+  background: var(--canvas);
+  overflow: hidden;
+  transition: opacity 0.3s;
+  animation: calc-boot-guard 0.3s linear 8s forwards;
+}
+#calc-boot.off {
+  opacity: 0;
+  pointer-events: none;
+}
+@keyframes calc-boot-guard {
+  to {
+    opacity: 0;
+    visibility: hidden;
+    pointer-events: none;
+  }
+}
+.cb-skel {
+  max-width: 1080px;
+  margin: 0 auto;
+  padding: 32px 20px 64px;
+}
+@media (min-width: 1200px) {
+  .cb-skel {
+    max-width: none;
+  }
+}
+.cb-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 18px;
+  min-height: 56px;
+  margin-bottom: 18px;
+  padding: 7px 22px;
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: var(--squircle-md, 20px);
+}
+.cb-top-left {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+}
+.cb-back {
+  width: 40px;
+  height: 40px;
+  border-radius: var(--radius-rect, 10px);
+  flex-shrink: 0;
+}
+.cb-brand {
+  width: 132px;
+  flex-shrink: 0;
+}
+.cb-title {
+  width: 150px;
+}
+.cb-top-right {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding-left: 18px;
+  border-left: 1px solid var(--border);
+  flex-shrink: 0;
+}
+.cb-ico {
+  width: 36px;
+  height: 36px;
+  border-radius: var(--radius-rect, 10px);
+  flex-shrink: 0;
+}
+.cb-ratebook {
+  width: 150px;
+  height: 36px;
+  border-radius: var(--radius-rect, 10px);
+  flex-shrink: 0;
+}
+.cb-perf {
+  width: 86px;
+  height: 30px;
+  border-radius: 999px;
+  flex-shrink: 0;
+}
+.cb-lede {
+  display: block;
+  width: min(420px, 70%);
+  height: 14px;
+  margin: 6px 0 14px;
+}
+.cb-guide {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  margin-bottom: 18px;
+  padding: 20px 24px;
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: var(--squircle-md, 20px);
+}
+.cb-guide-head {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+.cb-guide-title {
+  width: 120px;
+  height: 14px;
+  margin-right: auto;
+}
+.cb-tab {
+  width: 68px;
+  height: 28px;
+  flex-shrink: 0;
+}
+.cb-btn-sm {
+  width: 64px;
+  height: 30px;
+  flex-shrink: 0;
+}
+.cb-guide-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.cb-guide-nav {
+  width: 32px;
+  height: 32px;
+  border-radius: var(--radius-rect, 10px);
+  flex-shrink: 0;
+}
+.cb-guide-text {
+  flex: 1 1 auto;
+  height: 14px;
+  min-width: 0;
+}
+.cb-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 5fr) minmax(0, 4fr);
+  gap: 18px;
+  align-items: start;
+}
+.cb-card {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  min-width: 0;
+  padding: 20px 24px;
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: var(--squircle-md, 20px);
+}
+.cb-card-title {
+  width: 45%;
+  height: 14px;
+}
+.cb-field {
+  width: 100%;
+  height: 42px;
+  border-radius: var(--radius, 8px);
+}
+.cb-total {
+  width: 60%;
+  height: 40px;
+  border-radius: var(--radius, 8px);
+}
+.cb-submit {
+  width: 140px;
+  height: 38px;
+  flex-shrink: 0;
+}
+.cb-estimate .cb-submit {
+  width: 100%;
+}
+/* Phone total bar: mirrors #calc-totalbar (visible <=900px only). */
+.cb-totalbar {
+  display: none;
+}
+@media (max-width: 900px) {
+  .cb-totalbar {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    position: fixed;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    z-index: 2;
+    padding: 10px 14px calc(10px + env(safe-area-inset-bottom, 0px));
+    background: var(--surface);
+    border-top: 1px solid var(--border);
+  }
+  .cb-tb-label {
+    width: 64px;
+    height: 12px;
+  }
+  .cb-tb-total {
+    width: 90px;
+    height: 14px;
+  }
+}
+@media (max-width: 820px) {
+  .cb-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+@media (max-width: 600px) {
+  .cb-skel {
+    padding: 20px 12px 64px;
+  }
+  .cb-top {
+    flex-wrap: wrap;
+    row-gap: 8px;
+    padding: 10px 12px;
+  }
+  .cb-top-left {
+    flex: 1 1 auto;
+  }
+  .cb-top-right {
+    flex: 1 1 100%;
+    justify-content: flex-end;
+    padding-left: 0;
+    padding-top: 8px;
+    border-left: 0;
+    border-top: 1px solid var(--border);
+  }
+  .cb-brand {
+    width: 110px;
+  }
+  .cb-title {
+    width: 120px;
+  }
+  .cb-guide {
+    padding: 16px;
+  }
+  .cb-card {
+    padding: 16px;
+  }
+}
+@media print {
+  #calc-boot,
+  .cb-totalbar {
+    display: none !important;
+  }
 }
 /* ---- 7.1 forecast view toggle (7d / 16d) ---- */
 .wx-view-tgl {

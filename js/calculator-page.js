@@ -17883,4 +17883,13 @@
   if (window.MMGR && MMGR.Glass && MMGR.Glass.sync) {
     MMGR.Glass.sync();
   }
+  /* Boot skeleton (owner 2026-12-26): the static overlay painted while this
+     script loaded; the page is hydrated now, so reveal it after the next
+     frame (mirrors project.html's App.init .off fade). */
+  var calcBoot = document.getElementById('calc-boot');
+  if (calcBoot) {
+    requestAnimationFrame(function () {
+      calcBoot.classList.add('off');
+    });
+  }
 })();

@@ -126,7 +126,13 @@ const EXACT = {
   // so the message box stays a bare auto-growing line on Departure, Editorial,
   // Obsidian and Vellum. Functional CSS for a user-requested feature, not
   // decoration; ~1.3 KB net.
-  'css/mmgr.css': 676000,
+  // 2026-12-26 (dashboard + calculator boot skeletons): raised 676000 ->
+  // 689000 (684536 measured). The project boot splash became a full dashboard
+  // mirror (top bar, banner, Ask bar, strips, Completion/Health/Next-3 row,
+  // FAB) and the calculator gained its static boot overlay; the old 1.5 KB
+  // headroom could not absorb ~10 KB of layout rules, so the raise tracks the
+  // real file and leaves ~4.4 KB.
+  'css/mmgr.css': 689000,
   // 2026-11-10 (Wave 6): raised 160000 -> 163000 for the sign-in two-column
   // layout, the per-letter MMGRWP hover and the mobile stack.
   // 2026-11-10 (Wave L closeout): raised 163000 -> 166000 for the audience ring
@@ -176,7 +182,10 @@ const EXACT = {
   // line and quotes up to 12 ranked, sourced rows, and the viewer gained a
   // non-owner "no access to view" dialog with its own handlers. Both are
   // owner-directed behaviour on this page, and the tour split stays closed.
-  'js/calculator-page.js': 624000,
+  // 2026-12-26 (calculator boot skeleton): raised 624000 -> 625000 (624319
+  // measured). Hides the static #calc-boot overlay once the page is hydrated
+  // (a requestAnimationFrame .off flip, ~0.4 KB with its comment).
+  'js/calculator-page.js': 625000,
   // 2026-11-08 (C2 Task 2): raised 210000 -> 215000 for the intake panel,
   // nav group and idea sheet markup in project.html.
   // 2026-11-08 (C3 Phase 1): raised 215000 -> 220000 for the Documents view
@@ -193,7 +202,12 @@ const EXACT = {
   // anchor and the WBS gained its view-filter bar (228995 measured).
   // 2026-11-20: 230000 -> 231500 for the WBS import modal's copyable AI prompt
   // block (~1.1 KB, 230154 measured). Static markup only.
-  'project.html': 231500,
+  // 2026-12-26 (dashboard boot skeleton): raised 231500 -> 236500 (235040
+  // measured). The boot splash markup now mirrors the real dashboard regions
+  // (top bar, Core Mode banner, Ask bar, Attention/This Week strips, the
+  // Completion/Health/Next-3 cards and the floating AI button); static
+  // markup only, hidden by App.init as before.
+  'project.html': 236500,
   'calculator.html': 80000,
   // 2026-11-10 (Theme pack): raised 140000 -> 143000 for the Customize modal
   // markup (themes grid, appearance/performance rows, account section) added to
