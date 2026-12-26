@@ -48,6 +48,29 @@
     }
   }
 
+  // A refusal is a blocked action, not a crash: report it so the owner
+  // logbook shows the operator flow that refused, and auto-close it the
+  // moment the same action succeeds on this device.
+  function reportHandled(message, action) {
+    try {
+      if (window.MMGR && typeof window.MMGR.reportHandled === 'function') {
+        window.MMGR.reportHandled(message, action);
+      }
+    } catch (e) {
+      /* the logbook never breaks the page that reports to it */
+    }
+  }
+
+  function reportSuccess(action) {
+    try {
+      if (window.MMGR && typeof window.MMGR.reportSuccess === 'function') {
+        window.MMGR.reportSuccess(action);
+      }
+    } catch (e) {
+      /* the logbook never breaks the page that reports to it */
+    }
+  }
+
   function api(path, options) {
     var opts = options || {};
     return fetch(path, {
@@ -213,26 +236,33 @@
       '</tbody></table></div>';
   }
 
-  function loadList() {
-    status('Loading applicants...', '');
+  function loadList(quiet) {
+    if (!quiet) {
+      status('Loading applicants...', '');
+    }
     return api('/api/ppc/operator/applicants')
       .then(function (result) {
         if (!result.ok) {
-          status(
+          var why =
             result.status === 404
               ? 'PPC storage is not available yet. Apply migration 0045.'
-              : (result.data && result.data.error) || 'Could not load applicants.',
-            'err'
-          );
-          return;
+              : (result.data && result.data.error) || 'Could not load applicants.';
+          status(why, 'err');
+          reportHandled(why + ' (HTTP ' + result.status + ')', 'operator:ppc-list');
+          return false;
         }
         rows = result.data.applicants || [];
         renderCounts();
         renderList();
-        status(rows.length + ' applicant(s) loaded.', 'ok');
+        if (!quiet) {
+          status(rows.length + ' applicant(s) loaded.', 'ok');
+        }
+        reportSuccess('operator:ppc-list');
+        return true;
       })
       .catch(function () {
         status('The PPC API is unreachable on this host.', 'err');
+        return false;
       });
   }
 
@@ -460,35 +490,54 @@
       '</div></div>';
   }
 
-  function openDetail(id) {
+  function openDetail(id, quiet) {
     selectedId = id;
-    status('Opening applicant...', '');
+    if (!quiet) {
+      status('Opening applicant...', '');
+    }
     return api('/api/ppc/operator/applicants/' + encodeURIComponent(id))
       .then(function (result) {
         if (!result.ok) {
-          status((result.data && result.data.error) || 'Could not open that applicant.', 'err');
-          return;
+          var why = (result.data && result.data.error) || 'Could not open that applicant.';
+          status(why, 'err');
+          reportHandled(why + ' (HTTP ' + result.status + ')', 'operator:ppc-detail');
+          return false;
         }
         detail = result.data;
         renderDetail();
-        status('', '');
+        if (!quiet) {
+          status('', '');
+        }
+        reportSuccess('operator:ppc-detail');
         var host = $('op-ppc-detail');
         if (host && host.scrollIntoView) {
           host.scrollIntoView({ block: 'start', behavior: 'smooth' });
         }
+        return true;
       })
       .catch(function () {
         status('The PPC API is unreachable on this host.', 'err');
+        return false;
       });
   }
 
-  function refreshAfterAction() {
-    return loadList().then(function () {
-      if (selectedId) {
-        return openDetail(selectedId);
-      }
-      return null;
-    });
+  function refreshAfterAction(message, kind) {
+    return loadList(true)
+      .then(function (listed) {
+        if (!listed) {
+          return false;
+        }
+        if (!selectedId) {
+          return true;
+        }
+        return openDetail(selectedId, true);
+      })
+      .then(function (ok) {
+        if (ok && message) {
+          status(message, kind || 'ok');
+        }
+        return ok;
+      });
   }
 
   function setStatus(next) {
@@ -510,11 +559,13 @@
     })
       .then(function (result) {
         if (!result.ok) {
-          status((result.data && result.data.error) || 'The change was refused.', 'err');
+          var why = (result.data && result.data.error) || 'The change was refused.';
+          status(why, 'err');
+          reportHandled(why + ' (HTTP ' + result.status + ')', 'operator:ppc-status');
           return;
         }
-        status('Applicant marked ' + next + '.', 'ok');
-        return refreshAfterAction();
+        reportSuccess('operator:ppc-status');
+        return refreshAfterAction('Applicant marked ' + next + '.', 'ok');
       })
       .catch(function () {
         status('The PPC API is unreachable on this host.', 'err');
@@ -526,6 +577,7 @@
     var body = area ? area.value.trim() : '';
     if (!body) {
       status('Write the note first.', 'err');
+      reportHandled('note refused: empty note', 'operator:ppc-note');
       return;
     }
     api('/api/ppc/operator/applicants/' + encodeURIComponent(selectedId) + '/note', {
@@ -534,11 +586,13 @@
     })
       .then(function (result) {
         if (!result.ok) {
-          status((result.data && result.data.error) || 'The note was refused.', 'err');
+          var why = (result.data && result.data.error) || 'The note was refused.';
+          status(why, 'err');
+          reportHandled(why + ' (HTTP ' + result.status + ')', 'operator:ppc-note');
           return;
         }
-        status('Note saved.', 'ok');
-        return refreshAfterAction();
+        reportSuccess('operator:ppc-note');
+        return refreshAfterAction('Note saved.', 'ok');
       })
       .catch(function () {
         status('The PPC API is unreachable on this host.', 'err');
@@ -568,11 +622,13 @@
       .then(function (result) {
         if (!result.ok) {
           input.checked = !checked;
-          status((result.data && result.data.error) || 'The change was refused.', 'err');
+          var why = (result.data && result.data.error) || 'The change was refused.';
+          status(why, 'err');
+          reportHandled(why + ' (HTTP ' + result.status + ')', 'operator:ppc-item');
           return;
         }
-        status('Item updated and the applicant will see the reason.', 'ok');
-        return refreshAfterAction();
+        reportSuccess('operator:ppc-item');
+        return refreshAfterAction('Item updated and the applicant will see the reason.', 'ok');
       })
       .catch(function () {
         input.checked = !checked;
@@ -590,6 +646,7 @@
     var reason = reasonEl ? reasonEl.value.trim() : '';
     if (!reason) {
       status('Record why the grade changed.', 'err');
+      reportHandled('grade change refused: no reason recorded', 'operator:ppc-grade');
       return;
     }
     api('/api/ppc/operator/applicants/' + encodeURIComponent(selectedId) + '/grade', {
@@ -598,11 +655,16 @@
     })
       .then(function (result) {
         if (!result.ok) {
-          status((result.data && result.data.error) || 'The change was refused.', 'err');
+          var why = (result.data && result.data.error) || 'The change was refused.';
+          status(why, 'err');
+          reportHandled(why + ' (HTTP ' + result.status + ')', 'operator:ppc-grade');
           return;
         }
-        status('Grade changed. The applicant sees the reason on their next load.', 'ok');
-        return refreshAfterAction();
+        reportSuccess('operator:ppc-grade');
+        return refreshAfterAction(
+          'Grade changed. The applicant sees the reason on their next load.',
+          'ok'
+        );
       })
       .catch(function () {
         status('The PPC API is unreachable on this host.', 'err');
@@ -651,13 +713,16 @@
       navigator.clipboard.writeText(text).then(
         function () {
           status('Summary copied.', 'ok');
+          reportSuccess('operator:ppc-copy');
         },
         function () {
           status('Copy failed. Select the applicant name and copy manually.', 'err');
+          reportHandled('copy refused: clipboard write failed', 'operator:ppc-copy');
         }
       );
     } else {
       status('Copy is not available in this browser.', 'err');
+      reportHandled('copy refused: clipboard unavailable', 'operator:ppc-copy');
     }
   }
 
@@ -670,8 +735,13 @@
       .then(function (result) {
         if (!result.ok) {
           host.innerHTML = '<p class="op-empty">Content versions could not be loaded.</p>';
+          reportHandled(
+            'content versions load refused (HTTP ' + result.status + ')',
+            'operator:ppc-versions'
+          );
           return;
         }
+        reportSuccess('operator:ppc-versions');
         var versions = result.data.versions || [];
         if (!versions.length) {
           host.innerHTML = '<p class="op-empty">No version published yet.</p>';
@@ -702,11 +772,12 @@
     var verified = ($('op-ppc-verified') || {}).value || '';
     var notes = ($('op-ppc-version-notes') || {}).value || '';
     var statusEl = $('op-ppc-content-status');
-    if (!/^d{4}-d{2}-d{2}$/.test(version) || !/^d{4}-d{2}-d{2}$/.test(verified)) {
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(version) || !/^\d{4}-\d{2}-\d{2}$/.test(verified)) {
       if (statusEl) {
         statusEl.textContent = 'Use dates in the form 2026-12-01.';
         statusEl.setAttribute('data-kind', 'err');
       }
+      reportHandled('publish refused: dates must be YYYY-MM-DD', 'operator:ppc-publish');
       return;
     }
     api('/api/ppc/operator/content', {
@@ -721,7 +792,16 @@
           statusEl.setAttribute('data-kind', result.ok ? 'ok' : 'err');
         }
         if (result.ok) {
+          reportSuccess('operator:ppc-publish');
           loadVersions();
+        } else {
+          reportHandled(
+            ((result.data && result.data.error) || 'The version was not published.') +
+              ' (HTTP ' +
+              result.status +
+              ')',
+            'operator:ppc-publish'
+          );
         }
       })
       .catch(function () {
@@ -744,7 +824,9 @@
     }
     var refresh = $('op-ppc-refresh');
     if (refresh) {
-      refresh.addEventListener('click', loadList);
+      refresh.addEventListener('click', function () {
+        loadList();
+      });
     }
     var track = $('op-ppc-track');
     if (track) {
