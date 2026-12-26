@@ -90,30 +90,34 @@
 <script src="js/mmgr-perf-boot.js" data-sync="1"></script>
 
 <!-- Boot loading skeleton (hidden by App.init after first paint): mirrors
-     the workspace's above-the-fold layout (header row, three metric cards,
-     one wide card) instead of a spinner. Static markup, token-driven sheen
-     (.skel-box in css/mmgr.css), reduced-motion renders static boxes. -->
+     the dashboard's above-the-fold layout - top bar (back, menu, title,
+     status chip, mode pills, right-side chips), Core Mode banner, Ask bar,
+     Attention and This Week strips, the three-column row (Completion ring,
+     Health score, Next 3 Priority Actions) and the floating AI button.
+     Static markup, token-driven sheen (.skel-box in css/mmgr.css),
+     reduced-motion renders static boxes. -->
 <div id="boot-splash" role="status" aria-live="polite" aria-busy="true" aria-label="Loading project">
   <div class="bs-skel">
-    <!-- header: mirrors #app-header -->
-    <div class="skel-row bs-skel-header">
-      <span class="skel-box skel-avatar"></span>
-      <span class="skel-box skel-line t-lg skel-w-40"></span>
-      <span class="skel-box skel-line skel-w-20"></span>
+    <!-- top bar: mirrors #app-header -->
+    <div class="bs-skel-header">
+      <div class="bs-hdr-left">
+        <span class="skel-box bs-hdr-back" aria-hidden="true"></span>
+        <span class="skel-box bs-hdr-menu" aria-hidden="true"></span>
+        <span class="skel-box skel-line t-lg bs-hdr-title" aria-hidden="true"></span>
+        <span class="skel-box bs-hdr-chip" aria-hidden="true"></span>
+      </div>
+      <!-- mode pills: mirrors .hdr-left .tab-ctrl (Waterfall / Agile / Hybrid) -->
+      <div class="bs-skel-nav" aria-hidden="true">
+        <span class="skel-box skel-sec skel-sec-on"></span>
+        <span class="skel-box skel-sec"></span>
+        <span class="skel-box skel-sec"></span>
+      </div>
+      <div class="bs-hdr-right" aria-hidden="true">
+        <span class="skel-box bs-hdr-note"></span>
+        <span class="skel-box bs-hdr-user"></span>
+      </div>
     </div>
-    <!-- section nav: mirrors #sec-nav (.sec-btn strip) -->
-    <div class="bs-skel-nav" aria-hidden="true">
-      <span class="skel-box skel-sec"></span>
-      <span class="skel-box skel-sec"></span>
-      <span class="skel-box skel-sec"></span>
-      <span class="skel-box skel-sec"></span>
-      <span class="skel-box skel-sec"></span>
-      <span class="skel-box skel-sec skel-sec-on"></span>
-      <span class="skel-box skel-sec"></span>
-    </div>
-    <!-- body: the panel grid beside the rail. The real workspace shell keeps
-         its #app-sidebar rail, so the boot splash mirrors it (B12 audit
-         2026-11-01: the skeleton must read as the same app it reveals). -->
+    <!-- body: the dashboard column beside the rail (B12 audit 2026-11-01) -->
     <div class="bs-skel-body">
       <div class="bs-skel-rail" aria-hidden="true">
         <span class="skel-box skel-dot"></span>
@@ -122,13 +126,81 @@
         <span class="skel-box skel-dot skel-dot-on"></span>
         <span class="skel-box skel-dot"></span>
       </div>
-      <div class="skel-boot-grid">
-        <div class="skel-boot-col"><div class="skel-box skel-card"></div></div>
-        <div class="skel-boot-col"><div class="skel-box skel-card"></div></div>
-        <div class="skel-boot-col"><div class="skel-box skel-card"></div></div>
+      <div class="bs-dash">
+        <!-- Core Mode banner: mirrors #core-callout -->
+        <div class="bs-banner" aria-hidden="true">
+          <div class="bs-banner-txt">
+            <span class="skel-box skel-line bs-w-70"></span>
+            <span class="skel-box skel-line skel-w-40"></span>
+          </div>
+          <div class="bs-banner-btns">
+            <span class="skel-box skel-pill bs-btn"></span>
+            <span class="skel-box skel-pill bs-btn-sm"></span>
+          </div>
+        </div>
+        <!-- Ask bar: mirrors #ai-command-card -->
+        <div class="bs-ask" aria-hidden="true">
+          <span class="skel-box bs-ask-ico"></span>
+          <span class="skel-box skel-line bs-ask-line"></span>
+          <span class="skel-box skel-pill bs-btn-sm"></span>
+        </div>
+        <!-- Attention strip: mirrors #attention-card -->
+        <div class="bs-strip" aria-hidden="true">
+          <span class="skel-box skel-line bs-strip-title"></span>
+          <span class="skel-box skel-line skel-w-60"></span>
+        </div>
+        <!-- This Week strip: mirrors #this-week-card -->
+        <div class="bs-strip" aria-hidden="true">
+          <span class="skel-box skel-line bs-strip-title"></span>
+          <span class="skel-box skel-line skel-w-40"></span>
+        </div>
+        <!-- three-column row: mirrors #panel-dash .g3 -->
+        <div class="skel-boot-grid">
+          <!-- Project Completion: title, ring + figures, major-group rows -->
+          <div class="skel-card bs-card" aria-hidden="true">
+            <span class="skel-box skel-line skel-w-40"></span>
+            <div class="bs-ring-row">
+              <span class="skel-box bs-ring"></span>
+              <div class="bs-ring-meta">
+                <span class="skel-box skel-line skel-w-60"></span>
+                <span class="skel-box skel-line t-lg skel-w-40"></span>
+                <span class="skel-box skel-line skel-w-60"></span>
+              </div>
+            </div>
+            <div class="bs-rows">
+              <span class="skel-box skel-line"></span>
+              <span class="skel-box skel-line"></span>
+            </div>
+          </div>
+          <!-- Project Health: title, score + bar, counter rows with right counts -->
+          <div class="skel-card bs-card" aria-hidden="true">
+            <span class="skel-box skel-line skel-w-40"></span>
+            <div class="bs-score-row">
+              <span class="skel-box bs-score"></span>
+              <span class="skel-box bs-bar"></span>
+            </div>
+            <div class="bs-rows">
+              <div class="bs-row"><span class="skel-box skel-line skel-w-40"></span><span class="skel-box bs-count"></span></div>
+              <div class="bs-row"><span class="skel-box skel-line skel-w-40"></span><span class="skel-box bs-count"></span></div>
+              <div class="bs-row"><span class="skel-box skel-line skel-w-40"></span><span class="skel-box bs-count"></span></div>
+              <div class="bs-row"><span class="skel-box skel-line skel-w-40"></span><span class="skel-box bs-count"></span></div>
+            </div>
+          </div>
+          <!-- Next 3 Priority Actions: title, three task lines, action block -->
+          <div class="skel-card bs-card" aria-hidden="true">
+            <span class="skel-box skel-line skel-w-40"></span>
+            <div class="bs-rows">
+              <span class="skel-box skel-line"></span>
+              <span class="skel-box skel-line bs-w-70"></span>
+              <span class="skel-box skel-line"></span>
+            </div>
+            <span class="skel-box skel-pill bs-btn bs-btn-wide"></span>
+          </div>
+        </div>
       </div>
     </div>
-    <div class="skel-boot-col bs-skel-wide"><div class="skel-box skel-card bs-skel-tall"></div></div>
+    <!-- floating AI button: mirrors #ai-fab -->
+    <span class="skel-box bs-fab" aria-hidden="true"></span>
   </div>
 </div>
 
