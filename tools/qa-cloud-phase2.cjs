@@ -1850,10 +1850,12 @@ function baseState(pid, name) {
     // Note: PID still exists, so authorized requests below the budget return
     // 200 — the property that matters is that valid usage is NOT throttled
     // until the burst actually exceeds the limit.
+    // 2026-12-26: /meta moved to the cloudRead bucket (180/min per code or
+    // account), so the burst runs past 180 instead of the old 30/min general.
     let saw429 = false;
     let sawOk = false;
     let hasRetryAfter = false;
-    for (let i = 1; i <= 140; i++) {
+    for (let i = 1; i <= 200; i++) {
       const r = await fetch(BASE + '/api/cloud/projects/' + PIRD + '/meta', {
         headers: { 'X-Owner-Code': OCR }
       });
@@ -1864,7 +1866,7 @@ function baseState(pid, name) {
         saw429 = true;
         hasRetryAfter = !!r.headers.get('Retry-After');
       }
-      if (saw429 && i > 100) {
+      if (saw429 && i > 190) {
         break;
       }
     }
