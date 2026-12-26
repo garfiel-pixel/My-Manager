@@ -276,7 +276,7 @@ const BODY_CAP = 8192; // T-5: presence-auth carries a projectId + a code
    (reached via INTERNAL_AUTH service binding from the Presence DO)
    ============================================================ */
 async function handlePresenceAuth(request, env) {
-  const rl = await cloudRateCheck(request, 'general', env);
+  const rl = await cloudRateCheck(request, 'presence', env);
   if (rl.limited) {
     return cloudRateLimited(rl.retryAfter);
   }
@@ -573,7 +573,7 @@ export async function routeApi(request, env, url) {
 
     // 4. CLOUD PROJECT ROUTES (/api/cloud/projects)
     if (path === '/api/cloud/projects') {
-      const r = await rl(request, 'general', env);
+      const r = await rl(request, request.method === 'GET' ? 'cloudRead' : 'general', env);
       if (r) {
         return r;
       }
@@ -593,7 +593,11 @@ export async function routeApi(request, env, url) {
     if (cloudMatch) {
       const pid = cloudMatch[1];
       const op = cloudMatch[2];
-      const r = await rl(request, op === 'recover' ? 'recover' : 'general', env);
+      const r = await rl(
+        request,
+        op === 'recover' ? 'recover' : op === 'meta' || op === 'load' ? 'cloudRead' : 'general',
+        env
+      );
       if (r) {
         return r;
       }
@@ -630,7 +634,7 @@ export async function routeApi(request, env, url) {
 
     // DELETED PROJECTS LIST (for Recover UI)
     if (path === '/api/cloud/projects/deleted' && request.method === 'GET') {
-      const r = await rl(request, 'general', env);
+      const r = await rl(request, 'cloudRead', env);
       if (r) {
         return r;
       }
@@ -761,7 +765,7 @@ export async function routeApi(request, env, url) {
     }
     // Caller-side invitation inbox and membership list (RBAC sprint 1).
     if (path === '/api/team/invitations' && request.method === 'GET') {
-      const r = await rl(request, 'general', env);
+      const r = await rl(request, 'cloudRead', env);
       if (r) {
         return r;
       }
@@ -779,7 +783,7 @@ export async function routeApi(request, env, url) {
       return handleTeamInvitationDecline(request, env, Number(teamInviteActionMatch[1]));
     }
     if (path === '/api/team/memberships' && request.method === 'GET') {
-      const r = await rl(request, 'general', env);
+      const r = await rl(request, 'cloudRead', env);
       if (r) {
         return r;
       }
@@ -787,7 +791,7 @@ export async function routeApi(request, env, url) {
     }
     const teamListMatch = path.match(/^\/api\/cloud\/projects\/([A-Za-z0-9_-]{1,64})\/team$/);
     if (teamListMatch) {
-      const r = await rl(request, 'general', env);
+      const r = await rl(request, request.method === 'GET' ? 'cloudRead' : 'general', env);
       if (r) {
         return r;
       }
@@ -890,7 +894,7 @@ export async function routeApi(request, env, url) {
 
     // 5. CLOUD PREFS / PRESENCE
     if (path === '/api/cloud/prefs/theme') {
-      const r = await rl(request, 'general', env);
+      const r = await rl(request, request.method === 'GET' ? 'cloudRead' : 'general', env);
       if (r) {
         return r;
       }
@@ -902,7 +906,7 @@ export async function routeApi(request, env, url) {
       }
     }
     if (path === '/api/cloud/presence') {
-      const r = await rl(request, 'general', env);
+      const r = await rl(request, 'presence', env);
       if (r) {
         return r;
       }
@@ -911,7 +915,7 @@ export async function routeApi(request, env, url) {
 
     // 5b. CALC WORKSPACE (client-docs W5: everything follows the account)
     if (path === '/api/calc/workspace') {
-      const r = await rl(request, 'general', env);
+      const r = await rl(request, request.method === 'GET' ? 'cloudRead' : 'general', env);
       if (r) {
         return r;
       }
@@ -928,7 +932,7 @@ export async function routeApi(request, env, url) {
       /^\/api\/cloud\/projects\/([A-Za-z0-9_-]{1,64})\/offline-copies$/
     );
     if (offlineListMatch) {
-      const r = await rl(request, 'general', env);
+      const r = await rl(request, request.method === 'GET' ? 'cloudRead' : 'general', env);
       if (r) {
         return r;
       }
@@ -953,7 +957,7 @@ export async function routeApi(request, env, url) {
     // 7. CLOUD REVIEW QUEUE
     const reviewListMatch = path.match(/^\/api\/cloud\/projects\/([A-Za-z0-9_-]{1,64})\/reviews$/);
     if (reviewListMatch && request.method === 'GET') {
-      const r = await rl(request, 'general', env);
+      const r = await rl(request, 'cloudRead', env);
       if (r) {
         return r;
       }
@@ -1142,7 +1146,7 @@ export async function routeApi(request, env, url) {
       /^\/api\/cloud\/projects\/([A-Za-z0-9_-]{1,64})\/editors$/
     );
     if (cloudEditorsMatch) {
-      const r = await rl(request, 'general', env);
+      const r = await rl(request, request.method === 'GET' ? 'cloudRead' : 'general', env);
       if (r) {
         return r;
       }
@@ -1170,7 +1174,7 @@ export async function routeApi(request, env, url) {
       /^\/api\/cloud\/projects\/([A-Za-z0-9_-]{1,64})\/api-keys$/
     );
     if (cloudApiKeysMatch) {
-      const r = await rl(request, 'general', env);
+      const r = await rl(request, request.method === 'GET' ? 'cloudRead' : 'general', env);
       if (r) {
         return r;
       }
@@ -1204,7 +1208,7 @@ export async function routeApi(request, env, url) {
       /^\/api\/cloud\/projects\/([A-Za-z0-9_-]{1,64})\/client-codes$/
     );
     if (cloudClientMatch) {
-      const r = await rl(request, 'general', env);
+      const r = await rl(request, request.method === 'GET' ? 'cloudRead' : 'general', env);
       if (r) {
         return r;
       }
@@ -1608,7 +1612,7 @@ export async function routeApi(request, env, url) {
 
     // 13. BILLING ROUTES
     if (path === '/api/billing/status' && request.method === 'GET') {
-      const r = await rl(request, 'general', env);
+      const r = await rl(request, 'cloudRead', env);
       if (r) {
         return r;
       }

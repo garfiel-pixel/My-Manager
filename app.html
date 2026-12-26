@@ -844,9 +844,15 @@ function isUnlocked(id){ return localStorage.getItem('mmgr_unlocked_'+id) === '1
 let _cloudSync = null;   /* projectId -> updatedAt (ISO string) */
 async function fetchCloudSync(){
   try {
-    var res = await fetch('/api/cloud/projects', { method: 'GET', credentials: 'same-origin' });
-    if (!res.ok) { _cloudSync = null; return; }
-    var data = await res.json().catch(function(){ return null; });
+    var read = window.__mmgrReadCloudProjects;
+    var out = read ? await read(false) : null;
+    if (!out) {
+      var res = await fetch('/api/cloud/projects', { method: 'GET', credentials: 'same-origin' });
+      var raw = await res.json().catch(function(){ return null; });
+      out = { status: res.status, ok: res.ok, data: raw };
+    }
+    if (!out.ok) { _cloudSync = null; return; }
+    var data = out.data;
     var map = {};
     ((data && data.projects) || []).forEach(function(x){ if (x && x.projectId) map[x.projectId] = x.updatedAt || ''; });
     _cloudSync = map;

@@ -1353,9 +1353,9 @@ var MMGR = window.MMGR || {};
       );
       close();
       if (ns.Cloud && ns.Cloud.cloudReviewList) {
-        ns.Cloud.cloudReviewList();
+        ns.Cloud.cloudReviewList(true);
       }
-      refreshBadge();
+      refreshBadge(true);
     } catch (e) {
       toast('Cloud is unavailable on this host (needs the Worker API).', 'err');
     }
@@ -1394,9 +1394,9 @@ var MMGR = window.MMGR || {};
       toast('Rejected - the reason goes back to the AI client.', 'ok');
       close();
       if (ns.Cloud && ns.Cloud.cloudReviewList) {
-        ns.Cloud.cloudReviewList();
+        ns.Cloud.cloudReviewList(true);
       }
-      refreshBadge();
+      refreshBadge(true);
     } catch (e) {
       toast('Cloud is unavailable on this host (needs the Worker API).', 'err');
     }
@@ -1413,7 +1413,11 @@ var MMGR = window.MMGR || {};
 
   // ---- header notice -----------------------------------------------------
 
-  async function refreshBadge() {
+  // SHARED BADGE READ (owner report 2026-12-26): the boot badge and the review
+  // queue render asked /reviews separately. One in-flight promise + a short
+  // TTL; force skips the cache after an accept/reject or an explicit refresh.
+  let _badgeRead = null; // { at, pending, promise }
+  function refreshBadge(force) {
     const bell = document.getElementById('apv-bell');
     const n = document.getElementById('apv-bell-n');
     if (!bell || !n) {
@@ -1422,28 +1426,49 @@ var MMGR = window.MMGR || {};
     if (!ns.Cloud || !ns.Cloud.getCode) {
       return;
     }
-    try {
-      const res = await fetch('/api/cloud/projects/' + encodeURIComponent(pid()) + '/reviews', {
-        method: 'GET',
-        credentials: 'same-origin',
-        headers: ownerHeaders()
-      });
-      const data = await res.json().catch(function () {
-        return {};
-      });
-      const list = data.proposals || data.reviews || [];
-      const waiting = list.filter(x => x.status === 'pending').length;
-      n.textContent = String(waiting);
-      bell.classList.toggle('is-hide', waiting === 0);
-      bell.setAttribute(
-        'aria-label',
-        waiting === 0
-          ? 'No proposals waiting for review'
-          : waiting + ' proposal' + (waiting === 1 ? '' : 's') + ' waiting for review'
-      );
-    } catch (e) {
-      bell.classList.add('is-hide');
+    const now = Date.now();
+    if (force) {
+      _badgeRead = null;
     }
+    if (_badgeRead && (_badgeRead.pending || now - _badgeRead.at < 3000)) {
+      return _badgeRead.promise;
+    }
+    const entry = { at: now, pending: true, promise: null };
+    entry.promise = (async function () {
+      try {
+        const res = await fetch('/api/cloud/projects/' + encodeURIComponent(pid()) + '/reviews', {
+          method: 'GET',
+          credentials: 'same-origin',
+          headers: ownerHeaders()
+        });
+        const data = await res.json().catch(function () {
+          return {};
+        });
+        if (!res.ok || !data.ok) {
+          _badgeRead = null;
+          bell.classList.add('is-hide');
+          return;
+        }
+        const list = data.proposals || data.reviews || [];
+        const waiting = list.filter(x => x.status === 'pending').length;
+        n.textContent = String(waiting);
+        bell.classList.toggle('is-hide', waiting === 0);
+        bell.setAttribute(
+          'aria-label',
+          waiting === 0
+            ? 'No proposals waiting for review'
+            : waiting + ' proposal' + (waiting === 1 ? '' : 's') + ' waiting for review'
+        );
+      } catch (e) {
+        _badgeRead = null;
+        bell.classList.add('is-hide');
+      }
+    })().then(function () {
+      entry.pending = false;
+      entry.at = Date.now();
+    });
+    _badgeRead = entry;
+    return entry.promise;
   }
 
   function openLatest() {
