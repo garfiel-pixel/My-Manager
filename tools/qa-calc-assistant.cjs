@@ -978,9 +978,26 @@ async function copyAndAutogrow(browser, errors) {
   );
 
   // CA3/CA4: send a question, then the answer carries a working copy button.
+  // The standing greeting row already carries a copy button, so waiting for
+  // the generic selector resolves before the reply lands (flaked on CI
+  // 2026-12-27). Wait for a NEW assistant row whose copy payload is bound.
+  const rowsBefore = await page.evaluate(
+    () => document.querySelectorAll('.bcp-ai-log .bcp-ai-msg.ai').length
+  );
   await page.fill('[data-cai=input]', 'what is the net wall area?');
   await page.click('[data-cai=send]');
-  await page.waitForSelector('.bcp-ai-log .bcp-ai-msg.ai .bcp-ai-copy', { timeout: 15000 });
+  await page.waitForFunction(
+    n => {
+      const rows = document.querySelectorAll('.bcp-ai-log .bcp-ai-msg.ai');
+      if (rows.length <= n) {
+        return false;
+      }
+      const last = rows[rows.length - 1];
+      return !!(last && last.querySelector('.bcp-ai-copy') && last.getAttribute('data-copy'));
+    },
+    rowsBefore,
+    { timeout: 15000 }
+  );
   const wired = await page.evaluate(() => {
     // The first assistant row is the standing greeting; the answer to the
     // question is the LAST one, which is what must carry the copy affordance.
