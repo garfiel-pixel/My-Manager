@@ -1786,3 +1786,15 @@ Retry-After. project.html, calculator.html, app.html, css/mmgr.css,
 js/calculator-page.js, js/mmgr-cloud-dash.js, js/mmgr-cloud.js,
 js/mmgr-approval.js are SHELL assets, so returning clients must refetch.
 No inline script changed - CSP hashes stay.
+
+v738 - SKELETON LAYOUT-MATCH PASS (owner report 2026-12-26). The project
+boot skeleton was re-measured against the real dashboard at 1440 / 900 /
+390: the off-canvas rail is hidden, the Core Mode banner is gone, a view
+caption line sits above the Ask bar, the Attention/This Week cards use the
+real icon-left/title-right/count-right layout, the Completion ring is
+120px, Health shows seven status rows and Why?, a Today Decision card and
+both floating buttons (calculator above the dock, AI in the corner) are
+added, and the header wraps at tablet/phone widths like #app-header. The
+three-column row keeps 3 columns down to 769px, 2 columns to 521px, then
+1 column. project.html and css/mmgr.css are SHELL assets, so returning
+clients must refetch. No inline script changed - CSP hashes stay.

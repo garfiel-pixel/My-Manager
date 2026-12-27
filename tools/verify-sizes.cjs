@@ -207,7 +207,13 @@ const EXACT = {
   // (top bar, Core Mode banner, Ask bar, Attention/This Week strips, the
   // Completion/Health/Next-3 cards and the floating AI button); static
   // markup only, hidden by App.init as before.
-  'project.html': 236500,
+  // 2026-12-26 (skeleton layout-match pass): 236500 -> 239000 (237559
+  // measured). The boot splash was re-measured against the real dashboard at
+  // 1440/900/390: the view caption (.vl), the two-column icon/title strips,
+  // the seven Health status rows, Today's Decision card, both floating buttons
+  // and the real header brand/menu/utility-icon shapes added ~2.5 KB of
+  // static markup; hidden by App.init as before.
+  'project.html': 239000,
   'calculator.html': 80000,
   // 2026-11-10 (Theme pack): raised 140000 -> 143000 for the Customize modal
   // markup (themes grid, appearance/performance rows, account section) added to
