@@ -90,12 +90,15 @@
 <script src="js/mmgr-perf-boot.js" data-sync="1"></script>
 
 <!-- Boot loading skeleton (hidden by App.init after first paint): mirrors
-     the dashboard's above-the-fold layout - top bar (back, menu, title,
-     status chip, mode pills, right-side chips), Core Mode banner, Ask bar,
-     Attention and This Week strips, the three-column row (Completion ring,
-     Health score, Next 3 Priority Actions) and the floating AI button.
-     Static markup, token-driven sheen (.skel-box in css/mmgr.css),
-     reduced-motion renders static boxes. -->
+     the real dashboard above the fold at desktop, tablet and phone widths -
+     top bar (Projects back link, menu, brand title, status chip, mode pills,
+     Not-backed-up + utility icons), view caption (.vl), Ask bar, Attention
+     and This Week cards, the three-column row (Completion ring, Health
+     score + status rows, Next 3 Priority Actions), Today's Decision card and
+     the two floating buttons (calculator + AI). The .bs-skel-rail stays in
+     the DOM for the B12 parity gate but is hidden like the real off-canvas
+     #app-sidebar. Static markup, token-driven sheen (.skel-box in
+     css/mmgr.css), reduced-motion renders static boxes. -->
 <div id="boot-splash" role="status" aria-live="polite" aria-busy="true" aria-label="Loading project">
   <div class="bs-skel">
     <!-- top bar: mirrors #app-header -->
@@ -103,22 +106,29 @@
       <div class="bs-hdr-left">
         <span class="skel-box bs-hdr-back" aria-hidden="true"></span>
         <span class="skel-box bs-hdr-menu" aria-hidden="true"></span>
-        <span class="skel-box skel-line t-lg bs-hdr-title" aria-hidden="true"></span>
+        <span class="bs-hdr-brand" aria-hidden="true">
+          <span class="skel-box bs-hdr-logo"></span>
+          <span class="skel-box skel-line bs-hdr-title"></span>
+        </span>
         <span class="skel-box bs-hdr-chip" aria-hidden="true"></span>
-      </div>
-      <!-- mode pills: mirrors .hdr-left .tab-ctrl (Waterfall / Agile / Hybrid) -->
-      <div class="bs-skel-nav" aria-hidden="true">
-        <span class="skel-box skel-sec skel-sec-on"></span>
-        <span class="skel-box skel-sec"></span>
-        <span class="skel-box skel-sec"></span>
+        <!-- mode pills: mirrors .hdr-left .tab-ctrl (Waterfall / Agile / Hybrid) -->
+        <div class="bs-skel-nav" aria-hidden="true">
+          <span class="skel-box skel-sec skel-sec-on"></span>
+          <span class="skel-box skel-sec"></span>
+          <span class="skel-box skel-sec"></span>
+        </div>
       </div>
       <div class="bs-hdr-right" aria-hidden="true">
         <span class="skel-box bs-hdr-note"></span>
-        <span class="skel-box bs-hdr-user"></span>
+        <span class="skel-box bs-hdr-ico"></span>
+        <span class="skel-box bs-hdr-ico"></span>
+        <span class="skel-box bs-hdr-ico"></span>
       </div>
     </div>
-    <!-- body: the dashboard column beside the rail (B12 audit 2026-11-01) -->
+    <!-- body: mirrors #app-main (.vl caption + #panel-dash) -->
     <div class="bs-skel-body">
+      <!-- off-canvas sidebar: the real #app-sidebar sits off-screen at rest;
+           kept in the DOM so the B12 rail-parity gate still finds its dots -->
       <div class="bs-skel-rail" aria-hidden="true">
         <span class="skel-box skel-dot"></span>
         <span class="skel-box skel-dot"></span>
@@ -126,81 +136,97 @@
         <span class="skel-box skel-dot skel-dot-on"></span>
         <span class="skel-box skel-dot"></span>
       </div>
-      <div class="bs-dash">
-        <!-- Core Mode banner: mirrors #core-callout -->
-        <div class="bs-banner" aria-hidden="true">
-          <div class="bs-banner-txt">
-            <span class="skel-box skel-line bs-w-70"></span>
-            <span class="skel-box skel-line skel-w-40"></span>
-          </div>
-          <div class="bs-banner-btns">
-            <span class="skel-box skel-pill bs-btn"></span>
+      <div class="bs-main">
+        <!-- view caption: mirrors .vl ("My MaNaGeR , Waterfall View") -->
+        <div class="bs-vl" aria-hidden="true">
+          <span class="skel-box skel-line bs-vl-line"></span>
+        </div>
+        <div class="bs-dash">
+          <!-- Ask bar: mirrors #ai-command-card -->
+          <div class="bs-ask" aria-hidden="true">
+            <span class="skel-box bs-ask-ico"></span>
+            <span class="skel-box skel-line bs-ask-line"></span>
             <span class="skel-box skel-pill bs-btn-sm"></span>
           </div>
-        </div>
-        <!-- Ask bar: mirrors #ai-command-card -->
-        <div class="bs-ask" aria-hidden="true">
-          <span class="skel-box bs-ask-ico"></span>
-          <span class="skel-box skel-line bs-ask-line"></span>
-          <span class="skel-box skel-pill bs-btn-sm"></span>
-        </div>
-        <!-- Attention strip: mirrors #attention-card -->
-        <div class="bs-strip" aria-hidden="true">
-          <span class="skel-box skel-line bs-strip-title"></span>
-          <span class="skel-box skel-line skel-w-60"></span>
-        </div>
-        <!-- This Week strip: mirrors #this-week-card -->
-        <div class="bs-strip" aria-hidden="true">
-          <span class="skel-box skel-line bs-strip-title"></span>
-          <span class="skel-box skel-line skel-w-40"></span>
-        </div>
-        <!-- three-column row: mirrors #panel-dash .g3 -->
-        <div class="skel-boot-grid">
-          <!-- Project Completion: title, ring + figures, major-group rows -->
-          <div class="skel-card bs-card" aria-hidden="true">
-            <span class="skel-box skel-line skel-w-40"></span>
-            <div class="bs-ring-row">
-              <span class="skel-box bs-ring"></span>
-              <div class="bs-ring-meta">
-                <span class="skel-box skel-line skel-w-60"></span>
-                <span class="skel-box skel-line t-lg skel-w-40"></span>
-                <span class="skel-box skel-line skel-w-60"></span>
+          <!-- Attention card: mirrors #attention-card (icon left, title right,
+               message left, count right) -->
+          <div class="bs-strip" aria-hidden="true">
+            <div class="bs-strip-head">
+              <span class="skel-box bs-strip-ico"></span>
+              <span class="skel-box skel-line bs-strip-title"></span>
+            </div>
+            <div class="bs-strip-body">
+              <span class="skel-box skel-line bs-strip-msg"></span>
+              <span class="bs-strip-stat">
+                <span class="skel-box bs-strip-dot"></span>
+                <span class="skel-box skel-line bs-strip-num"></span>
+              </span>
+            </div>
+          </div>
+          <!-- This Week card: mirrors #this-week-card -->
+          <div class="bs-strip" aria-hidden="true">
+            <div class="bs-strip-head">
+              <span class="skel-box bs-strip-ico"></span>
+              <span class="skel-box skel-line bs-strip-title"></span>
+            </div>
+            <div class="bs-strip-body">
+              <span class="skel-box skel-line bs-strip-msg"></span>
+            </div>
+          </div>
+          <!-- three-column row: mirrors #panel-dash .g3 -->
+          <div class="skel-boot-grid">
+            <!-- Project Completion: title, ring + figures -->
+            <div class="skel-card bs-card bs-card-completion" aria-hidden="true">
+              <span class="skel-box skel-line bs-card-title bs-title-w1"></span>
+              <div class="bs-ring-row">
+                <span class="skel-box bs-ring"></span>
+                <div class="bs-ring-meta">
+                  <span class="skel-box skel-line bs-line-sm bs-w-56"></span>
+                  <span class="skel-box skel-line bs-line-xl bs-w-28"></span>
+                  <span class="skel-box skel-line bs-line-sm bs-w-64"></span>
+                </div>
               </div>
             </div>
-            <div class="bs-rows">
-              <span class="skel-box skel-line"></span>
-              <span class="skel-box skel-line"></span>
+            <!-- Project Health: title, score + bar, status rows, Why? -->
+            <div class="skel-card bs-card bs-card-health" aria-hidden="true">
+              <span class="skel-box skel-line bs-card-title bs-title-w2"></span>
+              <div class="bs-score-row">
+                <span class="skel-box bs-score"></span>
+                <span class="skel-box bs-bar"></span>
+              </div>
+              <div class="bs-rows">
+                <div class="bs-row"><span class="skel-box skel-line bs-row-label bs-w-48"></span><span class="bs-row-end"><span class="skel-box bs-row-dot"></span><span class="skel-box skel-line bs-count"></span></span></div>
+                <div class="bs-row"><span class="skel-box skel-line bs-row-label bs-w-40"></span><span class="bs-row-end"><span class="skel-box bs-row-dot"></span><span class="skel-box skel-line bs-count"></span></span></div>
+                <div class="bs-row"><span class="skel-box skel-line bs-row-label bs-w-48"></span><span class="bs-row-end"><span class="skel-box bs-row-dot"></span><span class="skel-box skel-line bs-count"></span></span></div>
+                <div class="bs-row"><span class="skel-box skel-line bs-row-label bs-w-36"></span><span class="bs-row-end"><span class="skel-box bs-row-dot"></span><span class="skel-box skel-line bs-count"></span></span></div>
+                <div class="bs-row"><span class="skel-box skel-line bs-row-label bs-w-44"></span><span class="bs-row-end"><span class="skel-box bs-row-dot"></span><span class="skel-box skel-line bs-count"></span></span></div>
+                <div class="bs-row"><span class="skel-box skel-line bs-row-label bs-w-40"></span><span class="bs-row-end"><span class="skel-box bs-row-dot"></span><span class="skel-box skel-line bs-count"></span></span></div>
+                <div class="bs-row"><span class="skel-box skel-line bs-row-label bs-w-52"></span><span class="bs-row-end"><span class="skel-box bs-row-dot"></span><span class="skel-box skel-line bs-count"></span></span></div>
+              </div>
+              <span class="skel-box skel-line bs-why"></span>
+            </div>
+            <!-- Next 3 Priority Actions: title, message line, action button -->
+            <div class="skel-card bs-card bs-card-next" aria-hidden="true">
+              <span class="skel-box skel-line bs-card-title bs-title-w3"></span>
+              <span class="skel-box skel-line bs-line-sm bs-w-80"></span>
+              <span class="skel-box skel-pill bs-btn"></span>
             </div>
           </div>
-          <!-- Project Health: title, score + bar, counter rows with right counts -->
-          <div class="skel-card bs-card" aria-hidden="true">
-            <span class="skel-box skel-line skel-w-40"></span>
-            <div class="bs-score-row">
-              <span class="skel-box bs-score"></span>
-              <span class="skel-box bs-bar"></span>
+          <!-- Today's Decision: mirrors #today-decision-card -->
+          <div class="bs-today" aria-hidden="true">
+            <div class="bs-today-head">
+              <span class="skel-box bs-strip-ico"></span>
+              <span class="skel-box skel-line bs-today-title"></span>
+              <span class="skel-box skel-line bs-today-sub"></span>
             </div>
-            <div class="bs-rows">
-              <div class="bs-row"><span class="skel-box skel-line skel-w-40"></span><span class="skel-box bs-count"></span></div>
-              <div class="bs-row"><span class="skel-box skel-line skel-w-40"></span><span class="skel-box bs-count"></span></div>
-              <div class="bs-row"><span class="skel-box skel-line skel-w-40"></span><span class="skel-box bs-count"></span></div>
-              <div class="bs-row"><span class="skel-box skel-line skel-w-40"></span><span class="skel-box bs-count"></span></div>
-            </div>
-          </div>
-          <!-- Next 3 Priority Actions: title, three task lines, action block -->
-          <div class="skel-card bs-card" aria-hidden="true">
-            <span class="skel-box skel-line skel-w-40"></span>
-            <div class="bs-rows">
-              <span class="skel-box skel-line"></span>
-              <span class="skel-box skel-line bs-w-70"></span>
-              <span class="skel-box skel-line"></span>
-            </div>
-            <span class="skel-box skel-pill bs-btn bs-btn-wide"></span>
+            <span class="skel-box skel-line bs-today-line"></span>
           </div>
         </div>
       </div>
     </div>
-    <!-- floating AI button: mirrors #ai-fab -->
-    <span class="skel-box bs-fab" aria-hidden="true"></span>
+    <!-- floating buttons: mirror #calc-fab and #ai-fab -->
+    <span class="skel-box bs-fab bs-fab-calc" aria-hidden="true"></span>
+    <span class="skel-box bs-fab bs-fab-ai" aria-hidden="true"></span>
   </div>
 </div>
 

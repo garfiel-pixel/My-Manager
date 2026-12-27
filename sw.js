@@ -18,7 +18,7 @@
    and every client that installs the worker was downloading them.
    Bump CACHE below on any shell change; add the why to the ledger.
    ============================================================ */
-const CACHE = 'mmgr-shell-v737';
+const CACHE = 'mmgr-shell-v738';
 
 const SHELL = [
   './',

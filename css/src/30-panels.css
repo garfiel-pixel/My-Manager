@@ -3932,9 +3932,11 @@ button.rel-badge {
   width: 100%;
   padding: 6px 4px;
 }
-/* Dashboard boot skeleton (owner 2026-12-26): full-width, region-mirroring.
-   The region classes keep the B12 parity hooks (.bs-skel-header,
-   .bs-skel-nav/.skel-sec, .bs-skel-rail/.skel-dot, .skel-boot-grid/.skel-card). */
+/* Dashboard boot skeleton (owner 2026-12-26; layout-matched pass): full-width
+   and region-mirroring, measured against the real dashboard in its default
+   closed-sidebar state at 1440 / 900 / 390. The region classes keep the B12
+   parity hooks (.bs-skel-header, .bs-skel-nav/.skel-sec,
+   .bs-skel-rail/.skel-dot, .skel-boot-grid/.skel-card). */
 .bs-skel {
   display: flex;
   flex-direction: column;
@@ -3942,89 +3944,123 @@ button.rel-badge {
   height: 100%;
   min-height: 0;
 }
+/* header: mirrors #app-header (flex-wrap, 12px 24px padding, 64px at rest) */
 .bs-skel-header {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 16px 20px;
   flex-wrap: wrap;
+  gap: 20px;
   padding: 12px 24px;
-  min-height: var(--hdr-h, 64px);
   background: var(--card);
   border-bottom: 1px solid var(--border);
   flex-shrink: 0;
 }
-.bs-hdr-left,
-.bs-hdr-right {
+.bs-hdr-left {
   display: flex;
   align-items: center;
-  gap: 12px;
+  flex-wrap: wrap;
+  gap: 10px 18px;
   min-width: 0;
 }
 .bs-hdr-right {
+  display: flex;
+  align-items: center;
+  gap: 10px;
   margin-left: auto;
+  flex-shrink: 0;
 }
 .bs-hdr-back {
-  width: 86px;
-  height: 30px;
-  border-radius: var(--radius-rect, 10px);
+  width: 70px;
+  height: 14px;
+  border-radius: 6px;
   flex-shrink: 0;
 }
 .bs-hdr-menu {
   width: 34px;
   height: 34px;
-  border-radius: 10px;
+  border-radius: var(--radius-rect, 10px);
+  flex-shrink: 0;
+}
+.bs-hdr-brand {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  min-width: 0;
+  flex-shrink: 0;
+}
+.bs-hdr-logo {
+  width: 20px;
+  height: 20px;
+  border-radius: 5px;
   flex-shrink: 0;
 }
 .bs-hdr-title {
-  width: min(260px, 26vw);
+  width: 112px;
+  height: 16px;
   flex-shrink: 0;
 }
 .bs-hdr-chip {
-  width: 76px;
-  height: 28px;
-  border-radius: var(--radius-rect, 10px);
+  width: 74px;
+  height: 14px;
+  border-radius: 6px;
   flex-shrink: 0;
 }
 .bs-hdr-note {
-  width: 96px;
+  width: 92px;
+  height: 12px;
+  border-radius: 6px;
+  flex-shrink: 0;
+}
+.bs-hdr-ico {
+  width: 28px;
   height: 28px;
-  border-radius: var(--radius-rect, 10px);
+  border-radius: 8px;
   flex-shrink: 0;
 }
-.bs-hdr-user {
-  width: 112px;
-  height: 32px;
-  border-radius: var(--radius-rect, 10px);
-  flex-shrink: 0;
+/* Mode pills inside the header: mirrors .tab-ctrl / .tab-btn (track pill
+   container, 4px pad, 31px buttons, gold active pill). */
+.bs-skel-header .bs-skel-nav {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  width: auto;
+  flex: 0 0 auto;
+  padding: 4px;
+  border-radius: 100px;
+  background: var(--track-bg, var(--skel-base));
 }
-/* Mode pills inside the header: mirrors .tab-ctrl / .tab-btn. */
 .skel-sec {
   height: 28px;
   flex: 1 1 70px;
   min-width: 64px;
   border-radius: var(--radius-rect, 10px);
 }
-.bs-skel-header .bs-skel-nav {
-  display: flex;
-  gap: 6px;
-  width: auto;
-  flex: 0 1 auto;
-}
 .bs-skel-header .skel-sec {
-  flex: 0 0 68px;
+  flex: 0 0 93px;
   min-width: 0;
-  height: 30px;
+  height: 31px;
+  border-radius: 100px;
+  background: var(--card);
+  opacity: 0.85;
+}
+.bs-skel-header .skel-sec:nth-child(2) {
+  flex-basis: 69px;
+}
+.bs-skel-header .skel-sec:nth-child(3) {
+  flex-basis: 79px;
 }
 .skel-sec-on {
-  /* mirrors the active .tab-btn: a touch of the gold accent edge */
-  border: 1px solid var(--gold-ink, rgba(212, 175, 55, 0.5));
-  box-shadow: 0 0 0 1px var(--gold-ink, rgba(212, 175, 55, 0.18)) inset;
+  /* mirrors the active .tab-btn: solid gold pill */
+  background: var(--gold) !important;
+  opacity: 0.7 !important;
 }
+/* body: mirrors #app-main (.vl caption + #panel-dash). The real #app-sidebar
+   is off-canvas at rest, so the rail stays in the DOM for the B12 gate but is
+   hidden - the closed-sidebar dashboard has no visible rail. */
 .bs-skel-body {
   display: flex;
   align-items: flex-start;
-  gap: 14px;
   width: 100%;
   max-width: 1600px;
   margin: 0 auto;
@@ -4032,15 +4068,15 @@ button.rel-badge {
   flex: 1 1 auto;
   min-height: 0;
   overflow: hidden;
+  box-sizing: border-box;
+}
+@media (min-width: 1200px) {
+  .bs-skel-body {
+    max-width: none;
+  }
 }
 .bs-skel-rail {
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
-  align-items: center;
-  width: 24px;
-  flex-shrink: 0;
-  padding-top: 8px;
+  display: none;
 }
 .skel-dot {
   width: 10px;
@@ -4053,123 +4089,210 @@ button.rel-badge {
   height: 14px;
   background: var(--gold-ink, rgba(212, 175, 55, 0.55));
 }
-.bs-dash {
+.bs-main {
   flex: 1 1 auto;
   min-width: 0;
-  display: flex;
-  flex-direction: column;
-  gap: 18px;
 }
-/* Core Mode banner: mirrors .core-callout (neutral, never promises the tip). */
-.bs-banner {
+/* view caption: mirrors .vl (uppercase caption line with a bottom rule) */
+.bs-vl {
   display: flex;
   align-items: center;
-  justify-content: space-between;
-  gap: 14px;
-  flex-wrap: wrap;
-  background: var(--card);
-  border: 1px solid var(--border);
-  border-radius: var(--squircle-md, 20px);
-  padding: 14px 18px;
+  height: 26px;
+  padding: 5px 0;
+  margin-bottom: 14px;
+  border-bottom: 1px solid var(--border);
+  box-sizing: border-box;
 }
-.bs-banner-txt {
+.bs-vl-line {
+  width: 170px;
+  height: 9px;
+  border-radius: 4px;
+}
+.bs-dash {
   display: flex;
   flex-direction: column;
-  gap: 8px;
-  flex: 1 1 260px;
+  gap: 20px;
   min-width: 0;
 }
-.bs-banner-btns {
-  display: flex;
-  gap: 8px;
-  align-items: center;
-  flex-shrink: 0;
-}
-.bs-w-70 {
-  width: 70%;
-}
-/* Ask bar: mirrors #ai-command-card. */
+/* Ask bar: mirrors #ai-command-card (46px tall, 8px 10px padding). */
 .bs-ask {
   display: flex;
   align-items: center;
-  gap: 12px;
+  gap: 10px;
+  height: 46px;
+  padding: 8px 10px;
+  box-sizing: border-box;
   background: var(--card);
   border: 1px solid var(--border);
   border-radius: var(--squircle-md, 20px);
-  padding: 12px 16px;
 }
 .bs-ask-ico {
-  width: 28px;
-  height: 28px;
+  width: 16px;
+  height: 16px;
   border-radius: 50%;
   flex-shrink: 0;
 }
 .bs-ask-line {
   flex: 1 1 auto;
-  height: 14px;
+  height: 12px;
   min-width: 0;
 }
-/* Attention / This Week strips: mirrors the dashboard cards. */
+/* Attention / This Week cards: mirror #attention-card / #this-week-card
+   (icon left, title right, message left, count right). */
 .bs-strip {
   display: flex;
   flex-direction: column;
-  gap: 10px;
+  gap: 12px;
+  padding: 20px 24px;
+  box-sizing: border-box;
   background: var(--card);
   border: 1px solid var(--border);
   border-radius: var(--squircle-md, 20px);
-  padding: 16px 20px;
+}
+.bs-strip-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  height: 17px;
+}
+.bs-strip-ico {
+  width: 15px;
+  height: 15px;
+  border-radius: 4px;
+  flex-shrink: 0;
 }
 .bs-strip-title {
-  width: 120px;
-  height: 12px;
+  width: 96px;
+  height: 10px;
+  border-radius: 4px;
+}
+.bs-strip-body {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  min-height: 21px;
+}
+.bs-strip-msg {
+  width: min(220px, 60%);
+  height: 13px;
+  border-radius: 5px;
+}
+.bs-strip-stat {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-shrink: 0;
+}
+.bs-strip-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+}
+.bs-strip-num {
+  width: 14px;
+  height: 13px;
+  border-radius: 4px;
 }
 /* Action blocks: stand-ins for the real buttons. */
 .bs-btn {
-  width: 150px;
-  height: 30px;
+  width: 92px;
+  height: 28px;
   flex-shrink: 0;
 }
 .bs-btn-sm {
-  width: 64px;
-  height: 30px;
+  width: 50px;
+  height: 28px;
   flex-shrink: 0;
 }
-.bs-btn-wide {
-  width: 60%;
-  margin-top: auto;
-}
-/* Three-column row: mirrors #panel-dash .g3 (Completion / Health / Next 3). */
+/* Three-column row: mirrors #panel-dash .g3 (Completion / Health / Next 3).
+   Cards are equal-height rows (470px at desktop) like the real g3 cards. */
 .skel-boot-grid {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 18px;
   width: 100%;
+  align-items: stretch;
 }
 .bs-card {
   display: flex;
   flex-direction: column;
-  gap: 14px;
+  gap: 12px;
   height: auto;
-  min-height: 210px;
+  min-height: 470px;
   padding: 20px 24px;
+  box-sizing: border-box;
   background: var(--card);
   border: 1px solid var(--border);
   border-radius: var(--squircle-md, 20px);
   min-width: 0;
 }
+.bs-card-title {
+  height: 10px;
+  border-radius: 4px;
+  flex-shrink: 0;
+}
+.bs-title-w1 {
+  width: 140px;
+}
+.bs-title-w2 {
+  width: 112px;
+}
+.bs-title-w3 {
+  width: 186px;
+}
+.bs-line-sm {
+  height: 9px;
+  border-radius: 4px;
+}
+.bs-line-xl {
+  height: 24px;
+  border-radius: 6px;
+}
+.bs-w-28 {
+  width: 28px;
+}
+.bs-w-36 {
+  width: 36%;
+}
+.bs-w-40 {
+  width: 40%;
+}
+.bs-w-44 {
+  width: 44%;
+}
+.bs-w-48 {
+  width: 72px;
+}
+.bs-w-52 {
+  width: 52%;
+}
+.bs-w-56 {
+  width: 56px;
+}
+.bs-w-64 {
+  width: 64px;
+}
+.bs-w-80 {
+  width: 80%;
+}
 .bs-ring-row {
   display: flex;
   align-items: center;
+  justify-content: center;
   gap: 16px;
 }
 .bs-ring {
-  width: 76px;
-  height: 76px;
+  width: 120px;
+  height: 120px;
   border-radius: 50%;
   flex-shrink: 0;
-  /* a ring, not a disc: the real Completion placeholder is a progress ring */
+  /* a ring, not a disc: the real Completion placeholder is a progress ring
+     (120px box, ~24px stroke) */
   background: transparent;
-  border: 9px solid var(--skel-base);
+  border: 24px solid var(--skel-base);
+  box-sizing: border-box;
 }
 .bs-ring::after {
   display: none;
@@ -4177,124 +4300,216 @@ button.rel-badge {
 .bs-ring-meta {
   display: flex;
   flex-direction: column;
-  gap: 8px;
-  flex: 1 1 auto;
+  gap: 5px;
   min-width: 0;
 }
 .bs-score-row {
   display: flex;
   align-items: center;
   gap: 12px;
+  margin: 4px 0;
 }
 .bs-score {
-  width: 48px;
-  height: 34px;
+  width: 44px;
+  height: 30px;
   border-radius: var(--radius, 8px);
   flex-shrink: 0;
 }
 .bs-bar {
   flex: 1 1 auto;
   height: 10px;
+  border-radius: 6px;
   min-width: 0;
 }
 .bs-rows {
   display: flex;
   flex-direction: column;
-  gap: 10px;
+  flex: 1 1 auto;
 }
 .bs-row {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 10px;
+  gap: 12px;
+  min-height: 33px;
+  padding: 2px;
+  box-sizing: border-box;
 }
-.bs-count {
-  width: 26px;
+.bs-row-label {
   height: 10px;
   border-radius: 4px;
+}
+.bs-row-end {
+  display: flex;
+  align-items: center;
+  gap: 8px;
   flex-shrink: 0;
 }
-/* Floating AI button: mirrors #ai-fab. */
+.bs-row-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+}
+.bs-count {
+  width: 10px;
+  height: 10px;
+  border-radius: 3px;
+  flex-shrink: 0;
+}
+.bs-why {
+  width: 34px;
+  height: 10px;
+  border-radius: 4px;
+  margin-top: 4px;
+  flex-shrink: 0;
+}
+/* Today's Decision: mirrors #today-decision-card (icon + title left, sub
+   caption right, one body line). */
+.bs-today {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+  min-height: 160px;
+  padding: 20px 24px;
+  box-sizing: border-box;
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: var(--squircle-md, 20px);
+}
+.bs-today-head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  height: 17px;
+}
+.bs-today-title {
+  width: 128px;
+  height: 10px;
+  border-radius: 4px;
+}
+.bs-today-sub {
+  width: min(280px, 30%);
+  height: 8px;
+  border-radius: 4px;
+  margin-left: auto;
+}
+.bs-today-line {
+  width: min(260px, 50%);
+  height: 12px;
+  border-radius: 5px;
+  margin-top: 6px;
+}
+/* Floating buttons: mirror #calc-fab (48px, above the dock) and #ai-fab
+   (54px, 22px from the corner). */
 .bs-fab {
   position: fixed;
+  border-radius: 50%;
+  z-index: 1;
+  background: var(--gold);
+  opacity: 0.65;
+}
+.bs-fab::after {
+  display: none;
+}
+.bs-fab-calc {
+  right: 24px;
+  bottom: calc(var(--dock-h, 120px) + 18px);
+  width: 48px;
+  height: 48px;
+}
+.bs-fab-ai {
   right: 22px;
   bottom: 22px;
   width: 54px;
   height: 54px;
-  border-radius: 50%;
-  z-index: 1;
 }
-@media (max-width: 1100px) {
-  .bs-hdr-note {
-    display: none;
+@media (max-width: 900px) {
+  .bs-card {
+    padding: 16px;
   }
-  .bs-hdr-title {
-    width: min(180px, 20vw);
+  .bs-strip {
+    padding: 16px;
   }
+  .bs-today {
+    padding: 16px;
+  }
+}
+@media (max-width: 768px) {
+  .bs-hdr-left {
+    gap: 10px;
+    row-gap: 6px;
+  }
+  .bs-hdr-right {
+    flex-wrap: wrap;
+    row-gap: 6px;
+  }
+  .bs-hdr-left .bs-skel-nav {
+    margin-left: 0;
+  }
+  /* g3 breakpoint: 2 columns with the last card spanning the full row. */
   .skel-boot-grid {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-template-columns: 1fr 1fr;
   }
   .skel-boot-grid > .bs-card:last-child {
     grid-column: 1 / -1;
   }
+  .bs-card {
+    min-height: 0;
+  }
+  .bs-card-next {
+    min-height: 170px;
+  }
 }
-@media (max-width: 768px) {
+@media (max-width: 520px) {
   .bs-skel-header {
-    padding: 10px 16px;
-    gap: 10px 12px;
+    padding: 10px 12px;
+    gap: 12px;
   }
-  .bs-hdr-note,
-  .bs-hdr-chip {
-    display: none;
+  .bs-hdr-menu {
+    width: 34px;
+    height: 34px;
   }
-  .bs-hdr-left {
-    flex: 1 1 auto;
-  }
-  .bs-skel-header .bs-skel-nav {
-    order: 3;
-    flex: 1 1 100%;
-  }
-  .bs-skel-header .skel-sec {
-    flex: 1 1 0;
+  .bs-hdr-ico {
+    width: 30px;
+    height: 30px;
   }
   .bs-hdr-title {
-    width: auto;
-    flex: 1 1 60px;
-    min-width: 48px;
-    max-width: 200px;
+    width: 92px;
   }
-  .bs-skel-body {
-    padding: var(--workspace-pad-y, 16px) var(--workspace-pad-x, 16px);
+  .bs-hdr-chip {
+    width: 66px;
   }
-  .bs-skel-rail {
-    display: none;
+  .bs-hdr-note {
+    width: 84px;
   }
-  .bs-dash {
-    gap: 14px;
+  .bs-skel-header .bs-skel-nav {
+    padding: 4px;
   }
+  .bs-skel-header .skel-sec {
+    height: 31px;
+    flex-basis: 76px;
+  }
+  .bs-skel-header .skel-sec:nth-child(2) {
+    flex-basis: 58px;
+  }
+  .bs-skel-header .skel-sec:nth-child(3) {
+    flex-basis: 66px;
+  }
+  /* g3 breakpoint: single column, cards match the real phone heights. */
   .skel-boot-grid {
     grid-template-columns: 1fr;
-    gap: 14px;
   }
   .skel-boot-grid > .bs-card:last-child {
     grid-column: auto;
   }
-  .bs-banner {
-    padding: 12px 14px;
+  .bs-card-completion {
+    min-height: 200px;
   }
-  .bs-banner-btns {
-    flex-wrap: wrap;
+  .bs-card-health {
+    min-height: 460px;
   }
-  .bs-strip {
-    padding: 14px 16px;
-  }
-  .bs-card {
-    min-height: 0;
-    padding: 16px;
-  }
-  .bs-fab {
-    right: 16px;
-    bottom: 16px;
+  .bs-today {
+    min-height: 200px;
   }
 }
 /* Wave 5: layout classes for the per-section skeleton templates. Shape only -
@@ -4408,11 +4623,6 @@ button.rel-badge {
   .skel-board,
   .skel-grid {
     grid-template-columns: 1fr;
-  }
-}
-@media (max-width: 600px) {
-  .bs-skel-rail {
-    display: none;
   }
 }
 .skel-w-20 {
