@@ -51,20 +51,12 @@ var MMGR = window.MMGR || {};
   }
   let _state = freshState();
 
-  // WS4 (theme pack): per-skin starfield palette. Each entry maps a launcher
-  // skin slug to a base sky colour and an accent colour (derived from each
-  // skin's reference art), plus a `dark` flag that controls star brightness.
-  // Values are kept in 0..1 RGB to feed the vec3 uniforms directly. This mirrors
-  // the hard-coded rose-gold handling but is keyed by data-skin instead.
+  // The glass shader follows both the selected workspace and the active mode.
   const SKIN_SHADER = {
-    vellum: { base: [0.866, 0.898, 0.918], accent: [0.478, 0.188, 0.224], dark: false }, // paper / burgundy
-    obsidian: { base: [0.02, 0.035, 0.043], accent: [0.949, 0.71, 0.267], dark: true }, // near-black / gold
-    permit: { base: [0.98, 0.969, 0.941], accent: [0.122, 0.435, 0.29], dark: false }, // ivory / green
-    bento: { base: [0.914, 0.925, 0.937], accent: [0.173, 0.29, 0.486], dark: false }, // sage / navy
-    pegboard: { base: [0.682, 0.722, 0.678], accent: [0.176, 0.357, 0.561], dark: false }, // board / steel blue
-    editorial: { base: [0.984, 0.98, 0.965], accent: [0.478, 0.122, 0.169], dark: false }, // paper / oxblood
-    departure: { base: [0.063, 0.071, 0.078], accent: [0.961, 0.765, 0.267], dark: true }, // charcoal / amber
-    guild: { base: [0.122, 0.227, 0.18], accent: [0.714, 0.545, 0.231], dark: true } // wood / brass
+    d1: [1, 0.74, 0.13],
+    d2: [1, 0.77, 0.22],
+    d3: [0.28, 0.54, 0.95],
+    d4: [0.12, 0.72, 0.56]
   };
 
   function active() {
@@ -567,9 +559,11 @@ var MMGR = window.MMGR || {};
     const s = SKIN_SHADER[skin];
     if (s) {
       _state.uniforms.uSkin.value = 1;
-      _state.uniforms.uSkinBase.value.set(s.base[0], s.base[1], s.base[2]);
-      _state.uniforms.uSkinAccent.value.set(s.accent[0], s.accent[1], s.accent[2]);
-      _state.uniforms.uSkinDark.value = s.dark ? 1 : 0;
+      _state.uniforms.uSkinBase.value.set(
+        ...(_state.uniforms.uDark.value ? [0.06, 0.07, 0.08] : [0.95, 0.96, 0.97])
+      );
+      _state.uniforms.uSkinAccent.value.set(...s);
+      _state.uniforms.uSkinDark.value = _state.uniforms.uDark.value;
     } else {
       _state.uniforms.uSkin.value = 0;
     }

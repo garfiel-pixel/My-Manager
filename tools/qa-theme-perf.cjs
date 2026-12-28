@@ -24,7 +24,7 @@
      T4  both preferences travel between pages (project -> calculator ->
          app), which is the "does not reach the app" half of the report
      T5  an already-open tab follows a change made in another tab
-     T6  the SKIN axis (mmgr_skin, the eight theme-pack looks) reaches the
+     T6  the SKIN axis (mmgr_skin, the four workspace skins) reaches the
          calculator and the admin panel, not just the launcher - added
          2026-11-19 after the owner reported the calculator kept the default
          look while the rest of the app was skinned
@@ -146,6 +146,90 @@ const SET_PERF = on => {
   el.dispatchEvent(new Event('change', { bubbles: true }));
   return true;
 };
+
+async function checkSkins(page, assert) {
+  await page.goto(BASE + '/app.html');
+  await page.evaluate(() => {
+    localStorage.mmgr_skin = 'obsidian';
+    localStorage.mmgr_theme = 'light';
+  });
+  await page.reload();
+  const migrated = await page.evaluate(() => [localStorage.mmgr_skin, localStorage.mmgr_theme]);
+  assert('T6 migrate fixed dark Obsidian once', migrated.join() === 'd1,dark', migrated);
+  await page.evaluate(() => {
+    MMGRTheme.setMode('light');
+    MMGR_SKIN.openModal();
+  });
+  const skins = await page
+    .locator('[data-skin-preview]')
+    .evaluateAll(cards => cards.map(c => c.dataset.skinPreview));
+  assert('T6 exactly four choices', skins.join() === 'd1,d2,d3,d4', skins);
+  await page.locator('[data-skin-preview="d3"]').focus();
+  assert(
+    'T6 preview is temporary',
+    await page.evaluate(
+      () => document.body.dataset.skin === 'd3' && localStorage.mmgr_skin === 'd1'
+    )
+  );
+  await page.keyboard.press('Escape');
+  assert(
+    'T6 Escape restores the saved choice',
+    await page.evaluate(() => document.body.dataset.skin === 'd1')
+  );
+  await page.evaluate(() => MMGR_SKIN.openModal());
+  await page.locator('[data-skin-set="d3"]').click();
+  for (const path of [
+    '/app.html',
+    '/calculator.html',
+    '/admin.html',
+    '/project.html?id=demo-project'
+  ]) {
+    await page.goto(BASE + path, { waitUntil: 'domcontentloaded' });
+    const result = await page.evaluate(() => ({
+      skin: document.body.dataset.skin,
+      root: document.documentElement.dataset.skin,
+      paint: getComputedStyle(document.body).getPropertyValue('--brand').trim(),
+      dark: document.body.classList.contains('dark-mode')
+    }));
+    assert(
+      'T6 persisted Titanium light reaches ' + path,
+      result.skin === 'd3' && result.root === 'd3' && result.paint === '#2458ae' && !result.dark,
+      result
+    );
+  }
+  await page.goto(BASE + '/app.html');
+  await page.evaluate(() => MMGR_SKIN.openModal());
+  for (const mode of ['light', 'dark']) {
+    await page.locator('[data-pal="' + mode + '"]').click();
+    const paints = new Set();
+    for (const skin of skins) {
+      await page.locator('[data-skin-set="' + skin + '"]').click();
+      const state = await page.evaluate(() => [
+        document.body.dataset.skin,
+        document.body.classList.contains('dark-mode'),
+        getComputedStyle(document.body).backgroundColor
+      ]);
+      assert(
+        'T6 independent ' + mode + ' ' + skin,
+        state[0] === skin && state[1] === (mode === 'dark'),
+        state
+      );
+      paints.add(state[2]);
+    }
+    assert('T6 distinct canvas colours in ' + mode, paints.size === 4, Array.from(paints));
+  }
+  await page.locator('[data-skin-set=""]').click();
+  await page.reload();
+  assert(
+    'T6 reset follows default without changing mode',
+    await page.evaluate(
+      () =>
+        !localStorage.mmgr_skin &&
+        document.body.dataset.skin === 'd1' &&
+        document.body.classList.contains('dark-mode')
+    )
+  );
+}
 
 (async () => {
   const srv = await ensureServer();
@@ -344,57 +428,7 @@ const SET_PERF = on => {
       followBack
     );
 
-    // ---- T6 (owner 2026-11-19): the SKIN reaches every db-page surface ----
-    // mmgr_theme (light/dark) and mmgr_skin (the eight theme-pack looks) are
-    // separate axes, and only the first one was ever asserted here. The skin
-    // used to be applied BEHIND a #customize-modal guard in js/mmgr-skin.js
-    // wire(), and only app.html carries that modal - so the calculator, a
-    // project and the admin panel silently stayed on the default skin. The
-    // owner reported exactly that ("the theme reaches admin and inside a
-    // project but not the calculator"). T6 pins the fix on the two cheapest
-    // db-page surfaces; app.html is covered by T4b above.
-    const SKIN_PROBE = () => {
-      const cs = getComputedStyle(document.body);
-      return {
-        attr: document.body.getAttribute('data-skin'),
-        htmlAttr: document.documentElement.getAttribute('data-skin'),
-        gold: cs.getPropertyValue('--gold').trim(),
-        radius: cs.getPropertyValue('--radius').trim()
-      };
-    };
-    for (const [slug, page_] of [
-      ['T6 calculator', '/calculator.html'],
-      ['T6 admin', '/admin.html']
-    ]) {
-      await page.goto(BASE + page_, { waitUntil: 'domcontentloaded' });
-      await page.evaluate(() => {
-        try {
-          localStorage.setItem('mmgr_skin', 'vellum');
-        } catch (e) {
-          /* storage is a preference */
-        }
-      });
-      await page.reload({ waitUntil: 'domcontentloaded' });
-      await delay(800);
-      const s0 = await page.evaluate(SKIN_PROBE);
-      check(slug + ' body carries the saved skin', s0.attr === 'vellum', s0);
-      // Vellum's token block is the discriminator: square corners and a
-      // burgundy accent. If only the attribute travelled and the tokens did
-      // not, the page would look unchanged and this gate would catch it.
-      check(
-        slug + ' repaints its tokens, not just the attribute',
-        s0.radius === '0px' && s0.gold.toLowerCase() === '#7a3039',
-        s0
-      );
-    }
-    await page.evaluate(() => {
-      try {
-        localStorage.removeItem('mmgr_skin');
-      } catch (e) {
-        /* storage is a preference */
-      }
-    });
-
+    await checkSkins(page, check);
     check('zero page errors across the walk', errors.length === 0, errors.slice(0, 4));
     await ctx.close();
   } finally {

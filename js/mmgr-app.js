@@ -509,9 +509,7 @@ var MMGR = window.MMGR || {};
       (theme === 'system' &&
         window.matchMedia &&
         window.matchMedia('(prefers-color-scheme: dark)').matches);
-    // Skin polarity wins over the stored theme (spec §3.2).
-    const pol = window.MMGR_SKIN && window.MMGR_SKIN.getPolarity();
-    document.body.classList.toggle('dark-mode', pol ? pol === 'dark' : dark);
+    document.body.classList.toggle('dark-mode', dark);
     if (thmTgl) {
       thmTgl.checked = !dark;
     }

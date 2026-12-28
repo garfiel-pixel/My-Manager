@@ -4,7 +4,7 @@
    Neutral chrome for the Customize dialog (OWNER 2026-11-10
    theme pack). Scoped to #customize-modal so it cannot leak
    into project/admin/marketing pages. Each theme's own skin
-   lives in its own 86-theme-<slug>.css.
+   uses the shared workspace tokens.
    ============================================================ */
 
 #customize-modal {
@@ -215,7 +215,7 @@
   color: var(--brand-on, #fff);
 }
 
-/* Visible appearance-mode chips (cyan / magenta / light / dark / system)
+/* Visible appearance-mode chips (light / dark / system)
    surfaced at the top of the Themes section, beside the skin grid. */
 .pal-row {
   display: flex;

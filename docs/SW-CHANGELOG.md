@@ -1798,3 +1798,7 @@ added, and the header wraps at tablet/phone widths like #app-header. The
 three-column row keeps 3 columns down to 769px, 2 columns to 521px, then
 1 column. project.html and css/mmgr.css are SHELL assets, so returning
 clients must refetch. No inline script changed - CSP hashes stay.
+
+## v739
+
+Cache the skin helper offline and refresh the four workspace palettes, appearance controls and preference migration.

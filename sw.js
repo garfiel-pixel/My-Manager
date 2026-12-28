@@ -18,7 +18,7 @@
    and every client that installs the worker was downloading them.
    Bump CACHE below on any shell change; add the why to the ledger.
    ============================================================ */
-const CACHE = 'mmgr-shell-v738';
+const CACHE = 'mmgr-shell-v739';
 
 const SHELL = [
   './',
@@ -85,6 +85,7 @@ const SHELL = [
   'images/hero-globe-poster.svg',
   // unbundled modules not in any bundle (loaded by non-project pages)
   'js/mmgr-theme.js',
+  'js/mmgr-skin.js',
   // OWNER 2026-11-17: the reader for an uploaded rate book (spreadsheet, Word,
   // PDF, CSV, text). calculator.html loads it as its own script, so it must
   // be precached or the upload path dies with no network.

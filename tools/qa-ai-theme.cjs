@@ -7,7 +7,7 @@
    hard-coded amber gradient (`#f59e0b -> #d97706`), so every skin
    and every accent mode painted the same orange dot.
 
-   This gate walks EVERY Customize skin (default + the eight skins)
+   This gate walks EVERY Customize skin (default + the four skins)
    x EVERY accent mode (default, cyan, magenta) x light/dark and
    reads the COMPUTED paint of:
      - #ai-fab background gradient, its first stop and its label colour
@@ -130,17 +130,7 @@ const FLUSH_RAF = `new Promise(function (res) {
     await delay(800);
 
     const result = await page.evaluate(() => {
-      const SKINS = [
-        '',
-        'vellum',
-        'obsidian',
-        'bento',
-        'departure',
-        'editorial',
-        'guild',
-        'pegboard',
-        'permit'
-      ];
+      const SKINS = ['', 'd1', 'd2', 'd3', 'd4'];
       const ACCENTS = ['', 'cyan', 'magenta'];
       const fab = document.getElementById('ai-fab');
       if (!fab) {
@@ -255,7 +245,7 @@ const FLUSH_RAF = `new Promise(function (res) {
       check('the project page carries the AI floating button', false, result.error);
     } else {
       const rows = result.rows || [];
-      check('every skin x accent x mode was sampled', rows.length === 54, rows.length);
+      check('every skin x accent x mode was sampled', rows.length === 30, rows.length);
 
       const fabBad = rows.filter(r => !r.fabStops.length || norm(r.fabStops[0]) !== norm(r.gold));
       check(

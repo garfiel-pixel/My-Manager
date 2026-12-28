@@ -311,3 +311,58 @@ svg.ico use {
     --card-pad-x: 16px;
   }
 }
+
+/* Precision workspace. Shared card surfaces keep chart contrast identical
+   across the four skins. Brand and status colours have separate roles. */
+:root {
+  --precision-night: #101113;
+  --precision-ink: #202226;
+  --precision-paper: #ffffff;
+  --precision-gold: #ffbf28;
+  --precision-fog: #f3f4f6;
+  --precision-edge: #dadde2;
+  --precision-muted: #545a63;
+  --precision-dim: #b7bdc6;
+  --precision-dark-edge: #393c43;
+  --precision-raised: #24262c;
+}
+[data-skin='d1'] {
+  --skin-rail: var(--precision-night);
+  --skin-canvas: var(--precision-fog);
+  --skin-night: #0e0f11;
+  --skin-action: #191a1d;
+  --skin-on: var(--precision-paper);
+  --skin-bright: #eef0f4;
+  --skin-active: #34363c;
+  --skin-active-ink: var(--precision-paper);
+}
+[data-skin='d2'] {
+  --skin-rail: #1e1913;
+  --skin-canvas: #f7f4ee;
+  --skin-night: #141210;
+  --skin-action: var(--precision-gold);
+  --skin-on: var(--precision-night);
+  --skin-bright: var(--precision-gold);
+  --skin-active: var(--precision-gold);
+  --skin-active-ink: var(--precision-night);
+}
+[data-skin='d3'] {
+  --skin-rail: #20344b;
+  --skin-canvas: #edf2f8;
+  --skin-night: #101722;
+  --skin-action: #2458ae;
+  --skin-on: var(--precision-paper);
+  --skin-bright: #98c5ff;
+  --skin-active: #d6e8ff;
+  --skin-active-ink: #142436;
+}
+[data-skin='d4'] {
+  --skin-rail: #103431;
+  --skin-canvas: #eef5f3;
+  --skin-night: #0b191a;
+  --skin-action: #086658;
+  --skin-on: var(--precision-paper);
+  --skin-bright: #70e1be;
+  --skin-active: #70e1be;
+  --skin-active-ink: #0e2421;
+}

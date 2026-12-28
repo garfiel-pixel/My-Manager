@@ -1,0 +1,189 @@
+/* Apply after legacy component layers. Only workspace pages load the skin helper. */
+body.db-page[data-skin] {
+  --canvas: var(--skin-canvas);
+  --sidebar: var(--card);
+  --surface: var(--card);
+  --surface-raised: var(--canvas);
+  --tile-bg: var(--canvas);
+  --track-bg: var(--border);
+  --text-heading: var(--precision-night);
+  --text: var(--precision-ink);
+  --text-muted: var(--precision-muted);
+  --text-secondary: var(--text-muted);
+  --slate: var(--text-muted);
+  --border: var(--precision-edge);
+  --brand: var(--skin-action);
+  --brand-on: var(--skin-on);
+  --focus-edge: var(--brand);
+  --radius-card: 12px;
+  --radius-control: 7px;
+  background-color: var(--canvas);
+  color: var(--text);
+}
+body.db-page[data-skin='d2'] {
+  --focus-edge: var(--gold-ink);
+}
+body.db-page.dark-mode[data-skin] {
+  --canvas: var(--skin-night);
+  --border: var(--precision-dark-edge);
+  --surface-raised: var(--precision-raised);
+  --tile-bg: var(--surface-raised);
+  --text: var(--precision-fog);
+  --text-heading: var(--precision-paper);
+  --text-muted: var(--precision-dim);
+  --brand: var(--skin-bright);
+  --brand-on: var(--precision-night);
+  --focus-edge: var(--brand);
+  --db-canvas: var(--canvas);
+  --db-surface: var(--card);
+  --db-surface-raised: var(--surface-raised);
+  --db-border: var(--border);
+  --db-text-secondary: var(--text-muted);
+  --db-accent: var(--brand);
+}
+body.db-page[data-skin] :is(.card, .pcard, .top, .calc-card) {
+  border-radius: var(--radius-card);
+  border-color: var(--border);
+}
+body.db-page[data-skin] :is(.pcard, .top) {
+  background: var(--card);
+  box-shadow: 0 1px 3px var(--lit-navy-05);
+}
+body.db-page[data-skin] :is(h1, h2, .pc-name, .card-title) {
+  letter-spacing: -0.025em;
+}
+body.db-page[data-skin] :is(.btn, .db-link, .sec-btn, .db-new-project) {
+  font-family: inherit;
+  border-radius: var(--radius-control);
+}
+body.db-page[data-skin] :is(.btn.btn-g, .db-new-project, .db-project .btn-g) {
+  background: var(--brand);
+  color: var(--brand-on);
+  border-color: var(--brand);
+  box-shadow: none;
+}
+body.db-page[data-skin] :is(.btn.btn-g, .db-new-project):hover {
+  background: color-mix(in srgb, var(--brand) 92%, var(--brand-on));
+}
+body.db-page[data-skin] :is(.db-side, #app-sidebar) {
+  background: var(--skin-rail);
+  --text: var(--precision-paper);
+  --text-heading: var(--text);
+  --text-secondary: var(--precision-dim);
+  --text-muted: var(--precision-dim);
+  --slate: var(--precision-dim);
+  --border: color-mix(in srgb, var(--precision-paper) 19%, transparent);
+  --gold-text: var(--precision-gold);
+  --focus-edge: var(--precision-paper);
+  color: var(--text);
+}
+body.db-page[data-skin]
+  :is(.db-side, #app-sidebar)
+  :is(.db-brand, .db-link, .sec-btn, .db-side-close, .db-g, .sec-group) {
+  color: var(--precision-fog);
+}
+body.db-page[data-skin] :is(.db-side, #app-sidebar) :is(.db-link, .sec-btn, .db-g):hover {
+  background: var(--lit-white-10);
+  color: var(--precision-paper);
+}
+body.db-page[data-skin]
+  :is(.db-side, #app-sidebar)
+  :is(.db-link.active, .sec-btn.active, [aria-current='page']) {
+  background: var(--skin-active);
+  color: var(--skin-active-ink);
+}
+body.db-page[data-skin] #app-sidebar .sec-btn :is(.ic-svg, path) {
+  color: inherit;
+}
+body.db-page[data-skin] .theme-preview[data-skin] {
+  background: var(--precision-paper);
+  color: var(--precision-ink);
+  --tile-bg: var(--skin-canvas);
+  --brand: var(--skin-action);
+  --brand-on: var(--skin-on);
+  --gold: var(--skin-rail);
+  --text-muted: var(--precision-muted);
+}
+.theme-preview[data-skin] .tp-bar {
+  height: 13px;
+}
+#theme-grid .theme-preview:is(.is-selected, :focus-visible) {
+  border-color: var(--precision-night);
+  outline: 2px solid var(--precision-gold);
+  outline-offset: 1px;
+}
+.skin-reset {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+  justify-content: space-between;
+  margin-top: 14px;
+  font-size: 0.82rem;
+}
+#customize-modal .skin-reset button {
+  background: var(--precision-fog);
+  color: var(--precision-ink);
+}
+@media (max-width: 540px) {
+  #theme-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  #theme-grid .theme-preview {
+    min-width: 0;
+    padding: 6px;
+  }
+}
+
+/* Navigation is a dark surface in both modes. Keep inherited controls legible. */
+body.db-page[data-skin] #app-sidebar {
+  --sidebar: var(--skin-rail);
+  --gold-ink: var(--precision-gold);
+}
+body.db-page[data-skin] #app-sidebar .sec-btn:not(.active):not(:hover),
+body.db-page[data-skin] #app-sidebar .sb-close {
+  background: transparent;
+  border-color: transparent;
+  color: var(--precision-fog);
+  box-shadow: none;
+}
+body.db-page[data-skin] #app-sidebar .sec-btn.active {
+  border-color: transparent;
+  box-shadow: inset 3px 0 0 var(--skin-bright);
+}
+body.db-page[data-skin] #app-sidebar .rail-label {
+  font-size: 0.68rem;
+  letter-spacing: 0.08em;
+}
+body.db-page[data-skin] :is(.db-side, #app-sidebar) button:focus-visible {
+  outline: 2px solid var(--precision-paper);
+  outline-offset: 2px;
+}
+body.db-page[data-skin] .top {
+  background: var(--card);
+  border-color: var(--border);
+}
+body.db-page[data-skin] .skin-reset .btn {
+  width: auto;
+  min-height: 36px;
+}
+body.db-page[data-skin]:not(.dark-mode) .top h1 .mark {
+  color: var(--gold-ink);
+}
+body.db-page[data-skin] .db-side .plan-badge {
+  color: var(--precision-gold);
+  background: transparent;
+  border: none;
+}
+body.db-page[data-skin] .db-side .plan-badge:hover {
+  background: var(--lit-white-10);
+}
+body.db-page[data-skin]:not(.dark-mode) .db-side .plan-pop {
+  --text: var(--precision-ink);
+  --text-heading: var(--precision-night);
+  --text-secondary: var(--precision-muted);
+  --slate: var(--precision-muted);
+  --text-muted: var(--precision-muted);
+  --gold-text: var(--gold-ink);
+  color: var(--text);
+}
