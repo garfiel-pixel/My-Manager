@@ -447,7 +447,16 @@ var MMGR = window.MMGR || {};
 
   function priorityDeadline(date) {
     const label = U.fmtDateShort(date);
-    return label ? '<small class="priority-due">Due ' + U.escapeHtml(label) + '</small>' : '';
+    if (!label) {
+      return '';
+    }
+    const late = U.isOverdue(date);
+    return (
+      '<small class="priority-due' +
+      (late ? ' late">Overdue ' : '">Due ') +
+      U.escapeHtml(label) +
+      '</small>'
+    );
   }
 
   function renderWeekDates(start, end) {
@@ -595,7 +604,17 @@ var MMGR = window.MMGR || {};
     // Next 3 priority actions
     const n3 = $('n3');
     if (n3) {
-      if (total === 0) {
+      const cloud = window.MMGR.Cloud;
+      const scope = cloud && cloud.getEScope && cloud.getEScope();
+      const restricted =
+        cloud &&
+        ((cloud.isSectionBlocked && cloud.isSectionBlocked('wbs')) ||
+          (cloud.isClientSectionHidden && cloud.isClientSectionHidden('wbs')));
+      if (restricted) {
+        n3.innerHTML = '<li class="txt-sl">Task actions are outside your project access.</li>';
+      } else if (total === 0 && scope && ['view', 'client'].includes(scope.role)) {
+        n3.innerHTML = '<li class="txt-sl">No tasks scheduled yet.</li>';
+      } else if (total === 0) {
         // STRUCTURAL-IA §1: a brand-new project (no tasks at all) is NOT the
         // same state as "all tasks complete", give it a real empty state.
         n3.innerHTML =
@@ -618,10 +637,6 @@ var MMGR = window.MMGR || {};
             return aDue - bDue;
           })
           .slice(0, 3);
-        // The row text sits in a single-line ellipsis span (same pattern as
-        // the health-row labels) so a long priority name can never wrap and
-        // break the 33px row rhythm, at any sidebar width (OWNER 2026-08-15
-        // sidebar-only view narrowed the content column).
         n3.innerHTML = sorted
           .map(
             t =>
