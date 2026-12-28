@@ -1818,3 +1818,7 @@ Refresh project navigation, role-aware settings, device glossary controls, conse
 ## v743
 
 Refresh project navigation, action colours, dashboard priorities and Gantt styles. Cache the three synthetic Obsidian gallery screens with the landing page for offline use.
+
+## v744
+
+Refresh project settings, dashboard work item counts and the dashboard-first public tour.

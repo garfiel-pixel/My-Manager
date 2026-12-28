@@ -48,3 +48,5 @@ These three first-party screenshots show the My MaNaGeR project interface at 144
 - `images/workspace-gantt.webp` shows the programme and phase milestones.
 - `images/workspace-dash.webp` shows the project overview and priority actions.
 - `images/workspace-kan.webp` shows tasks by status.
+
+- `images/workspace-phone.webp` shows the dashboard in a 390 × 840 phone viewport. The desktop and phone screens use the same synthetic snapshot on 3 February 2027.

@@ -1749,7 +1749,7 @@ jobs:
       # nine-feature cycle through the __advance QA seam, pause/play, drag,
       # manifest integrity, reduced-motion refusal, CLS zero, emoji + SW.
 
-      - name: "T4: Hero globe battery (qa-hero-globe)"
+      - name: "T4: Dashboard-first product tour (qa-hero-globe)"
         if: matrix.shard == 1
         id: qa-hero-globe
         run: node tools/qa-hero-globe.cjs

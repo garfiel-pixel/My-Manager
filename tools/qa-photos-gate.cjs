@@ -74,8 +74,10 @@ check('T-PHOTOS every <img> has width, height and alt', noDims.length === 0, noD
 
 // 5. Overlaid text contrast guard: hero/photo-band images are paired with an overlay.
 check(
-  'T-PHOTOS hero/photo bands carry a dark overlay element',
-  /class="hero-overlay"/.test(indexHtml) && /class="pb-overlay"/.test(indexHtml),
+  'T-PHOTOS dashboard stands alone and photo bands keep a dark overlay',
+  !indexHtml.includes('class="hero-photo"') &&
+    indexHtml.includes('class="dashboard-preview"') &&
+    /class="pb-overlay"/.test(indexHtml),
   null
 );
 

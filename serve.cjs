@@ -310,7 +310,6 @@ const INLINE_SCRIPT_HASHES = [
   "'sha256-c2U+m5SzyupzeOrPEiOjlnaSgS1KdAxZTFnYA5dW/Rk='",
   "'sha256-Is0jD76ptemzKTfgnVGlSCSEHBJeveC1gRTl/Wv4JBw='",
   "'sha256-LY0JQdz5654g5F/8MX9rar85L79qpG8PQlbE3Az/y/4='",
-  "'sha256-z4fAK08A0qg3PUv1ejEGYpYFFQ9B8R2/33mul8SlRjs='",
   "'sha256-LY0JQdz5654g5F/8MX9rar85L79qpG8PQlbE3Az/y/4='",
   "'sha256-LY0JQdz5654g5F/8MX9rar85L79qpG8PQlbE3Az/y/4='",
   "'sha256-LY0JQdz5654g5F/8MX9rar85L79qpG8PQlbE3Az/y/4='",

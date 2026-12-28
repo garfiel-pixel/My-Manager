@@ -72,11 +72,11 @@ async function newPage(browser, opts) {
     await page.goto(BASE + '/index.html', { waitUntil: 'domcontentloaded' });
     await page.waitForTimeout(250);
     const early = await page.evaluate(() => {
-      const stage = document.querySelector('.hg-stage');
+      const stage = document.querySelector('.dashboard-preview');
       return {
         heroCards: document.querySelectorAll('.hero-cards, .hero-card').length,
         stageShown: !!stage && getComputedStyle(stage).display !== 'none' && stage.offsetHeight > 0,
-        poster: !!document.querySelector('.hg-poster')
+        poster: !!document.querySelector('.dashboard-preview img[fetchpriority=high]')
       };
     });
     check(
@@ -87,7 +87,7 @@ async function newPage(browser, opts) {
     );
     check(
       'U-08',
-      'globe stage + poster visible at first paint (no flash of other content)',
+      'the dashboard reserves its space at first paint',
       early.stageShown && early.poster,
       JSON.stringify(early)
     );
@@ -193,57 +193,19 @@ async function newPage(browser, opts) {
     JSON.stringify(ramp)
   );
 
-  // U-10 pause
-  check('U-10', 'no on-globe Pause/Play pill', (await page.locator('.hg-play').count()) === 0);
-
-  // U-09 globe keeps turning under hover and the hover area is the globe, not the column
-  const lon = () =>
-    page.evaluate(() =>
-      window.MMGR_GLOBE && window.MMGR_GLOBE.state ? window.MMGR_GLOBE.state.lon : null
-    );
-  const frame = await page.locator('.hg-frame').boundingBox();
-  if (frame) {
-    await page.mouse.move(frame.x + frame.width / 2, frame.y + frame.height / 2);
-    await page.waitForTimeout(400);
-    const a = await lon();
-    await page.waitForTimeout(2500);
-    const b = await lon();
-    let d = Math.abs(((b - a + 540) % 360) - 180);
-    d = 180 - d; // wrapped difference
-    d = Math.abs(((((b - a) % 360) + 540) % 360) - 180); // not used further, kept simple below
-    const delta = Math.abs(b - a);
-    check(
-      'U-09',
-      'globe keeps rotating while the pointer is on it (>= 4 degrees in 2.5 s)',
-      delta >= 4,
-      'moved ' + delta.toFixed(2) + ' deg'
-    );
-    await page.mouse.move(frame.x + frame.width / 2, frame.y + frame.height + 80);
-    await page.waitForTimeout(300);
-    const inter = await page.evaluate(() => window.MMGR_GLOBE.state.interacting);
-    check(
-      'U-09',
-      'hover area is the visible globe only (80px below it is not "interacting")',
-      inter === false,
-      'interacting=' + inter
-    );
-    await page.mouse.move(5, 5);
-  } else {
-    check('U-09', 'globe frame exists', false);
-  }
-  const sc = await page.evaluate(() => {
-    const c = document.querySelector('.hg-card');
-    return c ? getComputedStyle(c).backgroundColor : null;
-  });
-  const lumOf = css => {
-    const m = css && css.match(/\d+/g);
-    return m ? (0.2126 * +m[0] + 0.7152 * +m[1] + 0.0722 * +m[2]) / 255 : 1;
-  };
+  check(
+    'U-10',
+    'hero uses a real dashboard and no animation stage',
+    (await page.locator('.hero .dashboard-preview img').count()) === 1 &&
+      (await page.locator('#hero-globe').count()) === 0
+  );
   check(
     'U-09',
-    'globe pop-out cards are dark solid cards (not white)',
-    lumOf(sc) < 0.2,
-    String(sc)
+    'schedule and board follow the dashboard once each',
+    (await page
+      .locator('.tour-views img')
+      .evaluateAll(els => els.map(el => el.getAttribute('src')).join(','))) ===
+      'images/workspace-gantt.webp,images/workspace-kan.webp'
   );
 
   // U-14 dot rail
@@ -530,8 +492,6 @@ async function newPage(browser, opts) {
     const rm = await p2.evaluate(() => {
       const m = document.querySelector('.nav-dd.is-open .nav-dd-menu');
       const h = document.querySelector('.site-header');
-      const lon0 =
-        window.MMGR_GLOBE && window.MMGR_GLOBE.state ? window.MMGR_GLOBE.state.lon : null;
       const dur = e =>
         e
           ? Math.max(
@@ -543,14 +503,10 @@ async function newPage(browser, opts) {
       return {
         menuT: dur(m),
         menuTransform: m ? getComputedStyle(m).transform : null,
-        headerT: dur(h),
-        lon0
+        headerT: dur(h)
       };
     });
     await p2.waitForTimeout(1500);
-    const lon1 = await p2.evaluate(() =>
-      window.MMGR_GLOBE && window.MMGR_GLOBE.state ? window.MMGR_GLOBE.state.lon : null
-    );
     check(
       'U-07',
       'reduced motion: dropdown uses an opacity-only fade (no transform)',
@@ -559,9 +515,10 @@ async function newPage(browser, opts) {
     );
     check(
       'U-09',
-      'reduced motion: the globe stays still',
-      rm.lon0 === null || Math.abs(lon1 - rm.lon0) < 0.01,
-      rm.lon0 + ' -> ' + lon1
+      'reduced motion keeps a static dashboard image',
+      await p2
+        .locator('.dashboard-preview img')
+        .evaluate(el => el.naturalWidth > 0 && getComputedStyle(el).animationName === 'none')
     );
 
     /* OWNER 2026-11-10: Reduce Motion removes MOVEMENT, not state changes.

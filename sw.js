@@ -18,7 +18,7 @@
    and every client that installs the worker was downloading them.
    Bump CACHE below on any shell change; add the why to the ledger.
    ============================================================ */
-const CACHE = 'mmgr-shell-v743';
+const CACHE = 'mmgr-shell-v744';
 
 const SHELL = [
   './',
@@ -76,13 +76,7 @@ const SHELL = [
   'dist/app-bundle.js', // app.html launcher (7 modules)
   'dist/admin-bundle.js', // admin.html (3 modules)
   'dist/marketing-bundle.js', // marketing pages
-  // HERO GLOBE (owner 2026-10-12): its own bundle + the generated poster, so
-  // the landing hero draws the globe offline too. The bundle is loaded by
-  // index.html only, after the page has loaded; the poster is in the markup
-  // from the first paint and is what a first visit shows before the canvas.
-  'dist/marketing-globe.js',
-  'js/marketing-globe.js',
-  'images/hero-globe-poster.svg',
+  'images/workspace-phone.webp',
   'images/workspace-gantt.webp',
   'images/workspace-dash.webp',
   'images/workspace-kan.webp',

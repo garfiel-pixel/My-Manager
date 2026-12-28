@@ -122,26 +122,63 @@
 
   <!-- ===================== HERO (solid content layer) ===================== -->
   <section class="hero slide" id="top" data-tone="dark">
-    <img class="hero-photo" src="images/hero-crane-sky.webp" alt="Steel construction cranes against a bright sky above a live build site" width="1600" height="900" fetchpriority="high" decoding="async" draggable="false">
-    <div class="hero-overlay" aria-hidden="true"></div>
     <div class="container hero-inner">
-      <div>
+      <div class="product-intro">
         <h1>BUILD <span class="gold">COMFORTABLY</span> ALL IN ONE <span class="gold">WORKSPACE</span>.</h1>
-        <!-- OWNER 2026-10-13 (second pass): all caps, no dash anywhere in the
-             hero copy, COMFORTABLY and WORKSPACE stay gold. -->
-        <p class="hero-sub">From the office to the field. Plan the schedule, track costs and record site progress, even offline.</p>
-        <p class="market-note">Built for Jamaican contractors. Rates quote in <span class="gold">J$</span> (69 m2 x J$120 = J$8,280); plans show a J$ estimate.</p>
-        <p class="hero-type" data-type data-phrases="One tool, every trade.|Built for the field, not the boardroom.|Your numbers, your device, your call.">One tool, every trade.</p>
+        <div>
+          <p class="hero-sub">See what’s complete, what’s due and where your team needs you.</p>
         <div class="hero-cta">
           <a class="btn btn-ghost-light" href="#workspace">See the workspace</a>
           <a class="btn btn-gold btn-lg" href="/app">
             Get Started
             <svg class="ico" aria-hidden="true"><use href="css/mmgr-icons.svg#i-arrow-right"></use></svg>
           </a>
-          <a class="btn btn-ghost-light" href="/mymanager-field-guide">
-            View Field Guide
-          </a>
         </div>
+        </div>
+      </div>
+      <figure class="dashboard-preview">
+        <figcaption>Kingston Bank Renovation <span>Sample project · 3 Feb 2027</span></figcaption>
+        <a href="images/workspace-dash.webp" aria-label="Enlarge project dashboard">
+          <picture>
+            <source media="(max-width: 600px)" srcset="images/workspace-phone.webp" width="390" height="840">
+            <img src="images/workspace-dash.webp" alt="Dashboard with 26 of 40 tasks complete, no overdue tasks and one due soon" width="1440" height="925" fetchpriority="high">
+          </picture>
+        </a>
+      </figure>
+    </div>
+  </section>
+
+  <!-- C1 (2026-11-01): deliberate band-transition seam. Construction survey mark
+       over a themeable gradient blend. Cheap: static inline SVG, no JS, no canvas
+       rAF loop, so it cannot delay first paint or LCP. Off under reduced motion.
+       Full-bleed because it is a direct child of <main>. -->
+  <div class="band-seam" data-seam="dl" aria-hidden="true">
+    <svg class="seam-mark" viewBox="0 0 40 40" focusable="false">
+      <path d="M20 6 L34 20 L20 34 L6 20 Z" fill="none" stroke="currentColor" stroke-width="2"></path>
+      <circle cx="20" cy="20" r="2.4" fill="currentColor"></circle>
+      <path d="M20 0 V6 M20 34 V40" stroke="currentColor" stroke-width="1.4"></path>
+    </svg>
+  </div>
+
+  <section class="section slide workspace-tour" id="workspace" data-tone="dark" aria-labelledby="tour-title">
+    <div class="container">
+      <h2 id="tour-title">From the office to the field.</h2>
+      <p>Follow the same renovation from its construction schedule to the tasks each trade has in progress.</p>
+      <div class="tour-choices" hidden>
+        <button type="button" aria-pressed="true">Gantt</button>
+        <button type="button" aria-pressed="false">Kanban board</button>
+      </div>
+      <div class="tour-views" tabindex="0" role="region" aria-label="Project views. Scroll horizontally or open a screen to enlarge it.">
+        <a aria-label="Enlarge Gantt schedule" href="images/workspace-gantt.webp"><img loading="lazy" decoding="async" src="images/workspace-gantt.webp" width="1440" height="925" alt="Gantt schedule with phase gates and dependencies. Open full size."></a>
+        <a aria-label="Enlarge task board" href="images/workspace-kan.webp"><img loading="lazy" decoding="async" src="images/workspace-kan.webp" width="1440" height="925" alt="Task board showing work by status. Open full size."></a>
+      </div>
+    </div>
+  </section>
+
+  <aside class="project-facts">
+    <div class="container">
+      <p class="hero-type" data-type data-phrases="One tool, every trade.|Made for Jamaican construction.">One tool, every trade.</p>
+      <p class="market-note">Estimate quantities and price work in <span class="gold">J$</span>. At J$120 per m², 69 m² costs J$8,280.</p>
         <div class="hero-stats" aria-label="At a glance">
           <div class="hstat">
             <svg class="ico" aria-hidden="true"><use href="css/mmgr-icons.svg#i-list"></use></svg>
@@ -162,52 +199,8 @@
         </div>
         <!-- Section C item 2 (2026-11-23): make the 100%-data claim concrete. -->
         <p class="hero-offline-note">Everything you type is saved in this browser. Cloud sync is optional, and nothing leaves the device until you turn it on.</p>
-      </div>
-
-      <!-- The globe replaces the old static cards. -->
-      <div class="hero-visual">
-        <!-- Keep the poster in flow for reduced motion, save-data and script failure. Defer globe code until load. -->
-        <div class="hg-stage" id="hero-globe">
-          <div class="hg-frame">
-            <img class="hg-poster" src="images/hero-globe-poster.svg" alt="" width="900" height="760" fetchpriority="low" decoding="async" draggable="false">
-            <canvas class="hg-canvas" aria-hidden="true"></canvas>
-            <svg class="hg-tether" aria-hidden="true" focusable="false"></svg>
-            <div class="hg-cards"></div>
-          </div>
-        </div>
-      </div>
     </div>
-  </section>
-
-  <!-- C1 (2026-11-01): deliberate band-transition seam. Construction survey mark
-       over a themeable gradient blend. Cheap: static inline SVG, no JS, no canvas
-       rAF loop, so it cannot delay first paint or LCP. Off under reduced motion.
-       Full-bleed because it is a direct child of <main>. -->
-  <div class="band-seam" data-seam="dl" aria-hidden="true">
-    <svg class="seam-mark" viewBox="0 0 40 40" focusable="false">
-      <path d="M20 6 L34 20 L20 34 L6 20 Z" fill="none" stroke="currentColor" stroke-width="2"></path>
-      <circle cx="20" cy="20" r="2.4" fill="currentColor"></circle>
-      <path d="M20 0 V6 M20 34 V40" stroke="currentColor" stroke-width="1.4"></path>
-    </svg>
-  </div>
-
-  <section class="section slide workspace-tour" id="workspace" data-tone="dark" aria-labelledby="tour-title">
-    <div class="container">
-      <h2 id="tour-title">From the office to the field.</h2>
-      <p>Kingston Bank Renovation · Sample project in Obsidian</p>
-      <div class="tour-choices" hidden>
-        <button type="button" aria-pressed="true">Gantt</button>
-        <button type="button" aria-pressed="false">Dashboard</button>
-        <button type="button" aria-pressed="false">Task board</button>
-      </div>
-      <div class="tour-views" tabindex="0" role="region" aria-label="Project views. Scroll horizontally or open a screen to enlarge it.">
-        <a aria-label="Enlarge Gantt schedule" href="images/workspace-gantt.webp"><img loading="lazy" decoding="async" src="images/workspace-gantt.webp" width="1440" height="925" alt="Gantt schedule with phase gates and dependencies. Open full size."></a>
-        <a aria-label="Enlarge dashboard" href="images/workspace-dash.webp"><img loading="lazy" decoding="async" src="images/workspace-dash.webp" width="1440" height="925" alt="Project dashboard with overdue work and priority actions. Open full size."></a>
-        <a aria-label="Enlarge task board" href="images/workspace-kan.webp"><img loading="lazy" decoding="async" src="images/workspace-kan.webp" width="1440" height="925" alt="Task board showing work by status. Open full size."></a>
-      </div>
-    </div>
-  </section>
-
+  </aside>
   <!-- ===================== FOR WHOM / TRUSTED BY ===================== -->
   <section class="section slide" id="builtfor">
     <div class="container">
@@ -892,37 +885,6 @@ document.addEventListener('DOMContentLoaded', function () {
   });
 });
 </script>
-<script>
-/* HERO GLOBE loader (owner 2026-10-12). The globe is its own bundle and it
-   loads AFTER the page has loaded, or when the browser says it is idle, so
-   nothing competes with the headline for first paint. Same dev-fallback
-   shape as the block above: in production dist/marketing-globe.js exists;
-   in a local run without a build it 404s and the source file loads instead.
-   index.html is the ONLY page with this block, so the globe never loads on
-   any other marketing page. */
-(function () {
-  function inject(src) {
-    var t = document.createElement('script');
-    t.src = src;
-    document.body.appendChild(t);
-  }
-  function load() {
-    if (window.__mmgrGlobeLoading) return;
-    window.__mmgrGlobeLoading = 1;
-    var s = document.createElement('script');
-    s.src = 'dist/marketing-globe.js';
-    s.onerror = function () {
-      inject('js/marketing-globe.js');
-    };
-    document.body.appendChild(s);
-  }
-  function idle(fn) {
-    if ('requestIdleCallback' in window) requestIdleCallback(fn, { timeout: 4000 });
-    else setTimeout(fn, 1500);
-  }
-  if (document.readyState === 'complete') idle(load);
-  else window.addEventListener('load', function () { idle(load); }, { once: true });
-})();
-</script>
+
 </body>
 </html>

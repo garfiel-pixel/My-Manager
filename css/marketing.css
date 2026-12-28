@@ -5327,239 +5327,6 @@ body.dark-mode .pricing-card .pc-list li {
   overflow-wrap: anywhere;
 }
 
-/* ---------- HERO GLOBE STAGE (owner 2026-10-12, HERO GLOBE directive) ----------
-   The stage is in the markup from the first paint and it is a FIXED ASPECT
-   box, so swapping the generated poster for the live canvas changes nothing
-   about the page's geometry. On desktop it overlays the mock-card column
-   (position absolute, so appearing shifts nothing); the cards underneath are
-   hidden by VISIBILITY once the globe has drawn - never by display - so the
-   column keeps its height and the layout cannot move. On phones the cards
-   have always been hidden, so the stage simply sits in the flow there. */
-.hero-visual {
-  position: relative;
-}
-.hg-stage {
-  /* U-08: in the flow from the first paint, never display:none. The frame's
-     aspect ratio gives the column its height, so the poster cannot pop in and
-     the page cannot shift when the canvas takes over. */
-  display: block;
-  position: relative;
-  z-index: 4;
-  overflow: hidden;
-}
-.hg-frame {
-  position: relative;
-  width: 100%;
-  aspect-ratio: 900 / 760;
-}
-.hg-poster,
-.hg-canvas {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-}
-.hg-poster {
-  object-fit: contain;
-  pointer-events: none;
-  transition: opacity 0.45s ease;
-}
-.hg-canvas {
-  opacity: 0;
-  transition: opacity 0.45s ease;
-  /* pan-y keeps the page scrollable by dragging over the globe (directive 3) */
-  touch-action: pan-y;
-  cursor: grab;
-}
-.hg-stage.hg-first .hg-canvas {
-  opacity: 1;
-}
-.hg-stage.hg-first .hg-poster {
-  opacity: 0;
-}
-.hg-tether {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  pointer-events: none;
-  overflow: visible;
-}
-.hg-tether-line {
-  stroke: rgba(255, 224, 130, 0.6);
-  stroke-width: 1.5;
-  stroke-dasharray: 4 4;
-}
-.hg-cards {
-  position: absolute;
-  inset: 0;
-  pointer-events: none;
-}
-.hg-card {
-  position: absolute;
-  top: 50%;
-  pointer-events: auto;
-  width: min(248px, 46%);
-  display: block;
-  /* U-09: the pop-outs belong to the same gold-on-dark system as the rest of
-     the hero. They used to be white cards floating over a navy globe, which
-     read as a hole punched in the artwork. White on #1a1614 is 17.97:1,
-     --gold-300 on it 10.65:1. */
-  background: #1a1614;
-  color: #f5efe6;
-  /* I-4a (2026-11): drop the gold outline - it only drew a box around the
-     pop-out. The solid fill + shadow keep it separate from the globe. */
-  border: 1px solid transparent;
-  border-radius: var(--radius-md);
-  padding: 13px 15px;
-  box-shadow: 0 20px 44px -12px rgba(0, 0, 0, 0.55);
-  text-decoration: none;
-  opacity: 0;
-  transform: translateY(-50%) scale(0.86);
-  transition:
-    opacity 0.38s ease,
-    transform 0.38s cubic-bezier(0.22, 0.88, 0.3, 1);
-}
-.hg-card.hg-open {
-  opacity: 1;
-  transform: translateY(-50%) scale(1);
-}
-.hg-card-head {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  flex-wrap: wrap;
-}
-.hg-card-head b {
-  font-size: 0.95rem;
-  font-weight: 800;
-  letter-spacing: -0.01em;
-}
-.hg-badge {
-  font-size: 0.62rem;
-  font-weight: 800;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-  color: var(--gold-300);
-  background: rgba(212, 175, 55, 0.16);
-  border: 1px solid rgba(212, 175, 55, 0.4);
-  border-radius: var(--radius-sm);
-  padding: 2px 8px;
-}
-.hg-card-blurb {
-  display: block;
-  margin-top: 6px;
-  font-size: 0.82rem;
-  line-height: 1.5;
-  color: rgba(245, 239, 230, 0.82);
-}
-.hg-card img {
-  display: block;
-  width: 100%;
-  height: auto;
-  margin-top: 10px;
-  border-radius: var(--radius-sm);
-  pointer-events: none;
-}
-.hg-card-foot {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  margin-top: 10px;
-  font-size: 0.72rem;
-  font-weight: 700;
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
-  /* U-09: the pop-out is a dark card now (#1a1614), so the label uses the
-     light gold step. --gold-deep measured 2.82:1 on it; --gold-300 measures
-     10.65:1, and verify-gold enforces that. */
-  color: var(--gold-300);
-}
-.hg-card-foot .ico {
-  width: 14px;
-  height: 14px;
-}
-.hg-card:hover,
-.hg-card:focus-visible {
-  transform: translateY(-52%) scale(1.02);
-}
-.hg-controls {
-  /* U-10: kept as an empty host so old markup cannot break the layout; the
-     Pause button that used to live here was removed by owner decision. */
-  position: absolute;
-  top: 100%;
-  left: 0;
-  right: 0;
-  margin-top: 12px;
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  flex-wrap: wrap;
-}
-/* [hidden] guard REQUIRED: the flex rule above outranks the UA hidden rule,
-   so without this the Pause control would keep showing on a page that has
-   deliberately turned heavy motion off (Performance Mode, data saver). */
-.hg-controls[hidden] {
-  display: none;
-}
-/* U-10 (owner 2026-10-30): there is no per-widget Pause any more. The
-   page-wide "Pause animations" switch in the footer is the WCAG 2.2.2
-   mechanism (it sets data-perf=on, which stops the globe). Do not re-add a
-   .hg-play control; removing every control would fail SC 2.2.2, one
-   page-wide control satisfies it. */
-.hg-tabs {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
-}
-.hg-tab {
-  font: inherit;
-  font-size: 0.72rem;
-  font-weight: 600;
-  color: var(--lit-fog-72);
-  background: var(--lit-white-06);
-  border: 1px solid var(--lit-white-14);
-  border-radius: 999px;
-  padding: 6px 11px;
-  cursor: pointer;
-  transition:
-    background var(--tr),
-    color var(--tr);
-}
-.hg-tab:hover,
-.hg-tab:focus-visible {
-  color: var(--on-navy);
-  background: var(--lit-white-14);
-}
-.hg-tab[aria-current='true'] {
-  color: var(--on-gold);
-  background: var(--gold);
-  border-color: var(--gold);
-}
-@media (max-width: 880px) {
-  .hg-stage {
-    position: static;
-    display: block;
-    overflow: visible;
-  }
-  .hg-controls {
-    top: auto;
-    bottom: 10px;
-    margin-top: 0;
-    justify-content: center;
-  }
-  .hg-card {
-    width: min(240px, 62%);
-  }
-}
-@media (prefers-reduced-motion: reduce) {
-  .hg-poster,
-  .hg-canvas,
-  .hg-card {
-    transition: none;
-  }
-}
-
 /* ---- S-2 CONSENT BANNER (audit 2026-10-18, 8.2) ----------------------
    Solid card at the bottom of public pages. Three EQUAL buttons (no dark
    pattern: no single emphasized choice). No glass - this is content the
@@ -6755,4 +6522,87 @@ html body.dark-mode .btn-gold:disabled {
 .tour-views a:focus-visible {
   outline: 3px solid var(--lit-white);
   outline-offset: -4px;
+}
+
+/* The project dashboard is the first screen a visitor sees. */
+#top.hero {
+  padding: clamp(24px, 4vw, 64px) 0 24px;
+  background: var(--lit-night);
+}
+#top .hero-inner {
+  display: block;
+}
+.product-intro {
+  display: grid;
+  grid-template-columns: 1.55fr 1fr;
+  align-items: center;
+  gap: 32px;
+}
+#top .product-intro h1 {
+  max-width: none;
+  font-size: clamp(34px, 3.6vw, 64px);
+  letter-spacing: -0.045em;
+  margin: 0;
+}
+#top .hero-sub {
+  margin: 0 0 14px;
+  font-size: clamp(16px, 1.3vw, 20px);
+  color: var(--lit-fog);
+}
+#top .hero-cta {
+  margin: 0;
+  gap: 8px;
+}
+#top .hero-cta .btn-gold {
+  order: -1;
+}
+.dashboard-preview {
+  margin: 32px 0 0;
+}
+.dashboard-preview figcaption {
+  display: flex;
+  justify-content: space-between;
+  gap: 5px;
+  flex-wrap: wrap;
+  color: var(--lit-fog);
+  font-size: 0.9rem;
+  margin-bottom: 12px;
+}
+.dashboard-preview span {
+  color: var(--lit-white-70);
+}
+.dashboard-preview a,
+.dashboard-preview img {
+  display: block;
+  width: 100%;
+  height: auto;
+  border-radius: 12px;
+}
+.dashboard-preview a {
+  border: 1px solid var(--lit-white-14);
+  cursor: zoom-in;
+}
+.project-facts {
+  padding: 32px 0;
+  background: var(--lit-night);
+  color: var(--lit-white);
+}
+.project-facts .market-note {
+  color: var(--lit-fog);
+}
+@media (max-width: 960px) {
+  .product-intro {
+    grid-template-columns: 1fr;
+    gap: 14px;
+  }
+}
+@media (max-width: 600px) {
+  .dashboard-preview {
+    max-width: 390px;
+    margin: 24px auto 0;
+  }
+  #top .hero-cta .btn {
+    padding-inline: 12px;
+    font-size: 0.86rem;
+  }
 }
