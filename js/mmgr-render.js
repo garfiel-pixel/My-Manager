@@ -63,17 +63,26 @@ var MMGR = window.MMGR || {};
       return;
     }
     const s = S();
-    // UI/spatial parity spec §5.6: the template-style "Good Morning/Afternoon/
-    // Evening" copy was generic and said nothing about the open project. The
-    // header already carries a dedicated status chip, so name the project
-    // here; only fall back to a concise status word when it is unnamed.
-    const name = s && s.projectName ? String(s.projectName).trim() : '';
-    const known = s && PROJ_STATUS_LABELS[s.status] ? s.status : 'active';
-    const label = name ? U.escapeHtml(name) : PROJ_STATUS_LABELS[known];
-    g.innerHTML =
-      '<svg class="ico" aria-hidden="true"><use href="css/mmgr-icons.svg#i-mpw"></use></svg> <span id="greeting-text">' +
-      label +
-      '</span>';
+    const name =
+      String(s?.projectName || s?.charter?.name || '').trim() ||
+      registryTitle() ||
+      'Untitled project';
+    g.textContent = '';
+    const title = document.createElement('span');
+    title.id = 'greeting-text';
+    title.textContent = name;
+    g.title = name;
+    g.appendChild(title);
+  }
+
+  function registryTitle() {
+    try {
+      const rows = JSON.parse(localStorage.getItem('mmgr_admin_projects') || '[]');
+      const row = rows.concat(window.MMGR_PROJECTS || []).find(p => p && p.id === ns.projectId);
+      return row && row.title;
+    } catch (e) {
+      return '';
+    }
   }
 
   // ---- Methodology ----
@@ -87,7 +96,9 @@ var MMGR = window.MMGR || {};
     const el = $('meth-lbl');
     if (el) {
       el.textContent = methLabel + ' View';
+      el.dataset.mlc = meth;
     }
+    ns.App?.syncProjectControls?.();
     // Update tab buttons
     document.querySelectorAll('.tab-btn').forEach(btn => {
       btn.classList.toggle('active', btn.textContent.toLowerCase() === meth);
@@ -115,6 +126,7 @@ var MMGR = window.MMGR || {};
     if (!s) {
       return;
     }
+    ns.App?.syncProjectControls?.();
     const locked = s.methodologyLocked;
     const ind = $('lk-ind');
     if (ind) {
@@ -2087,6 +2099,11 @@ var MMGR = window.MMGR || {};
     const s = S();
     const st = (s && s.status) || 'active';
     const known = PROJ_STATUS_LABELS[st] ? st : 'active';
+    if ($('project-state')) {
+      $('project-state').textContent = PROJ_STATUS_LABELS[known];
+      $('project-dot').className = 'sdot ' + PROJ_STATUS_DOTS[known];
+    }
+    ns.App?.syncProjectControls?.();
     const lbl = $('status-chip-lbl');
     if (lbl) {
       lbl.textContent = PROJ_STATUS_LABELS[known];

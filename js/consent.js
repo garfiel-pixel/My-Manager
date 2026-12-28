@@ -53,7 +53,8 @@
   // phase S fails the build if they drift.
   // v4 (2026-11-24): Microsoft Clarity added to the optional category.
   // v5: device-local launcher layout preference (necessary).
-  var INVENTORY_VERSION = 5;
+  // v6: optional display of glossary hints (necessary device preference).
+  var INVENTORY_VERSION = 6;
   var MAX_AGE_MS = 365 * 24 * 60 * 60 * 1000; // re-ask every 12 months
   var CLOCK_SKEW_MS = 24 * 60 * 60 * 1000; // a record dated in the future is not credible
   var CARD_ID = 'consent-card';

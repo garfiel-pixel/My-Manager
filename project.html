@@ -265,29 +265,14 @@
        access-removed poll flips it on within one cycle (60s) or immediately on
        a 403 from a save/load. -->
   <div id="team-access-banner" class="is-hide" role="alert"><svg class="ico" aria-hidden="true"><use href="css/mmgr-icons.svg#i-alert-triangle"></use></svg> Access removed , this project is no longer shared with you. Your local copy stays readable, but you cannot save it.</div>
-  <!-- E1 (owner 2026-09-29 header-balance review): navigation clusters LEFT
-       (Projects back-link, section hamburger, greeting, methodology pills);
-       .hdr-right keeps STRICTLY utility toggles. Pure markup regroup - no id
-       moved, no JS touched, so renderers and the harness contracts hold. -->
+  <!-- Read-only project identity. Changes are made in Settings. -->
   <div class="hdr-left">
     <a class="hdr-back" href="/app" title="Back to projects list"><svg class="ico" aria-hidden="true"><use href="css/mmgr-icons.svg#i-arrow-left"></use></svg> Projects</a>
     <button class="nav-btn" id="nav-btn" data-action="tglNav" aria-label="Open navigation menu" aria-expanded="false" aria-controls="sec-nav"><svg class="ico" aria-hidden="true"><use href="css/mmgr-icons.svg#i-menu"></use></svg></button>
-    <div class="greeting" id="greeting"><svg class="ico" aria-hidden="true"><use href="css/mmgr-icons.svg#i-mpw"></use></svg> <span id="greeting-text">Welcome</span></div>
-    <!-- Wave 2 (owner 2026-11-10): the project's lifecycle status. One value,
-         written to state.status, mirrored into the launcher registry and the
-         cloud row so every card names the same state. -->
-    <button type="button" class="status-chip" id="status-chip" popovertarget="status-pop" aria-haspopup="menu"><span class="sdot g" id="status-chip-dot"></span><span id="status-chip-lbl">Active</span><svg class="ico" aria-hidden="true"><use href="css/mmgr-icons.svg#i-arrow-down"></use></svg></button>
-    <div class="status-pop" id="status-pop" popover role="menu" aria-label="Project status">
-      <button type="button" role="menuitemradio" aria-checked="true" data-action="setProjStatus" data-status="active"><span class="sdot g"></span> Active</button>
-      <button type="button" role="menuitemradio" aria-checked="false" data-action="setProjStatus" data-status="planning"><span class="sdot b"></span> Planning</button>
-      <button type="button" role="menuitemradio" aria-checked="false" data-action="setProjStatus" data-status="on-hold"><span class="sdot a"></span> On hold</button>
-      <button type="button" role="menuitemradio" aria-checked="false" data-action="setProjStatus" data-status="completed"><span class="sdot g"></span> Completed</button>
-    </div>
-    <div class="tab-ctrl">
-      <button class="tab-btn active" data-action="swMeth" data-meth="waterfall" data-mlc="waterfall">Waterfall</button>
-      <button class="tab-btn" data-action="swMeth" data-meth="agile" data-mlc="agile">Agile</button>
-      <button class="tab-btn" data-action="swMeth" data-meth="hybrid" data-mlc="hybrid">Hybrid</button>
-    </div>
+  </div>
+  <div class="project-identity">
+    <div class="greeting" id="greeting"><span id="greeting-text">Project</span></div>
+    <div class="project-meta"><span id="meth-lbl"></span><span class="sdot" id="project-dot"></span><span id="project-state"></span></div>
   </div>
   <div class="hdr-right">
     <!-- OWNER 2026-08-15: the red "Not backed up" indicator now opens the
@@ -364,7 +349,7 @@
 
 <!-- MAIN -->
 <main id="app-main" class="view-deck">
-  <div class="vl">My MaNaGeR , <span id="meth-lbl">Project View</span></div>
+
 
   <!-- STRUCTURAL-IA §2: grouped navigation (Option A , single row, grouped
        with eyebrow labels + dividers; every section still one click away). -->
@@ -415,6 +400,7 @@
       <div class="mlc-t" id="mlc-title"></div>
       <button data-action="closeMLC" class="dc" aria-label="Close tip"><svg class="ico" aria-hidden="true"><use href="css/mmgr-icons.svg#i-x"></use></svg> </button>
     </div>
+    <button class="stop-hints" type="button" id="stop-method-hints">Turn off all definition popups</button>
     <div class="mlc-body" id="mlc-body"></div>
     <div class="mlc-when" id="mlc-when"></div>
     <div class="def-example" id="mlc-example"></div>
@@ -701,6 +687,7 @@
 
   <!-- ═══ DEFINITIONS ═══ -->
   <div class="panel" id="panel-def">
+    <label class="definition-choice"><input type="checkbox" id="definition-hints" checked> Show definition popups on hover</label>
     <div class="def-layout" id="def-container"></div>
   </div>
 
@@ -2090,6 +2077,26 @@
     <button class="btn btn-o full mb7"  data-action="openPrompt" data-type="daily"><svg class="ico" aria-hidden="true"><use href="css/mmgr-icons.svg#i-sun"></use></svg> Daily Field Report Prompt</button>
   </div>
   <div class="db is-hide" id="db-ctrl">
+    <section class="project-config" aria-labelledby="project-config-title">
+      <h2 id="project-config-title">Project settings</h2>
+      <div class="config-row"><span>Project status</span>
+    <button type="button" class="status-chip" id="status-chip" popovertarget="status-pop" aria-haspopup="menu"><span class="sdot g" id="status-chip-dot"></span><span id="status-chip-lbl">Active</span><svg class="ico" aria-hidden="true"><use href="css/mmgr-icons.svg#i-arrow-down"></use></svg></button>
+    <div class="status-pop" id="status-pop" popover role="menu" aria-label="Project status">
+      <button type="button" role="menuitemradio" aria-checked="true" data-action="setProjStatus" data-status="active"><span class="sdot g"></span> Active</button>
+      <button type="button" role="menuitemradio" aria-checked="false" data-action="setProjStatus" data-status="planning"><span class="sdot b"></span> Planning</button>
+      <button type="button" role="menuitemradio" aria-checked="false" data-action="setProjStatus" data-status="on-hold"><span class="sdot a"></span> On hold</button>
+      <button type="button" role="menuitemradio" aria-checked="false" data-action="setProjStatus" data-status="completed"><span class="sdot g"></span> Completed</button>
+    </div>
+      </div>
+      <div class="config-row"><label for="project-method">Methodology</label>
+        <select id="project-method">
+          <option value="waterfall">Waterfall</option>
+          <option value="agile">Agile</option>
+          <option value="hybrid">Hybrid</option>
+        </select>
+      </div>
+      <p id="config-access"></p>
+    </section>
     <!-- T-12 (UI-IA-AND-MCP 2026-11-11): You & Access merges Profile and Share
          & Access into one group with two tabs - Profile, Access - so a new
          person's identity and their sharing codes answer "who am I / who can

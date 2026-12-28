@@ -976,7 +976,7 @@ async function pickPort(start) {
   );
   await check(
     '30 MLC card: hover shows, leave hides',
-    `(function(){var b=document.querySelector('.tab-btn[data-mlc=waterfall]');b.dispatchEvent(new MouseEvent('mouseenter',{bubbles:true}));var card=document.getElementById('meth-learn-card');var vis=card&&!card.classList.contains('is-hide');b.dispatchEvent(new MouseEvent('mouseleave',{bubbles:true}));return {val: vis};})()`
+    `(function(){var b=document.querySelector('#meth-lbl[data-mlc]');b.dispatchEvent(new MouseEvent('mouseenter',{bubbles:true}));var card=document.getElementById('meth-learn-card');var vis=card&&!card.classList.contains('is-hide');b.dispatchEvent(new MouseEvent('mouseleave',{bubbles:true}));return {val: vis};})()`
   );
   await delay(700);
   await check(

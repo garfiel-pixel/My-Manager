@@ -363,8 +363,8 @@ function check(name, val, detail) {
     deviceScaleFactor: 1,
     mobile: false
   });
-  await ev(`(function(){ if (MMGR.App && MMGR.App.closeDrw) { MMGR.App.closeDrw(); } })()`);
-  await delay(250);
+  await ev(`(function(){ document.querySelector('[aria-label="Open settings"]').click(); })()`);
+  await delay(400);
   await ev(`(function(){
       var chip = document.getElementById('status-chip');
       if (chip) { chip.click(); }

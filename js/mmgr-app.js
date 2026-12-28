@@ -1318,7 +1318,51 @@ var MMGR = window.MMGR || {};
     }
   }
 
+  function canConfigure(field) {
+    if (isReadonly() || !U.$('team-access-banner')?.classList.contains('is-hide')) {
+      return false;
+    }
+    const grant = ns.Cloud?.getEScope?.();
+    if (!grant) {
+      return true;
+    }
+    if (field === 'status' || grant.role === 'client' || grant.role === 'view') {
+      return false;
+    }
+    return grant.sections.includes('charter');
+  }
+
+  function syncProjectControls() {
+    const select = U.$('project-method');
+    if (!select || !S()) {
+      return;
+    }
+    const editable = canConfigure('methodology');
+    const status = canConfigure('status');
+    const locked = !!S().methodologyLocked;
+    select.value = S().methodology || 'waterfall';
+    select.disabled = !editable || locked;
+    U.$('status-chip').disabled = !status;
+    U.$('status-chip').title = status ? 'Change project status' : 'Project status is read only';
+    document.querySelector('[data-action="tglLock"]').disabled = !editable;
+    U.$('config-access').textContent = !editable
+      ? 'View only for these project settings.'
+      : locked
+        ? 'Methodology is locked. Unlock it under Behaviour.'
+        : !status
+          ? 'Only the project owner can change the status.'
+          : '';
+  }
+
+  document.getElementById('project-method')?.addEventListener('change', function () {
+    swMeth(this.value);
+    syncProjectControls();
+  });
+
   function tglLock() {
+    if (!canConfigure('methodology')) {
+      return;
+    }
     ns.State.updateState(function (s) {
       s.methodologyLocked = !s.methodologyLocked;
     });
@@ -1333,6 +1377,9 @@ var MMGR = window.MMGR || {};
 
   // ---- Methodology ----
   function swMeth(meth, btn) {
+    if (!canConfigure('methodology') || !['waterfall', 'agile', 'hybrid'].includes(meth)) {
+      return;
+    }
     const s = S();
     if (s && s.methodologyLocked) {
       showToast('Methodology is locked. Unlock in Controls to switch.', 'err');
@@ -1417,6 +1464,7 @@ var MMGR = window.MMGR || {};
 
   // ---- Drawer ----
   function openDrw() {
+    syncProjectControls();
     const drw = U.$('drw');
     if (drw) {
       drw.classList.add('open');
@@ -1600,6 +1648,9 @@ var MMGR = window.MMGR || {};
   };
 
   function showMLC(meth) {
+    if (U.$('definition-hints')?.checked === false) {
+      return;
+    }
     const data = MLC_DATA[meth];
     if (!data) {
       return;
@@ -4853,6 +4904,9 @@ var MMGR = window.MMGR || {};
   // The cloud card and the launcher card read the same value, so this is the
   // one control that gives a cloud-only project a lifecycle state at all.
   function setProjStatus(el) {
+    if (!canConfigure('status')) {
+      return;
+    }
     const st = el && el.getAttribute ? String(el.getAttribute('data-status') || '') : '';
     if (['active', 'planning', 'on-hold', 'completed'].indexOf(st) === -1) {
       return;
@@ -6180,6 +6234,7 @@ var MMGR = window.MMGR || {};
     syncDismissSuggest: syncDismissSuggest,
     openSignInModal: openSignInModal,
     closeSignInModal: closeSignInModal,
+    syncProjectControls: syncProjectControls,
     swMeth: swMeth,
     showSec: showSec,
     tglFocusMode: tglFocusMode,
@@ -7718,7 +7773,10 @@ window.MMGR = MMGR;
       window.MMGR.App.cpOut();
     },
     loadClip: () => window.MMGR.App.loadClip(),
-    openDrw: () => window.MMGR.App.openDrw(),
+    openDrw: () => {
+      window.MMGR.App.swDtab('ctrl', document.querySelector('#drw [data-tab="ctrl"]'));
+      window.MMGR.App.openDrw();
+    },
     closeDrw: () => window.MMGR.App.closeDrw(),
     // DIR-3: Core-Mode onboarding callout , jump to the pack toggles / dismiss.
     openPacks: () => window.MMGR.App.openPacks(),

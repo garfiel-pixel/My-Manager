@@ -93,6 +93,7 @@ fails the gate.
 | `mmgr_drive_token` , `mmgr_drive_token_exp` , `mmgr_drive_auto` , `mmgr_drive_last` , `mmgr_drive_granted` , `mmgr_drive_enc` | Google Drive backup connection and its state. Opt-in feature; nothing is stored until you connect Drive. | necessary |
 | `mmgr_skin` | Device appearance choice for the launcher and project workspace. | necessary |
 | `mmgr_launcher_layout` | Remembers the cards or list view selected for local and published projects on this device. Contains no project records. | necessary |
+| `mmgr_definition_hints` | Remembers whether to show glossary popups on this device. | necessary |
 | `mmgr_rail_groups` | Which sidebar groups you collapsed, per person (`{ "<account>": { "rail-grp-tools": 0 } }`). A layout preference you set deliberately; every group is open until you close one. Necessary, and `INVENTORY_VERSION` does not move for it - same reasoning as `mmgr_autosave_cloud`: re-asking every visitor for an unchanged question is not a privacy gain. | necessary |
 | `mmgr_rail_scope` | Which account the `mmgr_rail_groups` entry belongs to, so a shared browser keeps each person's sidebar layout separate. Necessary, same reasoning as above. | necessary |
 | `mmgr_team_signedin` | Team-cloud sign-in flag for the shared workspace. | necessary |
