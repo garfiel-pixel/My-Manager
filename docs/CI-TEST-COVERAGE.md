@@ -26,7 +26,7 @@ for the slowest job after.
 
 | Job | Contents |
 |---|---|
-| `static` | Gitleaks, build, CSP hashes, inline-JS parse, service-worker cache, `[hidden]` wiring, skills lock, render exports, CSS integrity, units, every T1 gate, the doc/plan size gate, `verify-ci-coverage`, wrangler dry-run. 53s. |
+| `static` | Gitleaks, build, CSP hashes, inline-JS parse, service-worker cache, `[hidden]` wiring, skills lock, render exports, CSS integrity, units, every T1 gate, the doc/plan size gate, `verify-ci-coverage`, Opcore architecture/code-health (introduced findings vs base), wrangler dry-run. 53s. |
 | `cloud-core` | The shared `wrangler dev` on :8787: cloud phases 1 and 2, photos, codes, billing cancel, import, page-health sweep, AI badge E2E, market features, Team RBAC, then stop. 7.6 min. |
 | `cloud-auth` | Its own :8787: email auth, Team UI, Team Enterprise, Reviews, calc workspace, rate book, rank 9, T9, presence, prefs, offline copies, autosave + signin, the restart, Controls admin, then the self-contained Client codes and API keys suites. 6.3 min. |
 | `browser-calc` | Its own `serve.cjs`: calculator page, audit, trade coverage, golden cases, assistant, mat items, related items, relations, calc controls, fixed containment, Calc S2, Sync bond E2E. 6.4 min. |

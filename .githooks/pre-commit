@@ -13,6 +13,10 @@
 #   Lint tools/verify-eslint.cjs        errors + the frozen global/per-rule ceilings
 #   Secret gitleaks (staged)            no credential reaches a commit; skipped
 #                                       with a visible line when the binary is absent
+#   Health opcore check --staged        introduced architecture/code-health findings
+#                                       (file/function size, params, nesting,
+#                                       complexity); skipped with a visible line on
+#                                       platforms without an opcore binary (Windows)
 #
 # Escape hatch, used sparingly and deliberately: git commit --no-verify
 # ============================================================
@@ -61,4 +65,22 @@ else
   echo "pre-commit: gitleaks NOT INSTALLED - staged secret scan SKIPPED (CI still scans the pushed history)."
 fi
 
-echo "pre-commit: T4, T5, T8, EOL, ESLint and the staged secret scan green"
+# OPCORE (architecture / code-health guardrail, 2026-12-27). Opcore ships
+# native binaries for Linux x86-64 (glibc 2.39+) and Apple-silicon macOS only;
+# there is no Windows build. A missing/unusable binary is reported LOUDLY and
+# skipped - CI runs the same gate on ubuntu-latest, so a local skip is not a
+# way past the gate. `--comparison introduced` grandfathers existing debt in the
+# large legacy files and blocks only new findings (new over-long functions,
+# parameter/nesting/cyclomatic limits, line-length violations).
+if command -v opcore >/dev/null 2>&1 && opcore --version >/dev/null 2>&1; then
+  if ! out=$(opcore check --repo . --staged --comparison introduced 2>&1); then
+    printf '%s\n' "$out" | tail -30
+    echo ""
+    echo "pre-commit: opcore FAILED - fix the introduced findings, or commit with --no-verify if you must."
+    exit 1
+  fi
+else
+  echo "pre-commit: opcore NOT AVAILABLE on this platform - architecture/code-health checks SKIPPED (CI still runs them)."
+fi
+
+echo "pre-commit: T4, T5, T8, EOL, ESLint, the staged secret scan and opcore green"
