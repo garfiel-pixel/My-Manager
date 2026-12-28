@@ -556,7 +556,7 @@
       ],
       "planSeconds": [
         282,
-        282,
+        287,
         281
       ],
       "shared": [
@@ -871,6 +871,12 @@
         {
           "name": "T4: Card parity (qa-card-parity)",
           "seconds": 10,
+          "shard": 2,
+          "planShard": 2
+        },
+        {
+          "name": "T4: Launcher layout and filters",
+          "seconds": 5,
           "shard": 2,
           "planShard": 2
         },
