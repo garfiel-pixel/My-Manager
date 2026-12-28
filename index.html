@@ -164,27 +164,9 @@
         <p class="hero-offline-note">Everything you type is saved in this browser. Cloud sync is optional, and nothing leaves the device until you turn it on.</p>
       </div>
 
-      <!-- HERO ART (owner 2026-09-14 -> 2026-10-30): the hero artwork is the
-           globe's own poster plus its generated feature cards. The three
-           static white mock panels and their SVG illustrations were removed
-           by U-08: they flashed before the canvas drew and read as white
-           boxes on a dark hero. images/hero-evm-chart.svg is still used by
-           tools/qa-scurve.cjs and stays on disk. -->
+      <!-- The globe replaces the old static cards. -->
       <div class="hero-visual">
-        <!-- HERO GLOBE (owner 2026-10-12). The stage lives in the markup from
-             the FIRST PAINT: on phones it holds the generated poster, on wider
-             screens it sits over this card column, so switching the poster for
-             the live canvas never moves the page (CLS stays at zero). It lives
-             INSIDE .hero-visual (its positioned parent) so the absolute stage
-             overlays the hero column and never the headline.
-             U-08 (2026-10-30): the three white mock cards that used to sit
-             under the globe are GONE. They flashed on first paint and read as
-             "white boxes". The poster inside the frame is now the first
-             paint, and under prefers-reduced-motion, Performance Mode,
-             save-data or an initialisation error the poster simply stays: the
-             stage is in the flow with its own aspect ratio, so nothing shifts.
-             The bundle loads after window load, so the headline is still the
-             LCP. -->
+        <!-- Keep the poster in flow for reduced motion, save-data and script failure. Defer globe code until load. -->
         <div class="hg-stage" id="hero-globe">
           <div class="hg-frame">
             <img class="hg-poster" src="images/hero-globe-poster.svg" alt="" width="900" height="760" fetchpriority="low" decoding="async" draggable="false">
@@ -219,9 +201,9 @@
         <button type="button" aria-pressed="false">Task board</button>
       </div>
       <div class="tour-views" tabindex="0" role="region" aria-label="Project views. Scroll horizontally or open a screen to enlarge it.">
-        <a href="images/workspace-gantt.webp"><img loading="lazy" decoding="async" src="images/workspace-gantt.webp" width="1440" height="925" alt="Gantt schedule with phase gates and dependencies. Open full size."></a>
-        <a href="images/workspace-dash.webp"><img loading="lazy" decoding="async" src="images/workspace-dash.webp" width="1440" height="925" alt="Project dashboard with overdue work and priority actions. Open full size."></a>
-        <a href="images/workspace-kan.webp"><img loading="lazy" decoding="async" src="images/workspace-kan.webp" width="1440" height="925" alt="Task board showing work by status. Open full size."></a>
+        <a aria-label="Enlarge Gantt schedule" href="images/workspace-gantt.webp"><img loading="lazy" decoding="async" src="images/workspace-gantt.webp" width="1440" height="925" alt="Gantt schedule with phase gates and dependencies. Open full size."></a>
+        <a aria-label="Enlarge dashboard" href="images/workspace-dash.webp"><img loading="lazy" decoding="async" src="images/workspace-dash.webp" width="1440" height="925" alt="Project dashboard with overdue work and priority actions. Open full size."></a>
+        <a aria-label="Enlarge task board" href="images/workspace-kan.webp"><img loading="lazy" decoding="async" src="images/workspace-kan.webp" width="1440" height="925" alt="Task board showing work by status. Open full size."></a>
       </div>
     </div>
   </section>
@@ -357,11 +339,7 @@
         <p><span data-count="panels">15</span> panels, wired together, plus an open MCP server any AI client can connect to. Enter a number once and it shows up everywhere it matters. No re-entry, no drift.</p>
       </div>
 
-      <!-- BENTO (I-6, 2026-11): one big card, two small, one wide. The four slots
-           rotate through all 16 panels on their own staggered offsets so the page
-           feels alive without ever flipping two at once. aria-hidden because the
-           rotating cards are decorative motion; the real, reachable content is the
-           full panel list below (and the field guide). -->
+      <!-- Four feature slots. -->
       <div class="bento" aria-hidden="true">
         <div class="bento-slot bento-big" data-slot="big"></div>
         <div class="bento-col">

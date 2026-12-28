@@ -10,12 +10,12 @@
    This gate walks EVERY Customize skin (default + the four skins)
    x EVERY accent mode (default, cyan, magenta) x light/dark and
    reads the COMPUTED paint of:
-     - #ai-fab background gradient, its first stop and its label colour
-     - a .ai-bot-avatar probe (same gradient as the FAB)
+     - #ai-fab neutral fill and label, with no gradient
+     - a .ai-bot-avatar probe
      - a .ai-user bubble probe
      - .ai-head's wash
-   and compares them with the theme's own --gold / --gold-ink /
-   --on-gold / --gold-rgb. No palette value is asserted: only that
+   and compares them with the theme's own --gold / --text-heading /
+   --canvas / --gold-rgb. No palette value is asserted: only that
    the paint IS the token.
 
    Usage:   node tools/qa-ai-theme.cjs
@@ -202,17 +202,16 @@ const FLUSH_RAF = `new Promise(function (res) {
             }
 
             const gold = tok('--gold');
-            const goldInk = tok('--gold-ink');
-            const onGold = tok('--on-gold');
             const goldRgb = rgbTriplet('--gold-rgb');
 
             rows.push({
               theme:
                 (skin || 'default') + '/' + (accent || 'default') + (dark ? '/dark' : '/light'),
               gold: gold,
-              goldInk: goldInk,
-              onGold: onGold,
-              fabStops: allStops(fab),
+              heading: tok('--text-heading'),
+              canvas: tok('--canvas'),
+              fabImage: getComputedStyle(fab).backgroundImage,
+              fabFill: getComputedStyle(fab).backgroundColor,
               fabColor: getComputedStyle(fab).color,
               avatarStops: avatar ? allStops(avatar) : [],
               bubbleStops: bubble ? allStops(bubble) : [],
@@ -247,26 +246,15 @@ const FLUSH_RAF = `new Promise(function (res) {
       const rows = result.rows || [];
       check('every skin x accent x mode was sampled', rows.length === 30, rows.length);
 
-      const fabBad = rows.filter(r => !r.fabStops.length || norm(r.fabStops[0]) !== norm(r.gold));
-      check(
-        'the AI floating button paints the theme accent (first gradient stop = --gold)',
-        fabBad.length === 0,
-        fabBad.map(r => ({ theme: r.theme, want: r.gold, got: r.fabStops[0] }))
+      // Project actions are monochrome. The conversation still carries the accent.
+      const gradients = rows.filter(r => r.fabImage !== 'none');
+      check('the AI action has no accent gradient', gradients.length === 0, gradients);
+      const fills = rows.filter(r => norm(r.fabFill) !== norm(r.heading));
+      check('the AI action uses the heading colour', fills.length === 0, fills);
+      const labels = rows.filter(
+        r => norm(r.fabColor) !== norm(r.canvas) || norm(r.fabColor) === norm(r.fabFill)
       );
-
-      const fabInkBad = rows.filter(r => norm(r.fabStops[1]) !== norm(r.goldInk));
-      check(
-        'the AI floating button gradient ends on --gold-ink',
-        fabInkBad.length === 0,
-        fabInkBad.map(r => ({ theme: r.theme, want: r.goldInk, got: r.fabStops[1] }))
-      );
-
-      const fabLabelBad = rows.filter(r => norm(r.fabColor) !== norm(r.onGold));
-      check(
-        'the AI floating button label paints --on-gold',
-        fabLabelBad.length === 0,
-        fabLabelBad.map(r => ({ theme: r.theme, want: r.onGold, got: r.fabColor }))
-      );
+      check('the AI icon uses a distinct canvas colour', labels.length === 0, labels);
 
       const avatarBad = rows.filter(
         r => !r.avatarStops.length || norm(r.avatarStops[0]) !== norm(r.gold)
@@ -303,7 +291,7 @@ const FLUSH_RAF = `new Promise(function (res) {
 
       // Distinct themes must actually produce distinct paints - otherwise the
       // whole check could pass while every theme painted the same colour.
-      const unique = new Set(rows.map(r => r.fabStops[0]));
+      const unique = new Set(rows.map(r => r.avatarStops[0]));
       check(
         'the sampled themes produce more than one accent colour',
         unique.size > 1,
