@@ -554,9 +554,9 @@ body.db-page[data-skin] #demo-grid {
     position: fixed;
     left: 0;
     top: calc(var(--hdr-h, 64px) + 6px);
-    background: var(--skin-rail);
-    color: var(--precision-paper);
-    border-radius: 0 9px 9px 0;
+    background: transparent;
+    color: var(--text-heading);
+    border-radius: 0;
     width: 36px;
     height: 42px;
     z-index: 102;
@@ -666,4 +666,7 @@ body.db-page[data-skin] #demo-grid {
   #app-header:has([id$='banner']:not(.is-hide):not([hidden])) {
     max-height: none;
   }
+}
+#stop-method-hints {
+  pointer-events: auto;
 }

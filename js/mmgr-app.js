@@ -1709,9 +1709,9 @@ var MMGR = window.MMGR || {};
       ns.AppDefs.showDefTip(el, term);
     }
   }
-  function hideDefTip() {
+  function hideDefTip(event) {
     if (ns.AppDefs && ns.AppDefs.hideDefTip) {
-      ns.AppDefs.hideDefTip();
+      ns.AppDefs.hideDefTip(event);
     }
   }
 
@@ -8660,7 +8660,7 @@ window.MMGR = MMGR;
   document.addEventListener('mouseout', function (e) {
     const el = e.target.closest && e.target.closest('[data-def]');
     if (el) {
-      window.MMGR.App.hideDefTip();
+      window.MMGR.App.hideDefTip(e);
     }
   });
 

@@ -101,10 +101,15 @@ var MMGR = window.MMGR || {};
       Math.max(8, r.bottom + h + 8 > window.innerHeight ? r.top - h - 6 : r.bottom + 6) + 'px';
   }
 
-  function hideDefTip() {
+  function hideDefTip(event) {
     if (_defTipTimer) {
       clearTimeout(_defTipTimer);
       _defTipTimer = null;
+    }
+    // Leaving the window dismisses immediately. Inside it, allow time to reach the popup.
+    if (!event?.relatedTarget) {
+      _defTipEl?.classList.remove('vis');
+      return;
     }
     if (_defTipEl) {
       _defTipTimer = setTimeout(() => _defTipEl.classList.remove('vis'), 320);
