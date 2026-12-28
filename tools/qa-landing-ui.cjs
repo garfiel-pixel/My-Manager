@@ -256,12 +256,44 @@ async function newPage(browser, opts) {
   await page.mouse.move(5, 500);
   await page.waitForTimeout(400);
 
-  // U-06 header states. The previous test leaves the Features menu focused.
-  await page.keyboard.press('Escape');
-  await page.locator('.hero-cta a').first().focus();
+  // Test rest independently of the previous dropdown's hover and keyboard focus.
+  await page.mouse.move(1350, 800);
+  await page.reload({ waitUntil: 'load' });
   await page.evaluate(() => window.scrollTo({ top: 0, behavior: 'instant' }));
-  await page.mouse.move(50, 400);
-  await page.waitForTimeout(500);
+  await page.mouse.move(1370, 780);
+  await page.waitForFunction(
+    () => {
+      const header = document.querySelector('.site-header');
+      return (
+        header.dataset.scrolled === 'false' &&
+        !header.matches(':hover,:focus-within') &&
+        getComputedStyle(header).backdropFilter === 'none'
+      );
+    },
+    null,
+    { timeout: 5000 }
+  );
+  const matte = await page.evaluate(() =>
+    Array.from(
+      document.querySelectorAll(
+        '.bento .fcard,.step,.why-card,.who-card,.sol-card,.hstat,.aud-item:not(.role-card)'
+      )
+    ).map(el => {
+      const style = getComputedStyle(el);
+      return (
+        style.boxShadow === 'none' &&
+        style.backgroundImage === 'none' &&
+        style.backgroundColor.startsWith('rgb(') &&
+        style.backdropFilter === 'none'
+      );
+    })
+  );
+  check(
+    'U-06',
+    'reading cards have a solid fill without rim shadows, gradients or blur',
+    matte.length >= 20 && matte.every(Boolean),
+    matte
+  );
   const top = await page.evaluate(() => {
     const h = document.querySelector('.site-header');
     const s = getComputedStyle(h),
@@ -335,13 +367,13 @@ async function newPage(browser, opts) {
     };
   });
   check('U-11', 'no category chips on the feature cards', feat.tags === 0, 'chips=' + feat.tags);
-  check('U-11', 'watermark art is large (>= 120px)', feat.artW >= 120, 'width=' + feat.artW);
   check(
     'U-11',
-    'icon tile is a gold gradient',
-    /gradient/.test(feat.iconBg),
-    feat.iconBg.slice(0, 40)
+    'no watermark competes with the feature description',
+    feat.artW === 0,
+    'width=' + feat.artW
   );
+  check('U-11', 'feature icon has no gradient', feat.iconBg === 'none', feat.iconBg.slice(0, 40));
   check(
     'U-11',
     'Voice card uses a microphone icon, not a camera',

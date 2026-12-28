@@ -6483,3 +6483,118 @@ body.landing .site-header .btn.btn-gold:is(:hover, :focus-visible) {
     transition: none;
   }
 }
+
+/* Opaque reading surfaces. Frosting is confined to the navigation. */
+body.landing {
+  --card: #191a1e;
+  --ink: var(--text-primary);
+  --muted: var(--text-secondary);
+  --line: var(--border);
+  --text-secondary: #c0c5ce;
+}
+body.landing
+  main
+  :is(
+    .hstat,
+    .fcard,
+    .step,
+    .aud-item:not(.role-card),
+    .why-card,
+    .who-card,
+    .sol-card,
+    .guide-band,
+    .faq details,
+    .landing-ai
+  ) {
+  background: var(--card);
+  color: var(--text-primary);
+  border-color: transparent;
+  border-radius: 16px;
+  backdrop-filter: none;
+  box-shadow: none;
+  text-shadow: none;
+}
+body.landing main :is(.who-band, .hero-stats) {
+  background: none;
+  border: 0;
+  box-shadow: none;
+}
+body.landing .who-band {
+  padding-inline: 0;
+}
+body.landing .guide-band::before,
+body.landing .fc-art {
+  display: none;
+}
+body.landing main :is(.fc-icon, .st-icon, .sol-ico, .aud-item > .ico) {
+  color: var(--text-primary);
+  background: none;
+  border-color: transparent;
+  box-shadow: none;
+}
+body.landing
+  main
+  :is(
+    .fcard,
+    .step,
+    .aud-item,
+    .why-card,
+    .who-card,
+    .sol-card,
+    .guide-band,
+    .faq,
+    .who-head,
+    .section-sub
+  )
+  :is(h2, h3, h4, b, summary) {
+  color: var(--text-primary);
+  text-shadow: none;
+}
+body.landing
+  main
+  :is(
+    .fcard,
+    .step,
+    .aud-item,
+    .why-card,
+    .who-card,
+    .sol-card,
+    .guide-band,
+    .faq,
+    .who-head,
+    .section-sub,
+    .section-head
+  )
+  :is(p, .faq-a, .fc-tag),
+body.landing main .aud-item > span:not(.ico),
+body.landing main .hstat span {
+  color: var(--text-secondary);
+}
+body.landing main :is(.fcard, .step, .why-card, .sol-card, .who-card) p,
+body.landing .aud-item:not(.role-card) > span:not(.ico) {
+  font-size: 0.96rem;
+  line-height: 1.55;
+}
+body.landing main .role-card.is-open .role-btn b {
+  color: var(--gold-text);
+}
+body.landing main .faq details[open] {
+  background: var(--surface-2);
+}
+body.landing :is(#f-ai, #f-voice) {
+  background: var(--card);
+  border-color: transparent;
+}
+body.landing .step::before {
+  color: var(--text-secondary);
+  font-size: 1.25rem;
+  top: 24px;
+  font-weight: 500;
+}
+body.landing .btn.bento-seeall {
+  color: var(--text-primary);
+  border-color: var(--text-secondary);
+}
+body.landing .btn.bento-seeall:hover {
+  background: var(--surface-2);
+}

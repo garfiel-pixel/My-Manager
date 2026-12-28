@@ -867,3 +867,72 @@ body.db-page[data-skin]:has(#app-header) .btn {
 body:has(#drw.open:not(.float-mode)) :is(#calc-fab, #ai-fab) {
   visibility: hidden;
 }
+
+/* One solid surface per dashboard card, including the dynamic layout. */
+body.db-page[data-skin] #panel-dash .card {
+  background: var(--card);
+  color: var(--text);
+  border-color: var(--border);
+  box-shadow: none;
+  backdrop-filter: none;
+}
+body.db-page.dark-mode[data-skin] #panel-dash .card {
+  border-color: transparent;
+}
+body.db-page[data-skin] #panel-dash .card-title {
+  color: var(--text-heading);
+  font-size: 1rem;
+  font-weight: 650;
+  text-transform: none;
+  letter-spacing: -0.015em;
+}
+#panel-dash :is(.major-row, .dash-link, .t-sm, .priority-due, .hb-toggle) {
+  font-size: 0.85rem;
+  line-height: 1.45;
+}
+#panel-dash :is(.ds-num, .hs-num, .stat-xl, .major-count, .major-pts) {
+  font-variant-numeric: tabular-nums;
+}
+#panel-dash :is(.hs-num, .stat-xl) {
+  color: var(--text-heading);
+}
+#panel-dash .hb-toggle {
+  min-height: 36px;
+  line-height: 36px;
+}
+#panel-dash .major-row {
+  grid-template-columns: 10px minmax(0, 1fr) auto 14px;
+  grid-template-areas:
+    'dot name name next'
+    '. count points next'
+    '. bar bar next';
+  gap: 4px 9px;
+  padding: 9px 6px;
+}
+#panel-dash .major-dot {
+  grid-area: dot;
+}
+#panel-dash .major-name {
+  grid-area: name;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  color: var(--text-heading);
+}
+#panel-dash .major-count {
+  grid-area: count;
+}
+#panel-dash .major-pts {
+  grid-area: points;
+}
+#panel-dash .major-bar {
+  grid-area: bar;
+  display: block;
+  margin-top: 3px;
+}
+#panel-dash .major-chev {
+  grid-area: next;
+}
+#panel-dash :is(.major-row, .dash-link, .n3-link):focus-visible {
+  outline: 2px solid var(--focus-edge);
+  outline-offset: -2px;
+}

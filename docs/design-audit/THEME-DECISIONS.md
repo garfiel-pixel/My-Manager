@@ -50,3 +50,21 @@ This decision supersedes conflicting palette suggestions in the
 The wireframes, sample data and exact colour values remain provisional.
 Use a separate feature branch and PR for implementation. Merge and deployment
 require explicit owner approval.
+
+## Landing and dashboard review · PR #120
+
+The owner's AI Studio reference establishes a matte finish. Use opaque charcoal
+cards, bright headings and cool grey supporting text. Remove glossy rims, haze,
+reflections and tinted gradients from content cards. Keep the brand mark, gold
+hero action and navigation underline. The sticky top rail alone uses glass on
+hover, keyboard focus or scroll. Its white action turns gold on hover.
+
+Lead with the real dashboard. Keep the five-view tour manual, with a single
+white selection pill, centered arrows and swipe support. Use compact text for
+roles. Preserve the desktop reading width and omit the side dots.
+
+In the project dashboard, retain each skin's palette, local preferences and
+role checks. Let phase names wrap, show progress and counts together, and keep
+navigation to the matching work item. Test light and dark appearances, keyboard
+focus and narrow screens. Refresh the desktop and phone captures when the
+dashboard changes. The next product views in sequence are Gantt and Kanban.
