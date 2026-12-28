@@ -288,15 +288,19 @@
     U.$('status-chip').disabled = !status;
     U.$('status-chip').title = status ? 'Change project status' : 'Project status is read only';
     document.querySelector('[data-action="tglLock"]').disabled = !editable;
-    U.$('config-access').textContent = !editable
-      ? status
+    U.$('config-access').textContent = accessMessage(editable, status, locked);
+  }
+
+  function accessMessage(editable, status, locked) {
+    if (!editable) {
+      return status
         ? 'Methodology requires Charter edit access.'
-        : 'View only for these project settings.'
-      : locked
-        ? 'Methodology is locked. Unlock it under Behaviour.'
-        : !status
-          ? 'Only owners and managers can change the status.'
-          : '';
+        : 'View only for these project settings.';
+    }
+    if (locked) {
+      return 'Methodology is locked. Unlock it under Behaviour.';
+    }
+    return status ? '' : 'Only owners and managers can change the status.';
   }
 
   function changeProjectMethod() {
