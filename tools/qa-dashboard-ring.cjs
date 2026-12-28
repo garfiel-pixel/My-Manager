@@ -106,7 +106,7 @@ const FLUSH_RAF = `new Promise(function (res) {
 // phase rows and no labels, which is the "keep today's ring" case. Every
 // PHASED task carries dates so the Gantt arm of B6 has bars to paint.
 const PHASED = `[
-  { id: 'p1', name: 'Site preparation', isPhase: true, status: 'inprogress', startDate: '2026-01-05', endDate: '2026-01-20' },
+  { id: 'p1', name: 'Site preparation', isPhase: true, status: 'completed', startDate: '2026-01-05', endDate: '2026-01-20' },
   { id: 't1', name: 'Site grading', parentId: 'p1', status: 'completed', startDate: '2026-01-05', endDate: '2026-01-10' },
   { id: 't2', name: 'Temporary fences', parentId: 'p1', status: 'todo', startDate: '2026-01-12', endDate: '2026-01-20' },
   { id: 'p2', name: 'Foundation', isPhase: true, status: 'inprogress', startDate: '2026-01-21', endDate: '2026-02-10' },
@@ -340,6 +340,7 @@ const NOTHING_DONE = `[
             return el.getAttribute('stroke-dasharray');
           }),
           centre: (document.getElementById('rt') || {}).textContent || '',
+          healthDone: document.querySelector('#h-dn .ds-num').textContent,
           dc: (document.getElementById('dc') || {}).textContent || '',
           tc: (document.getElementById('tc') || {}).textContent || '',
           role: svg ? svg.getAttribute('role') : '',
@@ -384,7 +385,9 @@ const NOTHING_DONE = `[
       );
       check(
         'R2 the centre counts work items, not phase rows',
-        centreNum === Math.round(expected.overall) && st.tc === String(expected.total),
+        centreNum === Math.round(expected.overall) &&
+          st.tc === String(expected.total) &&
+          st.healthDone === st.dc,
         { centre: st.centre, tc: st.tc, want: expected.overall, total: expected.total }
       );
 
@@ -418,7 +421,11 @@ const NOTHING_DONE = `[
       const st = await ringState(page);
       check('R4 a project with one phase draws no slots', st.slots.length === 0, st.slots.length);
       check('R4 the single stroke is back', st.fillShown, st.fillShown);
-      check('R4 the centre reads the all-task percentage', st.centre === '50%', st.centre);
+      check(
+        'R4 the single actual task is complete despite its open phase',
+        st.centre === '100%' && st.healthDone === '1' && st.dc === '1',
+        st.centre
+      );
       await ctx.close();
     }
 
@@ -485,7 +492,7 @@ const NOTHING_DONE = `[
       );
       check(
         'D6 the stat still counts the work items behind the ring',
-        st.dc === '10' && st.tc === '11',
+        st.healthDone === st.dc && st.dc === '10' && st.tc === '11',
         { dc: st.dc, tc: st.tc }
       );
       await ctx.close();

@@ -2077,7 +2077,15 @@
     <button class="btn btn-o full mb7"  data-action="openPrompt" data-type="daily"><svg class="ico" aria-hidden="true"><use href="css/mmgr-icons.svg#i-sun"></use></svg> Daily Field Report Prompt</button>
   </div>
   <div class="db is-hide" id="db-ctrl">
-    <section class="project-config" aria-labelledby="project-config-title">
+    <nav class="settings-index" aria-label="Settings shortcuts">
+      <button type="button" data-jump="project">Project</button>
+      <button type="button" data-jump="you-access">People &amp; access</button>
+      <button type="button" data-jump="workspace">Workspace</button>
+      <button type="button" data-jump="yourdata">Data &amp; sync</button>
+      <button type="button" data-jump="mcp">Integrations</button>
+    </nav>
+    <section class="project-config" tabindex="-1" aria-labelledby="project-config-title">
+      <div id="config-project"></div>
       <h2 id="project-config-title">Project settings</h2>
       <div class="config-row"><span>Project status</span>
     <button type="button" class="status-chip" id="status-chip" popovertarget="status-pop" aria-haspopup="menu"><span class="sdot g" id="status-chip-dot"></span><span id="status-chip-lbl">Active</span><svg class="ico" aria-hidden="true"><use href="css/mmgr-icons.svg#i-arrow-down"></use></svg></button>
@@ -2101,7 +2109,7 @@
          & Access into one group with two tabs - Profile, Access - so a new
          person's identity and their sharing codes answer "who am I / who can
          see this" from one place (closes F1). -->
-    <div class="ctl-sec" data-ctl-group="you-access" data-ctl-open="1"><svg class="ico" aria-hidden="true"><use href="css/mmgr-icons.svg#i-user"></use></svg> You &amp; Access</div>
+    <div class="ctl-sec" data-ctl-group="you-access"><svg class="ico" aria-hidden="true"><use href="css/mmgr-icons.svg#i-user"></use></svg> You &amp; Access</div>
     <div class="dtabs">
       <button class="dtab active" data-action="ctlTab" data-ctl-tab="profile">Profile</button>
       <button class="dtab" data-action="ctlTab" data-ctl-tab="access">Access</button>
@@ -2194,7 +2202,7 @@
          work week / weather region / lock methodology; Modules <- the five
          feature flags (renamed from 'Features'); Packs <- Advanced Packs;
          Rules <- #rules-body. -->
-    <div class="ctl-sec" data-ctl-group="workspace" data-ctl-open="1"><svg class="ico" aria-hidden="true"><use href="css/mmgr-icons.svg#i-settings"></use></svg> Workspace</div>
+    <div class="ctl-sec" data-ctl-group="workspace"><svg class="ico" aria-hidden="true"><use href="css/mmgr-icons.svg#i-settings"></use></svg> Workspace</div>
     <div class="dtabs">
       <button class="dtab active" data-action="ctlTab" data-ctl-tab="look">Look &amp; feel</button>
       <button class="dtab" data-action="ctlTab" data-ctl-tab="behaviour">Behaviour</button>

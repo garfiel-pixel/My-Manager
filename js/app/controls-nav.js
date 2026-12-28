@@ -38,11 +38,40 @@
     return ctrl ? ctrl.querySelector('.ctl-sec-group[data-ctl-group-body="' + key + '"]') : null;
   }
 
+  function markShortcut(key) {
+    const targets = { share: 'you-access', connect: 'yourdata', help: 'workspace' };
+    ctrl.querySelectorAll('.settings-index button').forEach(button => {
+      if (button.dataset.jump === (targets[key] || key)) {
+        button.setAttribute('aria-current', 'location');
+      } else {
+        button.removeAttribute('aria-current');
+      }
+    });
+  }
+
   function initControls() {
     ctrl = document.getElementById('db-ctrl');
     if (!ctrl) {
       return;
     }
+    markShortcut('project');
+    ctrl.querySelector('.settings-index').addEventListener('click', event => {
+      const key = event.target.dataset.jump;
+      if (!key) {
+        return;
+      }
+      if (key === 'project') {
+        markShortcut(key);
+        ctrl.querySelector('.project-config').focus({ preventScroll: true });
+        ctrl.scrollTop = 0;
+      } else {
+        if (window.matchMedia('(max-width: 768px)').matches) {
+          close();
+        }
+        focus(key);
+        secByKey(key).scrollIntoView({ block: 'start', behavior: 'instant' });
+      }
+    });
     SECS = Array.prototype.slice.call(ctrl.querySelectorAll('.ctl-sec'));
     SECS.forEach(function (sec) {
       // Caret icon (matches the original exactly).
@@ -121,7 +150,11 @@
     if (!sec || sec.hasAttribute('data-ctl-static')) {
       return;
     }
-    setOpen(key, !sec.classList.contains('open'));
+    const opening = !sec.classList.contains('open');
+    if (opening && window.matchMedia('(max-width: 768px)').matches) {
+      close();
+    }
+    setOpen(key, opening);
   }
 
   function setOpen(key, open) {
@@ -131,6 +164,7 @@
     }
     var group = groupOf(key);
     if (open) {
+      markShortcut(key);
       sec.classList.add('open');
       if (group) {
         group.classList.remove('collapsed');
@@ -245,6 +279,7 @@
     if (!select || !S()) {
       return;
     }
+    U.$('config-project').textContent = S().projectName || 'Current project';
     const editable = ns.App.canConfigure('methodology');
     const status = ns.App.canConfigure('status');
     const locked = !!S().methodologyLocked;

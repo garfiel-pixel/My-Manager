@@ -769,3 +769,101 @@ body.db-page[data-skin] #panel-dash .card,
 body.db-page[data-skin]:has(#app-header) .btn {
   transition-property: border-color, box-shadow, transform;
 }
+
+/* Settings has a persistent index and one scrolling content surface. */
+@media (min-width: 820px) {
+  #drw:has(#db-ctrl:not(.is-hide)) {
+    --drw-w: min(760px, 86vw);
+  }
+  #drw #db-ctrl {
+    padding: 24px 24px 36px 214px;
+  }
+  #drw .settings-index {
+    position: absolute;
+    left: 0;
+    width: 192px;
+    bottom: 0;
+    margin-top: -24px;
+    align-content: start;
+    border-right: 1px solid var(--border);
+    height: calc(100% - 108px);
+  }
+}
+.settings-index {
+  display: grid;
+  padding: 14px 10px;
+  background: var(--canvas);
+  gap: 4px;
+  z-index: 2;
+}
+.settings-index button {
+  font: inherit;
+  font-size: 0.87rem;
+  font-weight: 600;
+  text-align: left;
+  border: none;
+  border-radius: var(--radius-control);
+  background: transparent;
+  color: var(--text);
+  padding: 12px;
+  cursor: pointer;
+}
+.settings-index button:is(:hover, [aria-current]) {
+  background: var(--card);
+  color: var(--text-heading);
+  box-shadow: inset 3px 0 var(--focus-edge);
+}
+#drw #db-ctrl {
+  background: var(--surface-raised);
+}
+#drw .project-config {
+  padding: clamp(16px, 2vw, 26px);
+  background: var(--card);
+}
+#config-project {
+  color: var(--text-muted);
+  font-size: 0.83rem;
+  overflow-wrap: anywhere;
+}
+#drw .project-config h2 {
+  font-size: 1.45rem;
+  letter-spacing: -0.035em;
+  margin: 4px 0 18px;
+}
+#drw .config-row {
+  min-height: 54px;
+  border-top: 1px solid var(--border);
+}
+#drw #db-ctrl .ctl-sec {
+  padding: 16px;
+  margin: 8px 0 0;
+  color: var(--text-heading);
+  background: var(--card);
+  border-radius: var(--radius-control);
+  font-size: 0.92rem;
+  text-transform: none;
+  letter-spacing: normal;
+}
+#drw #db-ctrl .ctl-sec-group:not(.collapsed) {
+  padding: 0 14px 12px;
+  background: var(--card);
+}
+#drw .ctl-sec-group.collapsed {
+  visibility: hidden;
+}
+@media (max-width: 819px) {
+  #drw .settings-index {
+    display: flex;
+    position: sticky;
+    top: -16px;
+    margin: -16px -16px 16px;
+    overflow-x: auto;
+    white-space: nowrap;
+  }
+  #drw .ctl-sec {
+    scroll-margin-top: 78px;
+  }
+}
+body:has(#drw.open:not(.float-mode)) :is(#calc-fab, #ai-fab) {
+  visibility: hidden;
+}

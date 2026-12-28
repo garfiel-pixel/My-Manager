@@ -495,7 +495,9 @@ var MMGR = window.MMGR || {};
     // (a pack toggled on elsewhere must hide it the moment the user returns
     // to the Dashboard).
     renderCoreCallout();
-    const tasks = Array.isArray(s.tasks) ? s.tasks : [];
+    // Use the same work items as the completion ring. Phase summaries
+    // remain in the schedule, but are not additional completed activities.
+    const tasks = ns.Kanban.workItems(s);
     const total = tasks.length;
     const done = tasks.filter(t => t.status === 'completed').length;
     const ip = tasks.filter(t => t.status === 'inprogress').length;
