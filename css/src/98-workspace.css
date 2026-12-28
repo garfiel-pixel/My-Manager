@@ -549,7 +549,7 @@ body.db-page[data-skin] #demo-grid {
   padding: 4px 0 8px;
   cursor: pointer;
 }
-@media (min-width: 769px) {
+@media (min-width: 769px) and (pointer: fine) {
   body.sidebar-on #app-header #nav-btn {
     position: fixed;
     left: 0;

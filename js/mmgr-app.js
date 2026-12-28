@@ -1326,40 +1326,16 @@ var MMGR = window.MMGR || {};
     if (!grant) {
       return true;
     }
-    if (field === 'status' || grant.role === 'client' || grant.role === 'view') {
-      return false;
+    // Lifecycle status follows the direct save path. Methodology belongs to Charter.
+    if (field === 'status') {
+      return grant.teamRole === 'manager';
     }
     return grant.sections.includes('charter');
   }
 
   function syncProjectControls() {
-    const select = U.$('project-method');
-    if (!select || !S()) {
-      return;
-    }
-    const editable = canConfigure('methodology');
-    const status = canConfigure('status');
-    const locked = !!S().methodologyLocked;
-    select.value = S().methodology || 'waterfall';
-    select.disabled = !editable || locked;
-    U.$('status-chip').disabled = !status;
-    U.$('status-chip').title = status ? 'Change project status' : 'Project status is read only';
-    document.querySelector('[data-action="tglLock"]').disabled = !editable;
-    U.$('config-access').textContent = !editable
-      ? 'View only for these project settings.'
-      : locked
-        ? 'Methodology is locked. Unlock it under Behaviour.'
-        : !status
-          ? 'Only the project owner can change the status.'
-          : '';
+    ns.AppControls.syncProjectControls();
   }
-
-  function changeProjectMethod() {
-    swMeth(this.value);
-    syncProjectControls();
-  }
-
-  document.getElementById('project-method')?.addEventListener('change', changeProjectMethod);
 
   function openProjectSettings() {
     swDtab('ctrl', document.querySelector('#drw [data-tab="ctrl"]'));
@@ -6245,6 +6221,7 @@ var MMGR = window.MMGR || {};
     syncDismissSuggest: syncDismissSuggest,
     openSignInModal: openSignInModal,
     closeSignInModal: closeSignInModal,
+    canConfigure: canConfigure,
     syncProjectControls: syncProjectControls,
     swMeth: swMeth,
     showSec: showSec,

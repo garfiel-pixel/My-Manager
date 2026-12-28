@@ -232,3 +232,44 @@
     initControls();
   }
 })(window.MMGR || (window.MMGR = {}));
+
+/* The project controls sit above the accordion. All mutations go through
+   the same permission and methodology lock guards as the action dispatcher. */
+(function (ns) {
+  'use strict';
+  const U = ns.Utils;
+  const S = () => ns.State.getState();
+
+  function syncProjectControls() {
+    const select = U.$('project-method');
+    if (!select || !S()) {
+      return;
+    }
+    const editable = ns.App.canConfigure('methodology');
+    const status = ns.App.canConfigure('status');
+    const locked = !!S().methodologyLocked;
+    select.value = S().methodology || 'waterfall';
+    select.disabled = !editable || locked;
+    U.$('status-chip').disabled = !status;
+    U.$('status-chip').title = status ? 'Change project status' : 'Project status is read only';
+    document.querySelector('[data-action="tglLock"]').disabled = !editable;
+    U.$('config-access').textContent = !editable
+      ? status
+        ? 'Methodology requires Charter edit access.'
+        : 'View only for these project settings.'
+      : locked
+        ? 'Methodology is locked. Unlock it under Behaviour.'
+        : !status
+          ? 'Only owners and managers can change the status.'
+          : '';
+  }
+
+  function changeProjectMethod() {
+    ns.App.swMeth(this.value);
+    syncProjectControls();
+  }
+
+  document.getElementById('project-method')?.addEventListener('change', changeProjectMethod);
+
+  ns.AppControls.syncProjectControls = syncProjectControls;
+})(window.MMGR);
