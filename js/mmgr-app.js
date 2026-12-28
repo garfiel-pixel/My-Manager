@@ -1334,7 +1334,7 @@ var MMGR = window.MMGR || {};
   }
 
   function syncProjectControls() {
-    ns.AppControls.syncProjectControls();
+    return ns.AppControls.syncProjectControls();
   }
 
   function openProjectSettings() {
@@ -4783,7 +4783,7 @@ var MMGR = window.MMGR || {};
 
   // ---- Backup & Cloud-Sync UI ---- (extracted to js/app/backup.js)
   function cloudReadOnly() {
-    return isReadonly() || ns.AppBackup?.cloudReadOnly();
+    return ns.AppBackup.cloudReadOnly();
   }
 
   function cloudLinked() {
