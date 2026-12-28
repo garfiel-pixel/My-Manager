@@ -85,7 +85,7 @@ const CONSENT_ANALYTICS_HOST = ' https://static.cloudflareinsights.com';
 // v4 (2026-11-24): Microsoft Clarity joins the optional "Usage statistics"
 // category, so every existing choice is re-asked once. Adding a processor
 // without re-asking would apply an old yes to a new vendor.
-const CONSENT_INVENTORY_VERSION = 4;
+const CONSENT_INVENTORY_VERSION = 5;
 // A choice is re-asked every 12 months (js/consent.js MAX_AGE_MS).
 const CONSENT_MAX_AGE_MS = 365 * 24 * 60 * 60 * 1000;
 // Tolerate a device clock a little ahead of this server's.

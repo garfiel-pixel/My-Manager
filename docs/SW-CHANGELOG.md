@@ -1805,4 +1805,4 @@ Cache the skin helper offline and refresh the four workspace palettes, appearanc
 
 ## v740
 
-Refresh launcher project cards, status filtering, ordering, layout and pagination.
+Refresh consent inventory v5 and launcher project cards, status filtering, ordering, layout and pagination.
