@@ -27191,13 +27191,9 @@ body.db-page.dark-mode[data-skin] {
   --db-text-secondary: var(--text-muted);
   --db-accent: var(--brand);
 }
-body.db-page[data-skin] :is(.card, .pcard, .top, .calc-card) {
+body.db-page[data-skin] :is(.card, .pcard, .calc-card) {
   border-radius: var(--radius-card);
   border-color: var(--border);
-}
-body.db-page[data-skin] :is(.pcard, .top) {
-  background: var(--card);
-  box-shadow: 0 1px 3px var(--lit-navy-05);
 }
 body.db-page[data-skin] :is(h1, h2, .pc-name, .card-title) {
   letter-spacing: -0.025em;
@@ -27206,13 +27202,13 @@ body.db-page[data-skin] :is(.btn, .db-link, .sec-btn, .db-new-project) {
   font-family: inherit;
   border-radius: var(--radius-control);
 }
-body.db-page[data-skin] :is(.btn.btn-g, .db-new-project, .db-project .btn-g) {
+body.db-page[data-skin] .db-new-project {
   background: var(--brand);
   color: var(--brand-on);
   border-color: var(--brand);
   box-shadow: none;
 }
-body.db-page[data-skin] :is(.btn.btn-g, .db-new-project):hover {
+body.db-page[data-skin] .db-new-project:hover {
   background: color-mix(in srgb, var(--brand) 92%, var(--brand-on));
 }
 body.db-page[data-skin] :is(.db-side, #app-sidebar) {
@@ -27308,10 +27304,6 @@ body.db-page[data-skin] #app-sidebar .rail-label {
 body.db-page[data-skin] :is(.db-side, #app-sidebar) button:focus-visible {
   outline: 2px solid var(--precision-paper);
   outline-offset: 2px;
-}
-body.db-page[data-skin] .top {
-  background: var(--card);
-  border-color: var(--border);
 }
 body.db-page[data-skin] .skin-reset .btn {
   width: auto;

@@ -157,8 +157,8 @@ async function checkSkins(page, assert) {
   const migrated = await page.evaluate(() => [localStorage.mmgr_skin, localStorage.mmgr_theme]);
   assert('T6 migrate fixed dark Obsidian once', migrated.join() === 'd1,dark', migrated);
   await page.evaluate(() => {
-    MMGRTheme.setMode('light');
-    MMGR_SKIN.openModal();
+    window.MMGRTheme.setMode('light');
+    window.MMGR_SKIN.openModal();
   });
   const skins = await page
     .locator('[data-skin-preview]')
@@ -176,7 +176,7 @@ async function checkSkins(page, assert) {
     'T6 Escape restores the saved choice',
     await page.evaluate(() => document.body.dataset.skin === 'd1')
   );
-  await page.evaluate(() => MMGR_SKIN.openModal());
+  await page.evaluate(() => window.MMGR_SKIN.openModal());
   await page.locator('[data-skin-set="d3"]').click();
   for (const path of [
     '/app.html',
@@ -198,7 +198,7 @@ async function checkSkins(page, assert) {
     );
   }
   await page.goto(BASE + '/app.html');
-  await page.evaluate(() => MMGR_SKIN.openModal());
+  await page.evaluate(() => window.MMGR_SKIN.openModal());
   for (const mode of ['light', 'dark']) {
     await page.locator('[data-pal="' + mode + '"]').click();
     const paints = new Set();
@@ -231,6 +231,203 @@ async function checkSkins(page, assert) {
   );
 }
 
+async function checkCalculator(page) {
+  // Deterministic baseline: light theme, Performance Mode off.
+  await page.goto(BASE + '/calculator.html', { waitUntil: 'domcontentloaded' });
+  await page.evaluate(() => {
+    localStorage.setItem('mmgr_theme', 'light');
+    localStorage.setItem('mmgr_perf_mode', 'off');
+  });
+
+  // ---- T1: calculator, both directions --------------------------------
+  await page.goto(BASE + '/calculator.html', { waitUntil: 'domcontentloaded' });
+  await delay(700);
+  const c0 = await page.evaluate(PREFS);
+  check('T1 the calculator carries both controls', c0.themeCtl && c0.perfCtl, c0);
+  check(
+    'T1 baseline is light with perf off',
+    c0.theme === 'light' && c0.perf === 'off' && !c0.dark,
+    c0
+  );
+
+  await page.evaluate(SET_THEME, 'dark');
+  await delay(350);
+  const c1 = await page.evaluate(PREFS);
+  check(
+    'T1a a theme flip on the calculator leaves Performance Mode alone',
+    c1.theme === 'dark' && c1.dark === true && c1.perf === 'off' && c1.perfAttr === 'off',
+    c1
+  );
+
+  await page.evaluate(SET_PERF, true);
+  await delay(350);
+  const c2 = await page.evaluate(PREFS);
+  check(
+    'T1b a Performance Mode flip on the calculator leaves the theme alone',
+    c2.theme === 'dark' && c2.dark === true && c2.perf === 'on' && c2.perfAttr === 'on',
+    c2
+  );
+}
+
+async function checkRunButton(page) {
+  // ---- T1c (owner 2026-11-01): in dark the run button is pulsing gold ---
+  const runBtn = async () =>
+    page.evaluate(() => {
+      const el = document.querySelector('.bcp-run');
+      if (!el) {
+        return null;
+      }
+      const cs = getComputedStyle(el);
+      const anim = cs.animationName;
+      // The gold fill is what the button paints, not a token name: read the
+      // image first so a gradient and a flat colour both answer.
+      return {
+        dark: document.body.classList.contains('dark-mode'),
+        bg: cs.backgroundColor,
+        img: cs.backgroundImage, // ignore: probe value, never inserted into the DOM
+        anim: anim,
+        duration: cs.animationDuration,
+        color: cs.color
+      };
+    });
+  const goldish = v => {
+    const m = /rgba?\((\d+), (\d+), (\d+)/.exec(String(v || ''));
+    if (!m) {
+      return false;
+    }
+    const r = Number(m[1]);
+    const g = Number(m[2]);
+    const b = Number(m[3]);
+    return r > 180 && g > 130 && b < 120 && r > b;
+  };
+  const darkRun = await runBtn();
+  check(
+    'T1c in dark the Calculate button is gold, not green',
+    !!darkRun && darkRun.dark === true && (goldish(darkRun.bg) || goldish(darkRun.img)),
+    darkRun
+  );
+  check(
+    'T1c the gold Calculate button pulses',
+    !!darkRun && darkRun.anim === 'bcp-run-gold' && parseFloat(darkRun.duration) > 0,
+    darkRun && { anim: darkRun.anim, duration: darkRun.duration }
+  );
+}
+
+async function checkReload(page) {
+  // ---- T3a: both survive a reload, still independent -------------------
+  await page.reload({ waitUntil: 'domcontentloaded' });
+  await delay(700);
+  const c3 = await page.evaluate(PREFS);
+  check(
+    'T3a both preferences survive a calculator reload',
+    c3.theme === 'dark' && c3.dark === true && c3.perf === 'on' && c3.perfAttr === 'on',
+    c3
+  );
+}
+
+async function checkProject(page) {
+  // ---- T4a: the pair travels to the project workspace -----------------
+  await page.goto(BASE + '/seed-test.html', { waitUntil: 'load', timeout: 60000 });
+  await page.waitForFunction(() => window.MMGR && window.MMGR.App, null, { timeout: 60000 });
+  await delay(1200);
+  const p0 = await page.evaluate(PREFS);
+  check(
+    'T4a the theme and Performance Mode reach the project workspace',
+    p0.theme === 'dark' && p0.dark === true && p0.perf === 'on' && p0.perfAttr === 'on',
+    p0
+  );
+
+  await checkProjectControls(page, p0);
+}
+async function checkProjectControls(page, p0) {
+  // ---- T2: project workspace, both directions -------------------------
+  check('T2 the project carries both controls', p0.themeCtl && p0.perfCtl, p0);
+
+  await page.evaluate(SET_THEME, 'light');
+  await delay(400);
+  const p1 = await page.evaluate(PREFS);
+  check(
+    'T2a a theme flip on the project leaves Performance Mode alone',
+    p1.theme === 'light' && p1.dark === false && p1.perf === 'on' && p1.perfAttr === 'on',
+    p1
+  );
+
+  await page.evaluate(SET_PERF, false);
+  await delay(400);
+  const p2 = await page.evaluate(PREFS);
+  check(
+    'T2b a Performance Mode flip on the project leaves the theme alone',
+    p2.theme === 'light' && p2.dark === false && p2.perf === 'off' && p2.perfAttr === 'off',
+    p2
+  );
+}
+
+async function checkDashboard(page) {
+  // ---- T4b: the pair travels to the app dashboard ---------------------
+  await page.goto(BASE + '/app.html', { waitUntil: 'domcontentloaded' });
+  await delay(900);
+  const a0 = await page.evaluate(PREFS);
+  check(
+    'T4b the theme and Performance Mode reach the app dashboard',
+    a0.theme === 'light' && a0.dark === false && a0.perf === 'off' && a0.perfAttr === 'off',
+    a0
+  );
+
+  // ---- T3b: dark + perf on, then a reload keeps both ------------------
+  await page.evaluate(SET_THEME, 'dark');
+  await page.evaluate(SET_PERF, true);
+  await delay(400);
+  await page.reload({ waitUntil: 'domcontentloaded' });
+  await delay(900);
+  const a1 = await page.evaluate(PREFS);
+  check(
+    'T3b both preferences survive an app reload',
+    a1.theme === 'dark' && a1.dark === true && a1.perf === 'on' && a1.perfAttr === 'on',
+    a1
+  );
+}
+
+async function checkTabs(page, ctx) {
+  // ---- T5: the second tab follows the first ---------------------------
+  // The owner keeps a project open while pricing in the calculator, so the
+  // realistic reading of "the theme does not reach the app" is TWO TABS in
+  // one browser: a preference written in one must reach the other without a
+  // reload. `storage` is the only signal a same-origin tab gets.
+  const tabA = page;
+  await tabA.goto(BASE + '/seed-test.html', { waitUntil: 'load', timeout: 60000 });
+  await tabA.waitForFunction(() => window.MMGR && window.MMGR.App, null, { timeout: 60000 });
+  await delay(900);
+  const tabB = await ctx.newPage();
+  await tabB.goto(BASE + '/calculator.html', { waitUntil: 'domcontentloaded' });
+  await delay(700);
+
+  // A is dark+perf-on from T3b; flip B to light with perf off.
+  await tabB.evaluate(SET_THEME, 'light');
+  await tabB.evaluate(SET_PERF, false);
+  await delay(900);
+  const followTheme = await tabA.evaluate(PREFS);
+  check(
+    'T5a an open tab follows a theme changed in another tab',
+    followTheme.theme === 'light' && followTheme.dark === false,
+    followTheme
+  );
+  check(
+    'T5b it also follows Performance Mode, without the theme moving',
+    followTheme.perf === 'off' && followTheme.perfAttr === 'off' && followTheme.dark === false,
+    followTheme
+  );
+
+  await tabA.evaluate(SET_THEME, 'dark');
+  await tabB.evaluate(SET_PERF, true);
+  await delay(900);
+  const followBack = await tabB.evaluate(PREFS);
+  check(
+    'T5c the calculator follows the project tab in return',
+    followBack.theme === 'dark' && followBack.dark === true && followBack.perf === 'on',
+    followBack
+  );
+}
+
 (async () => {
   const srv = await ensureServer();
   const { chromium } = require('playwright');
@@ -246,188 +443,12 @@ async function checkSkins(page, assert) {
     const errors = [];
     page.on('pageerror', e => errors.push(String((e && e.message) || e).slice(0, 180)));
 
-    // Deterministic baseline: light theme, Performance Mode off.
-    await page.goto(BASE + '/calculator.html', { waitUntil: 'domcontentloaded' });
-    await page.evaluate(() => {
-      localStorage.setItem('mmgr_theme', 'light');
-      localStorage.setItem('mmgr_perf_mode', 'off');
-    });
-
-    // ---- T1: calculator, both directions --------------------------------
-    await page.goto(BASE + '/calculator.html', { waitUntil: 'domcontentloaded' });
-    await delay(700);
-    const c0 = await page.evaluate(PREFS);
-    check('T1 the calculator carries both controls', c0.themeCtl && c0.perfCtl, c0);
-    check(
-      'T1 baseline is light with perf off',
-      c0.theme === 'light' && c0.perf === 'off' && !c0.dark,
-      c0
-    );
-
-    await page.evaluate(SET_THEME, 'dark');
-    await delay(350);
-    const c1 = await page.evaluate(PREFS);
-    check(
-      'T1a a theme flip on the calculator leaves Performance Mode alone',
-      c1.theme === 'dark' && c1.dark === true && c1.perf === 'off' && c1.perfAttr === 'off',
-      c1
-    );
-
-    await page.evaluate(SET_PERF, true);
-    await delay(350);
-    const c2 = await page.evaluate(PREFS);
-    check(
-      'T1b a Performance Mode flip on the calculator leaves the theme alone',
-      c2.theme === 'dark' && c2.dark === true && c2.perf === 'on' && c2.perfAttr === 'on',
-      c2
-    );
-
-    // ---- T1c (owner 2026-11-01): in dark the run button is pulsing gold ---
-    const runBtn = async () =>
-      page.evaluate(() => {
-        const el = document.querySelector('.bcp-run');
-        if (!el) {
-          return null;
-        }
-        const cs = getComputedStyle(el);
-        const anim = cs.animationName;
-        // The gold fill is what the button paints, not a token name: read the
-        // image first so a gradient and a flat colour both answer.
-        return {
-          dark: document.body.classList.contains('dark-mode'),
-          bg: cs.backgroundColor,
-          img: cs.backgroundImage, // ignore: probe value, never inserted into the DOM
-          anim: anim,
-          duration: cs.animationDuration,
-          color: cs.color
-        };
-      });
-    const goldish = v => {
-      const m = /rgba?\((\d+), (\d+), (\d+)/.exec(String(v || ''));
-      if (!m) {
-        return false;
-      }
-      const r = Number(m[1]);
-      const g = Number(m[2]);
-      const b = Number(m[3]);
-      return r > 180 && g > 130 && b < 120 && r > b;
-    };
-    const darkRun = await runBtn();
-    check(
-      'T1c in dark the Calculate button is gold, not green',
-      !!darkRun && darkRun.dark === true && (goldish(darkRun.bg) || goldish(darkRun.img)),
-      darkRun
-    );
-    check(
-      'T1c the gold Calculate button pulses',
-      !!darkRun && darkRun.anim === 'bcp-run-gold' && parseFloat(darkRun.duration) > 0,
-      darkRun && { anim: darkRun.anim, duration: darkRun.duration }
-    );
-
-    // ---- T3a: both survive a reload, still independent -------------------
-    await page.reload({ waitUntil: 'domcontentloaded' });
-    await delay(700);
-    const c3 = await page.evaluate(PREFS);
-    check(
-      'T3a both preferences survive a calculator reload',
-      c3.theme === 'dark' && c3.dark === true && c3.perf === 'on' && c3.perfAttr === 'on',
-      c3
-    );
-
-    // ---- T4a: the pair travels to the project workspace -----------------
-    await page.goto(BASE + '/seed-test.html', { waitUntil: 'load', timeout: 60000 });
-    await page.waitForFunction(() => window.MMGR && window.MMGR.App, null, { timeout: 60000 });
-    await delay(1200);
-    const p0 = await page.evaluate(PREFS);
-    check(
-      'T4a the theme and Performance Mode reach the project workspace',
-      p0.theme === 'dark' && p0.dark === true && p0.perf === 'on' && p0.perfAttr === 'on',
-      p0
-    );
-
-    // ---- T2: project workspace, both directions -------------------------
-    check('T2 the project carries both controls', p0.themeCtl && p0.perfCtl, p0);
-
-    await page.evaluate(SET_THEME, 'light');
-    await delay(400);
-    const p1 = await page.evaluate(PREFS);
-    check(
-      'T2a a theme flip on the project leaves Performance Mode alone',
-      p1.theme === 'light' && p1.dark === false && p1.perf === 'on' && p1.perfAttr === 'on',
-      p1
-    );
-
-    await page.evaluate(SET_PERF, false);
-    await delay(400);
-    const p2 = await page.evaluate(PREFS);
-    check(
-      'T2b a Performance Mode flip on the project leaves the theme alone',
-      p2.theme === 'light' && p2.dark === false && p2.perf === 'off' && p2.perfAttr === 'off',
-      p2
-    );
-
-    // ---- T4b: the pair travels to the app dashboard ---------------------
-    await page.goto(BASE + '/app.html', { waitUntil: 'domcontentloaded' });
-    await delay(900);
-    const a0 = await page.evaluate(PREFS);
-    check(
-      'T4b the theme and Performance Mode reach the app dashboard',
-      a0.theme === 'light' && a0.dark === false && a0.perf === 'off' && a0.perfAttr === 'off',
-      a0
-    );
-
-    // ---- T3b: dark + perf on, then a reload keeps both ------------------
-    await page.evaluate(SET_THEME, 'dark');
-    await page.evaluate(SET_PERF, true);
-    await delay(400);
-    await page.reload({ waitUntil: 'domcontentloaded' });
-    await delay(900);
-    const a1 = await page.evaluate(PREFS);
-    check(
-      'T3b both preferences survive an app reload',
-      a1.theme === 'dark' && a1.dark === true && a1.perf === 'on' && a1.perfAttr === 'on',
-      a1
-    );
-
-    // ---- T5: the second tab follows the first ---------------------------
-    // The owner keeps a project open while pricing in the calculator, so the
-    // realistic reading of "the theme does not reach the app" is TWO TABS in
-    // one browser: a preference written in one must reach the other without a
-    // reload. `storage` is the only signal a same-origin tab gets.
-    const tabA = page;
-    await tabA.goto(BASE + '/seed-test.html', { waitUntil: 'load', timeout: 60000 });
-    await tabA.waitForFunction(() => window.MMGR && window.MMGR.App, null, { timeout: 60000 });
-    await delay(900);
-    const tabB = await ctx.newPage();
-    await tabB.goto(BASE + '/calculator.html', { waitUntil: 'domcontentloaded' });
-    await delay(700);
-
-    // A is dark+perf-on from T3b; flip B to light with perf off.
-    await tabB.evaluate(SET_THEME, 'light');
-    await tabB.evaluate(SET_PERF, false);
-    await delay(900);
-    const followTheme = await tabA.evaluate(PREFS);
-    check(
-      'T5a an open tab follows a theme changed in another tab',
-      followTheme.theme === 'light' && followTheme.dark === false,
-      followTheme
-    );
-    check(
-      'T5b it also follows Performance Mode, without the theme moving',
-      followTheme.perf === 'off' && followTheme.perfAttr === 'off' && followTheme.dark === false,
-      followTheme
-    );
-
-    await tabA.evaluate(SET_THEME, 'dark');
-    await tabB.evaluate(SET_PERF, true);
-    await delay(900);
-    const followBack = await tabB.evaluate(PREFS);
-    check(
-      'T5c the calculator follows the project tab in return',
-      followBack.theme === 'dark' && followBack.dark === true && followBack.perf === 'on',
-      followBack
-    );
-
+    await checkCalculator(page);
+    await checkRunButton(page);
+    await checkReload(page);
+    await checkProject(page);
+    await checkDashboard(page);
+    await checkTabs(page, ctx);
     await checkSkins(page, check);
     check('zero page errors across the walk', errors.length === 0, errors.slice(0, 4));
     await ctx.close();
