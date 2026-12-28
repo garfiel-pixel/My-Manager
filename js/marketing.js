@@ -477,6 +477,51 @@
         say('Opening checkout...');
         btn.disabled = true;
         var tab = window.open('about:blank', '_blank');
+        function restoreButton() {
+          if (tab) {
+            try {
+              tab.close();
+            } catch (e) {
+              /* already gone */
+            }
+          }
+          btn.disabled = false;
+        }
+        function announcePlan(r) {
+          var planName = String(r.data.plan || '').replace(/^./, function (c) {
+            return c.toUpperCase();
+          });
+          say(
+            r.data.upgraded
+              ? 'Your plan is now ' + planName + '. You can close this page.'
+              : 'You are already on the ' + planName + ' plan.'
+          );
+          document.dispatchEvent(
+            new CustomEvent('mmgr:plan-changed', { detail: { plan: r.data.plan || '' } })
+          );
+        }
+        function announceCheckoutFailure(r) {
+          if (r.status === 403) {
+            say('Sign in first - the plan is attached to your account.', true);
+          } else if (r.status === 503) {
+            say('Checkout is not available on this server yet.', true);
+          } else {
+            say((r.data && r.data.error) || 'Checkout failed (HTTP ' + r.status + ').', true);
+          }
+        }
+        function showCheckout(r) {
+          if (tab) {
+            try {
+              tab.opener = null;
+              tab.location.replace(r.data.checkoutUrl);
+            } catch (e) {
+              window.open(r.data.checkoutUrl, '_blank', 'noopener');
+            }
+          } else {
+            window.open(r.data.checkoutUrl, '_blank', 'noopener');
+          }
+          say('Checkout opened in a new tab. Finish there, then come back here.');
+        }
         // Multi-tier (Wave 6): the button names its plan via data-tier; the
         // server resolves the price ID. Legacy buttons keep the contractor
         // default by sending no tier.
@@ -495,70 +540,19 @@
               });
           })
           .then(function (r) {
-            // UI-IA Phase 5 (owner 2026-11-12): a signed-in subscriber changes
-            // plan on the same subscription, so the server answers with the new
-            // plan and no checkout URL. Close the gesture tab and say so.
-            if (r.ok && r.data && r.data.ok && (r.data.upgraded || r.data.samePlan)) {
-              if (tab) {
-                try {
-                  tab.close();
-                } catch (e) {
-                  /* already gone */
-                }
-              }
-              btn.disabled = false;
-              var planName = String(r.data.plan || '').replace(/^./, function (c) {
-                return c.toUpperCase();
-              });
-              say(
-                r.data.upgraded
-                  ? 'Your plan is now ' + planName + '. You can close this page.'
-                  : 'You are already on the ' + planName + ' plan.'
-              );
-              document.dispatchEvent(
-                new CustomEvent('mmgr:plan-changed', { detail: { plan: r.data.plan || '' } })
-              );
-              return;
-            }
-            if (!r.ok || !r.data || !r.data.ok || !r.data.checkoutUrl) {
-              if (tab) {
-                try {
-                  tab.close();
-                } catch (e) {
-                  /* already gone */
-                }
-              }
-              btn.disabled = false;
-              if (r.status === 403) {
-                say('Sign in first - the plan is attached to your account.', true);
-              } else if (r.status === 503) {
-                say('Checkout is not available on this server yet.', true);
-              } else {
-                say((r.data && r.data.error) || 'Checkout failed (HTTP ' + r.status + ').', true);
-              }
-              return;
-            }
-            if (tab) {
-              try {
-                tab.opener = null;
-                tab.location.replace(r.data.checkoutUrl);
-              } catch (e) {
-                window.open(r.data.checkoutUrl, '_blank', 'noopener');
-              }
+            var accepted = r.ok && r.data && r.data.ok;
+            if (accepted && (r.data.upgraded || r.data.samePlan)) {
+              restoreButton();
+              announcePlan(r);
+            } else if (accepted && r.data.checkoutUrl) {
+              showCheckout(r);
             } else {
-              window.open(r.data.checkoutUrl, '_blank', 'noopener');
+              restoreButton();
+              announceCheckoutFailure(r);
             }
-            say('Checkout opened in a new tab. Finish there, then come back here.');
           })
           .catch(function () {
-            if (tab) {
-              try {
-                tab.close();
-              } catch (e) {
-                /* already gone */
-              }
-            }
-            btn.disabled = false;
+            restoreButton();
             say('Could not reach the server.', true);
           });
       });
@@ -1206,19 +1200,7 @@
     var lastCloseAt = 0;
     var skipUntil = 0;
 
-    Array.prototype.forEach.call(links, function (a) {
-      if (a.closest('.nav-dd')) {
-        return;
-      } // idempotent , never re-wrap
-      var cfg = NAV_DD[a.getAttribute('href')];
-      if (!cfg || !cfg.groups) {
-        return;
-      }
-      var wrap = document.createElement('div');
-      wrap.className = 'nav-dd';
-      var menu = document.createElement('div');
-      menu.className = 'nav-dd-menu';
-      menu.setAttribute('aria-label', String(a.textContent || '').trim() + ' sections');
+    function populateMenu(a, cfg, menu, wrap) {
       var page = (a.getAttribute('href') || '#').split('#')[0];
       var itemCount = 0;
       cfg.groups.forEach(function (g) {
@@ -1278,6 +1260,22 @@
         footA.textContent = cfg.foot.label;
         menu.appendChild(footA);
       }
+    }
+
+    Array.prototype.forEach.call(links, function (a) {
+      if (a.closest('.nav-dd')) {
+        return;
+      } // idempotent , never re-wrap
+      var cfg = NAV_DD[a.getAttribute('href')];
+      if (!cfg || !cfg.groups) {
+        return;
+      }
+      var wrap = document.createElement('div');
+      wrap.className = 'nav-dd';
+      var menu = document.createElement('div');
+      menu.className = 'nav-dd-menu';
+      menu.setAttribute('aria-label', String(a.textContent || '').trim() + ' sections');
+      populateMenu(a, cfg, menu, wrap);
       a.setAttribute('aria-haspopup', 'true');
       a.setAttribute('aria-expanded', 'false');
       // Swap the link for the wrapper FIRST (the link is still a child of its

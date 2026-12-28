@@ -309,7 +309,7 @@ async function waitForPageTarget() {
   // S7 — System mode follows the OS (owner D6, restored 2026-09-03).
   // Emulated dark OS + stored 'system' -> page dark + System pressed;
   // emulated light OS -> page light. Also covers the marketing
-  // no-regression path (index.html shares mmgr-theme.js), and D12: a fresh
+  // no-regression path (the landing page stays dark and preserves the project preference), and D12: a fresh
   // browser with no pref stays light (covered by S3's pref === null arm).
   const s7start = issues.length;
   const pre7 = await send('Page.addScriptToEvaluateOnNewDocument', {
@@ -342,6 +342,12 @@ async function waitForPageTarget() {
   await send('Emulation.setEmulatedMedia', {
     features: [{ name: 'prefers-color-scheme', value: 'light' }]
   });
+  await send('Page.navigate', { url: 'file:///' + ROOT + '/project.html?id=demo&t=light-system' });
+  await sleep(6500);
+  const projectLight = await evaluate(
+    "!document.body.classList.contains('dark-mode') && localStorage.getItem('mmgr_theme') === 'system'"
+  );
+  await send('Page.removeScriptToEvaluateOnNewDocument', { identifier: pre7.identifier });
   await send('Page.navigate', { url: 'file:///' + ROOT + '/index.html' });
   await sleep(4000);
   const s7light = JSON.parse(
@@ -350,8 +356,8 @@ async function waitForPageTarget() {
     pref: localStorage.getItem('mmgr_theme')
   }); })()`)
   );
-  await send('Page.removeScriptToEvaluateOnNewDocument', { identifier: pre7.identifier });
   out.push({
+    projectLight,
     scenario: 'S7-system-follows-os',
     dark: s7dark,
     light: s7light,
@@ -392,7 +398,8 @@ async function waitForPageTarget() {
     s7.dark.mqDark === true &&
     s7.dark.pressedSystem === true &&
     s7.dark.pref === 'system' &&
-    s7.light.darkClass === false &&
+    s7.projectLight === true &&
+    s7.light.darkClass === true &&
     s7.light.pref === 'system' &&
     !out.some(o => o.errors && o.errors.length);
   console.log('\n===== THEME CHECK =====');
