@@ -82,7 +82,12 @@ const bannedHits = banned.filter(r => {
 });
 check('T-COPY no sales-hungry CTA on the landing page', bannedHits.length === 0, bannedHits);
 
-// 5. The only CTAs present are Get Started / View Field Guide (and See all features).
+// 5. The product preview must resolve on this page.
+check(
+  'T-COPY workspace CTA opens the project gallery',
+  /href="#workspace">See the workspace<\/a>/.test(indexHtml) &&
+    /<section[^>]*id="workspace"/.test(indexHtml)
+);
 const ctaTexts = (indexHtml.match(/<a [^>]*class="[^"]*btn[^"]*"[^>]*>([^<]+)</g) || []).map(s =>
   s
     .replace(/<a [^>]*>/, '')
@@ -90,6 +95,7 @@ const ctaTexts = (indexHtml.match(/<a [^>]*class="[^"]*btn[^"]*"[^>]*>([^<]+)</g
     .trim()
 );
 const allowedCta = [
+  /^see the workspace$/i,
   /get\s+started/i,
   /view\s+field\s+guide/i,
   /see\s+all\s+features/i,

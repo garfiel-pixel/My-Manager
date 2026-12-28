@@ -47,8 +47,7 @@
           whose computed colour IS that token, composites its real background
           chain, and fails anything under 4.5:1 (3:1 for large text).
 
-   ARM 5  BROWSER `.btn-g` is still GREEN. The owner's rule: green buttons
-          stay green. The shared gold rule must never capture them.
+   ARM 5  Project primary actions use neutral ink and canvas with AA contrast.
 
    Usage:  node tools/verify-gold.cjs
    Registry: docs/CI-TEST-COVERAGE.md -> CI row.
@@ -342,7 +341,7 @@ const MEASURE_BUTTONS = `(function(){
       color:cs.color, gradient:!!stops
     };
   }
-  var out={buttons:[], goldText:[], green:null};
+  var out={buttons:[], goldText:[], primary:null};
   document.querySelectorAll('.btn-o, .btn-gold, .btn-bullion').forEach(function(el){
     if(el.offsetParent===null) return;
     var m=measure(el);
@@ -399,11 +398,22 @@ const MEASURE_BUTTONS = `(function(){
     });
   });
   out.goldTextCount=seen;
-  // ARM 5: green stays green
-  var gEl=document.querySelector('.btn-g');
-  if(gEl){
-    var gcs=getComputedStyle(gEl);
-    out.green={bg:gcs.backgroundColor, image:gcs.backgroundImage, color:gcs.color};
+  // ARM 5: measure project actions independently of marketing accents.
+  var primary=document.querySelector('#app-header') && document.querySelector('.btn-g');
+  if(primary){
+    var cs=getComputedStyle(primary), bg=parseColor(cs.backgroundColor), fg=parseColor(cs.color);
+    var probe=document.createElement('span');
+    probe.style.color='var(--text-heading)';
+    probe.style.backgroundColor='var(--canvas)';
+    document.body.appendChild(probe);
+    var tokens=getComputedStyle(probe);
+    out.primary={
+      fill:cs.backgroundColor===tokens.color,
+      ink:cs.color===tokens.backgroundColor,
+      flat:cs.backgroundImage==='none',
+      contrast:bg && fg && ratio(lum(bg.r,bg.g,bg.b),lum(fg.r,fg.g,fg.b))
+    };
+    probe.remove();
   }
   return out;
 })()`;
@@ -521,12 +531,12 @@ const MEASURE_BUTTONS = `(function(){
           }
         });
 
-        // ARM 5 on the page that has the green buttons
-        if (p.label === 'project' && theme === 'light') {
+        if (p.label === 'project') {
+          const action = m.primary;
           ok(
-            '.btn-g still computes to the GREEN token (the owner rule: green stays green)',
-            !!m.green && m.green.bg === 'rgb(46, 125, 50)' && m.green.image === 'none',
-            m.green
+            'project primary action uses neutral tokens and AA contrast in ' + theme,
+            !!action && action.fill && action.ink && action.flat && action.contrast >= 4.5,
+            action
           );
         }
 
