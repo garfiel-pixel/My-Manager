@@ -1,0 +1,52 @@
+# My MaNaGeR appearance decisions
+
+**Owner decision: Precision Monochrome (D), with D1 Obsidian as the platform default.**
+This records the approved direction for the redesign. Implementation is pending.
+
+## Identity and skins
+
+The owner chose the contrast and restrained gold of the original D study.
+Keep one recognisable construction workspace with four colour treatments.
+
+| ID | Name | Role | Visual direction |
+| --- | --- | --- | --- |
+| D1 | Obsidian | Official brand and initial default | Near-black navigation, crisp white surfaces, restrained gold |
+| D2 | Black Gold | Optional personal skin | Warm charcoal with stronger gold emphasis |
+| D3 | Titanium | Optional personal skin | Steel greys and engineering blue |
+| D4 | Carbon | Optional personal skin | Deep charcoal with emerald accents |
+
+The public landing page uses Obsidian regardless of personal workspace settings.
+Preserve Jamaican construction language, J$ amounts and local project context.
+Use original project imagery and real workflows in design reviews.
+
+## How preferences work
+
+- New users and anyone without an explicit preference follow the platform default.
+- In **Settings > Appearance**, users can preview a skin, save their own choice
+  across sessions or reset to the platform default. Previewing alone saves nothing.
+- Only the owner can change the platform default. A change applies to users
+  following the default and preserves explicit personal selections.
+- Keep light and dark modes available for every skin. Treat mode and skin as
+  separate choices. Changing skin leaves the selected mode intact.
+
+For example, if the owner later selects Titanium, a new user sees Titanium.
+Someone who explicitly selected Carbon keeps Carbon. Resetting that preference
+makes them follow Titanium and any later platform default.
+
+## Checks for the implementation PR
+
+1. Compare the dashboard, schedule, project AI and budget using the same project
+   in all four skins and both modes at desktop, tablet and phone widths.
+2. Keep typography, layout, navigation, controls and functionality consistent.
+   Check readable text, keyboard focus and chart contrast. Use labels or symbols
+   alongside colour for overdue, critical, completed and pending states.
+3. Verify preview, save, reload, reset and owner changes with separate users.
+   Check offline use and preserve existing preferences during migration.
+4. Preserve calculations, permissions, project data and MCP approval flows.
+   Reconcile proposed colour values with existing tokens and QA before shipping.
+
+This decision supersedes conflicting palette suggestions in the
+[preliminary Phase 0 specification](https://github.com/garfiel-pixel/My-Manager/blob/d690ef2e9577a0d5138f598fdab6a0963acad750/docs/design-audit/design-spec.html).
+The wireframes, sample data and exact colour values remain provisional.
+Use a separate feature branch and PR for implementation. Merge and deployment
+require explicit owner approval.
