@@ -2762,3 +2762,29 @@
     start();
   }
 })();
+
+// Let native scrolling handle swipe, zoom and focus. No automatic rotation.
+(function () {
+  'use strict';
+  var views = document.querySelector('.tour-views');
+  var choices = document.querySelector('.tour-choices');
+  if (!views || !choices) {
+    return;
+  }
+  var buttons = choices.querySelectorAll('button');
+  function sync() {
+    var selected = Math.round(views.scrollLeft / (views.clientWidth || 1));
+    buttons.forEach(function (button, index) {
+      button.setAttribute('aria-pressed', String(index === selected));
+    });
+  }
+  buttons.forEach(function (button, index) {
+    button.addEventListener('click', function () {
+      views.scrollLeft = views.clientWidth * index;
+      sync();
+    });
+  });
+  views.addEventListener('scroll', sync, { passive: true });
+  choices.hidden = false;
+  sync();
+})();

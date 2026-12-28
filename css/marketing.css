@@ -6701,3 +6701,58 @@ html body.dark-mode .btn-gold:disabled {
 [data-perf='on'] .aud-item.role-card.is-open {
   transform: none;
 }
+
+/* Real project screens, browsable by touch and keyboard even without scripts. */
+#workspace.workspace-tour {
+  background: var(--lit-night);
+  color: var(--lit-white);
+}
+.workspace-tour h2 {
+  color: inherit;
+  font-size: clamp(2rem, 4vw, 4rem);
+  letter-spacing: -0.04em;
+}
+.workspace-tour p {
+  color: var(--lit-white-70);
+}
+.tour-choices:not([hidden]) {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-block: 20px;
+}
+.tour-choices button {
+  background: transparent;
+  color: var(--lit-white);
+  border: 1px solid var(--lit-white-70);
+  border-radius: 8px;
+  padding: 8px 12px;
+  min-height: 44px;
+  cursor: pointer;
+  font: inherit;
+}
+.tour-choices [aria-pressed='true'] {
+  color: var(--lit-night);
+  background: var(--lit-white);
+}
+.tour-views {
+  display: flex;
+  overflow-x: auto;
+  scroll-snap-type: x mandatory;
+  border: 1px solid var(--lit-white-14);
+  border-radius: 12px;
+}
+.tour-views a {
+  flex: 0 0 100%;
+  min-width: 0;
+  scroll-snap-align: start;
+}
+.tour-views img {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+.tour-views a:focus-visible {
+  outline: 3px solid var(--lit-white);
+  outline-offset: -4px;
+}
