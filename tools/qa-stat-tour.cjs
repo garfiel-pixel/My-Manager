@@ -52,15 +52,11 @@ function bad(n, d) {
   await page.goto(URL, { waitUntil: 'networkidle', timeout: 30000 });
   await page.waitForTimeout(1400); // let the count-up finish
 
-  // dot rail resting opacity (a non-active dot)
-  const opacity = await page.evaluate(() => {
-    const items = Array.from(document.querySelectorAll('.dot-item'));
-    const rest = items.find(el => !el.classList.contains('active'));
-    return rest ? parseFloat(getComputedStyle(rest).opacity) : null;
-  });
-  if (opacity === null) bad('dot-rail-present', 'no .dot-item found');
-  else if (opacity <= 0.4501) ok('dot-rail-dimmed');
-  else bad('dot-rail-dimmed', 'resting opacity=' + opacity + ' (want <= 0.45)');
+  if (await page.locator('.dot-item').count()) {
+    bad('no-side-dots', 'side navigation should be absent');
+  } else {
+    ok('no-side-dots');
+  }
 
   // four-steps block: no star icon
   const stepsStar = await page.evaluate(() => {

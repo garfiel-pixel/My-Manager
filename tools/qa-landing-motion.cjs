@@ -461,7 +461,7 @@ function resolvePlaywright() {
       });
       check(
         'C2b no decorative glyph overlaps the copy @' + vp.tag,
-        arts.length >= 8 && bad.length === 0,
+        arts.length === 4 && bad.length === 0,
         { cards: arts.length, bad: bad }
       );
       await ctx.close();
@@ -650,41 +650,18 @@ function resolvePlaywright() {
       );
       check(
         'C3a every role description is in the DOM while collapsed',
-        st.descs.length === 4 && st.descs.every(d => d.len > 80 && d.inDom),
+        st.descs.length === 4 && st.descs.every(d => d.len > 30 && d.len < 90 && d.inDom),
         st.descs
       );
       await ctx.close();
     }
 
-    // ---- C3b: nothing 3D renders before a card is opened ----------
-    // The bundle itself is allowed to arrive as soon as the section is within
-    // one viewport (that is the load rule), so this arm proves the stronger
-    // fact the gate actually cares about: no canvas and no renderer exist
-    // until a card is opened. A short viewport keeps the section far enough
-    // away that the bundle has not even been requested yet.
     {
-      const { ctx, page } = await openPage({ viewport: { width: 1280, height: 420 } });
-      const early = await page.evaluate(() => ({
-        canvas: document.querySelectorAll('canvas.role-canvas').length,
-        script: !!document.querySelector('script[src*="marketing-roles"]'),
-        figures: !!window.__mmgrRoleFigures,
-        y: window.scrollY
-      }));
+      const { ctx, page } = await openPage({});
+      await page.locator('.role-btn').first().hover();
       check(
-        'C3b nothing 3D exists before #builtfor nears the viewport',
-        early.canvas === 0 && early.script === false && early.figures === false,
-        early
-      );
-      await page.evaluate(() => document.getElementById('builtfor').scrollIntoView());
-      await delay(1400);
-      const later = await page.evaluate(() => ({
-        script: !!document.querySelector('script[src*="marketing-roles"]'),
-        canvas: document.querySelectorAll('canvas.role-canvas').length
-      }));
-      check(
-        'C3b the bundle loads once #builtfor is on screen, and still draws nothing',
-        later.script === true && later.canvas === 0,
-        later
+        'C3b roles use text without a figure bundle',
+        (await page.locator('.role-fig,script[src*="marketing-roles"]').count()) === 0
       );
       await ctx.close();
     }
@@ -710,7 +687,7 @@ function resolvePlaywright() {
         .waitForFunction(
           () => {
             const d = document.querySelector('#role-gc-detail');
-            return !!d && d.getBoundingClientRect().height > 120;
+            return !!d && getComputedStyle(d).visibility === 'visible';
           },
           null,
           { timeout: 3000 }
@@ -728,7 +705,11 @@ function resolvePlaywright() {
       }));
       check(
         'C3c a click opens the card and announces it',
-        one.open === 1 && one.which[0] === 'gc' && one.expanded === 'true' && one.h > 120,
+        one.open === 1 &&
+          one.which[0] === 'gc' &&
+          one.expanded === 'true' &&
+          one.h > 0 &&
+          one.h < 120,
         one
       );
       await click('super');
@@ -800,103 +781,6 @@ function resolvePlaywright() {
         second: t2
       });
       await ctx.close();
-    }
-
-    // ---- C3e: the figure is an enhancement, never a requirement ---
-    for (const mode of ['perf', 'nogl']) {
-      const ctx = await browser.newContext({ viewport: { width: 1280, height: 900 } });
-      if (mode === 'nogl') {
-        await ctx.addInitScript(() => {
-          const orig = HTMLCanvasElement.prototype.getContext;
-          HTMLCanvasElement.prototype.getContext = function (type) {
-            if (/webgl/i.test(String(type))) {
-              return null;
-            }
-            return orig.apply(this, arguments);
-          };
-        });
-      }
-      const page = await ctx.newPage();
-      const errs = [];
-      page.on('pageerror', e => errs.push(e.message));
-      await page.goto(BASE + '/index.html', { waitUntil: 'domcontentloaded' });
-      await delay(600);
-      if (mode === 'perf') {
-        await page.evaluate(() => document.documentElement.setAttribute('data-perf', 'on'));
-      }
-      await page.evaluate(() => document.getElementById('builtfor').scrollIntoView());
-      await delay(1200);
-      await page.evaluate(() => {
-        document.querySelector('.role-card[data-role="gc"] .role-btn').click();
-      });
-      await delay(700);
-      const st = await page.evaluate(() => ({
-        canvas: document.querySelectorAll('canvas.role-canvas').length,
-        svg: getComputedStyle(document.querySelector('#role-gc-detail .role-svg')).display,
-        open: document.querySelectorAll('.role-card.is-open').length,
-        h: Math.round(document.querySelector('#role-gc-detail').getBoundingClientRect().height)
-      }));
-      check(
-        'C3e ' + mode + ' keeps the SVG silhouette and opens the card',
-        st.canvas === 0 && st.svg !== 'none' && st.open === 1 && st.h > 120 && !errs.length,
-        { st: st, errs: errs }
-      );
-      await ctx.close();
-    }
-
-    // ---- C3f: the 3D figure stops when nothing is happening -------
-    {
-      const { ctx, page } = await openPage({});
-      await page.evaluate(() => document.getElementById('builtfor').scrollIntoView());
-      await delay(1200);
-      const has3d = await page.evaluate(() => !!window.__mmgrRoleFigures);
-      if (has3d) {
-        await page.evaluate(() => {
-          document.querySelector('.role-card[data-role="gc"] .role-btn').click();
-        });
-        await delay(1600); // the pop is ~1.2s
-        const f1 = await page.evaluate(() => window.__mmgrRoleFigures.frames());
-        await delay(800);
-        const f2 = await page.evaluate(() => window.__mmgrRoleFigures.frames());
-        const tris = await page.evaluate(() => window.__mmgrRoleFigures.triangles());
-        const dpr = await page.evaluate(() => window.__mmgrRoleFigures.dpr());
-        check('C3f the figure stops drawing once the pop has finished', f2 === f1, {
-          framesBefore: f1,
-          framesAfter: f2
-        });
-        check(
-          'C3f every figure is at or under 1500 triangles',
-          tris.length >= 1 && tris.every(t => t.tris > 0 && t.tris <= 1500),
-          tris
-        );
-        check('C3f the device pixel ratio is capped at 1.5', dpr <= 1.5, dpr);
-      } else {
-        // WebGL unavailable in this environment: the fallback is the contract.
-        const st = await page.evaluate(() => ({
-          canvas: document.querySelectorAll('canvas.role-canvas').length,
-          svg: document.querySelectorAll('.role-svg').length
-        }));
-        check(
-          'C3f no WebGL here, so the SVG silhouettes are the figures',
-          st.canvas === 0 && st.svg === 4,
-          st
-        );
-      }
-      await ctx.close();
-    }
-
-    // ---- C3g: the added JS stays inside its budget ---------------
-    {
-      const zlib = require('zlib');
-      const file = path.join(ROOT, 'dist', 'marketing-roles.js');
-      if (fs.existsSync(file)) {
-        const gz = zlib.gzipSync(fs.readFileSync(file)).length;
-        check('C3g the role-figure bundle is at most 25 KB gzipped', gz <= 25000, {
-          gzipped: gz
-        });
-      } else {
-        check('C3g the role-figure bundle exists', false, file);
-      }
     }
   } catch (e) {
     failed++;

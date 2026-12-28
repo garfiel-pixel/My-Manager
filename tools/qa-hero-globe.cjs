@@ -169,7 +169,7 @@ const EMOJI = /[\u{1F000}-\u{1FAFF}\u{2600}-\u{27BF}\u{2B00}-\u{2BFF}\u{FE0F}\u{
       await consent.click();
     }
     const choices = page.locator('.tour-choices button');
-    for (const i of [1, 0]) {
+    for (const i of [1, 2, 3, 4, 0]) {
       const button = choices.nth(i);
       await button.focus();
       await button.press('Enter');
@@ -179,7 +179,15 @@ const EMOJI = /[\u{1F000}-\u{1FAFF}\u{2600}-\u{27BF}\u{2B00}-\u{2BFF}\u{FE0F}\u{
         .evaluate(img => img.decode());
       const aligned = await page
         .locator('.tour-views')
-        .evaluate((v, j) => Math.abs(v.scrollLeft - j * v.clientWidth) < 2, i);
+        .evaluate(
+          (v, j) =>
+            Math.abs(
+              v.children[j].getBoundingClientRect().left -
+                v.getBoundingClientRect().left -
+                v.clientLeft
+            ) < 1,
+          i
+        );
       check(
         width + ' keyboard selection ' + i,
         aligned && (await button.getAttribute('aria-pressed')) === 'true'

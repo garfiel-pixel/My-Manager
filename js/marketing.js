@@ -187,135 +187,6 @@
     }
   });
 
-  /* ---- dot rail ----
-     Big dot = major topic (the <a> links in index.html). Small dots = minor topics:
-     MINORS_PER_GAP of them are generated between every pair of big dots and stand at
-     equal thirds of the section above them. ONE dot is active, chosen by where the
-     reading line (38% down the window) sits in page order. No labels, no tooltips. */
-  var dotNav = document.querySelector('.dot-rail-navigation');
-  if (dotNav) {
-    var MINORS_PER_GAP = 2;
-    var dotMajors = Array.prototype.slice.call(dotNav.querySelectorAll('a.dot-item.major'));
-    var dotList = dotNav.querySelector('.dot-list');
-    var dotStops = []; /* {dot, sec, frac} in page order */
-
-    /* LAND-1 (REFINEMENT-DIRECTIVE-2026-10-24): the hover label is read from
-       the section's own heading, so the rail can never drift out of sync with
-       the page. The hero's h1 is a sentence, not a label, so an h2 wins first
-       and the link's existing aria-label is the fallback. */
-    function dotLabel(sec, fallback) {
-      var h = sec.querySelector('h2');
-      var t = h ? (h.textContent || '').replace(/\s+/g, ' ').trim() : '';
-      return t || fallback || '';
-    }
-
-    dotMajors.forEach(function (a, i) {
-      var sec = document.getElementById((a.getAttribute('href') || '').slice(1));
-      if (!sec) {
-        return;
-      }
-      var label = dotLabel(sec, a.getAttribute('aria-label'));
-      if (label) {
-        a.setAttribute('data-label', label);
-      }
-      dotStops.push({ dot: a, sec: sec, frac: 0 });
-      if (i === dotMajors.length - 1) {
-        return;
-      } /* nothing under the last big dot */
-      for (var k = 1; k <= MINORS_PER_GAP; k++) {
-        var li = document.createElement('li');
-        li.setAttribute('aria-hidden', 'true');
-        var b = document.createElement('button');
-        b.type = 'button';
-        b.className = 'dot-item minor';
-        b.tabIndex = -1;
-        b.innerHTML = '<span class="dot"></span>';
-        li.appendChild(b);
-        a.parentElement.parentNode.insertBefore(li, dotMajors[i + 1].parentElement);
-        dotStops.push({ dot: b, sec: sec, frac: k / (MINORS_PER_GAP + 1) });
-      }
-    });
-
-    function dotStopY(s) {
-      var r = s.sec.getBoundingClientRect();
-      return r.top + window.scrollY + r.height * s.frac;
-    }
-    function dotReadLine() {
-      return window.innerHeight * 0.38;
-    }
-    /* The stop positions are measured ONCE and cached. Reading 19 element rects
-       on every scroll frame forced a layout each frame for a value that only
-       changes when the page or the window is resized, which is what made
-       scrolling past the rail feel heavy. The cache key covers both the page
-       height (images landing, sections growing) and the window height (the read
-       line is a fraction of it). */
-    var dotYs = [];
-    var dotYsKey = '';
-    function dotStopsYs() {
-      var key = document.documentElement.scrollHeight + 'x' + window.innerHeight;
-      if (dotYs.length && key === dotYsKey) {
-        return dotYs;
-      }
-      dotYsKey = key;
-      dotYs = dotStops.map(dotStopY);
-      return dotYs;
-    }
-    function syncDots() {
-      if (!dotStops.length) {
-        return;
-      }
-      var ys = dotStopsYs();
-      var line = window.scrollY + dotReadLine();
-      var cur = 0;
-      for (var i = 0; i < dotStops.length; i++) {
-        if (ys[i] <= line) {
-          cur = i;
-        } else {
-          break;
-        }
-      }
-      if (window.innerHeight + window.scrollY >= document.documentElement.scrollHeight - 4) {
-        cur = dotStops.length - 1;
-      }
-      dotStops.forEach(function (s, i) {
-        var on = i === cur;
-        s.dot.classList.toggle('active', on);
-        if (on) {
-          s.dot.setAttribute('aria-current', 'true');
-        } else {
-          s.dot.removeAttribute('aria-current');
-        }
-      });
-    }
-    dotStops.forEach(function (s) {
-      if (s.frac === 0) {
-        return;
-      } /* big dots are real links */
-      s.dot.addEventListener('click', function () {
-        var reduce =
-          window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-        window.scrollTo({
-          top: dotStopY(s) - dotReadLine() + 2,
-          behavior: reduce ? 'auto' : 'smooth'
-        });
-      });
-    });
-    var dotRaf = 0;
-    function queueSyncDots() {
-      if (dotRaf) {
-        return;
-      }
-      dotRaf = window.requestAnimationFrame(function () {
-        dotRaf = 0;
-        syncDots();
-      });
-    }
-    window.addEventListener('scroll', queueSyncDots, { passive: true });
-    window.addEventListener('resize', queueSyncDots);
-    window.addEventListener('load', queueSyncDots);
-    syncDots();
-  }
-
   /* ---- icon-sprite deploy guard (HTTP(S) only; file:// stays quiet) ---- */
   if (window.location.protocol === 'http:' || window.location.protocol === 'https:') {
     fetch('css/mmgr-icons.svg')
@@ -1659,14 +1530,7 @@
      real <button aria-expanded>, so Enter and Space are native; this only
      wires the state. One open at a time, Escape closes, and a fine pointer
      opens on hover (the owner asked for hover, focus and tap to all work).
-     The description is in the DOM in every state - the closed card is clipped,
-     never emptied - so a screen reader and a search engine both see it.
-
-     The 3D figures live in their own bundle. It is injected only when the
-     Built For section comes within one viewport of the screen, so nothing
-     loads before first paint and nothing competes with the hero. The inline
-     SVG silhouette is the fallback and stays the figure unless that bundle
-     replaces it. Never throws. */
+     The short descriptions stay in the document between interactions. */
   function wireRoleCards() {
     var cards = Array.prototype.slice.call(document.querySelectorAll('.role-card'));
     if (!cards.length) {
@@ -1731,6 +1595,11 @@
         });
       }
       if (fine && fine.matches) {
+        card.addEventListener('pointerleave', function () {
+          if (card.hasAttribute('data-hover-open')) {
+            close(card);
+          }
+        });
         card.addEventListener('pointerenter', function () {
           if (!card.classList.contains('is-open')) {
             card.setAttribute('data-hover-open', '1');
@@ -1751,46 +1620,6 @@
     });
   }
   wireRoleCards();
-
-  /* Load the 3D figures when the Built For section is nearly on screen. One
-     observer, disconnected as soon as it fires - the module decides for
-     itself whether it can draw (WebGL, reduced motion, Performance Mode, save
-     data) and leaves the SVG silhouettes alone when it cannot. */
-  (function loadRoleFigures() {
-    var section = document.getElementById('builtfor');
-    if (!section || !('IntersectionObserver' in window)) {
-      return;
-    }
-    if (document.documentElement.getAttribute('data-perf') === 'on') {
-      return;
-    }
-    var rm = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)');
-    if (rm && rm.matches) {
-      return;
-    }
-    var io = new IntersectionObserver(
-      function (entries) {
-        if (
-          !entries.some(function (e) {
-            return e.isIntersecting;
-          })
-        ) {
-          return;
-        }
-        io.disconnect();
-        var s = document.createElement('script');
-        s.src = 'dist/marketing-roles.js';
-        s.onerror = function () {
-          var t = document.createElement('script');
-          t.src = 'js/marketing-roles.js';
-          document.body.appendChild(t);
-        };
-        document.body.appendChild(s);
-      },
-      { rootMargin: '100% 0px' }
-    );
-    io.observe(section);
-  })();
 
   /* ---- FEATURE PANELS (U-12, 2026-10-30) ----
      The auto-ticking carousel is GONE. It cloned five cards to fake a
@@ -2068,56 +1897,6 @@
     }, 150);
   }
 
-  /* Dot rail tone: the dot must read on cream AND on the dark hero, so it
-     follows the section behind it. elementsFromPoint at the rail's own edge,
-     rAF-throttled, and skipped entirely when the rail is absent. */
-  (function wireRailTone() {
-    var rail = document.querySelector('.dot-rail-navigation');
-    if (!rail || typeof document.elementsFromPoint !== 'function') {
-      return;
-    }
-    function tone() {
-      var r = rail.getBoundingClientRect();
-      if (!r.width || !r.height) {
-        return;
-      }
-      var hit = document.elementsFromPoint(r.right + 24, r.top + r.height / 2) || [];
-      var shade = 'light';
-      for (var i = 0; i < hit.length; i++) {
-        if (rail.contains(hit[i])) {
-          continue;
-        }
-        var band = hit[i].closest ? hit[i].closest('[data-tone]') : null;
-        if (band) {
-          shade = band.getAttribute('data-tone') || 'light';
-          break;
-        }
-      }
-      if (rail.getAttribute('data-tone') !== shade) {
-        rail.setAttribute('data-tone', shade);
-      }
-    }
-    var queued = false;
-    function schedule() {
-      if (queued) {
-        return;
-      }
-      queued = true;
-      requestAnimationFrame(function () {
-        queued = false;
-        tone();
-      });
-    }
-    window.addEventListener('scroll', schedule, { passive: true });
-    window.addEventListener('resize', schedule);
-    tone();
-  })();
-
-  /* UI pass 2026-10-30: the header used to be frosted at every scroll position,
-     so it never read as part of the page. Solid at rest, frosted once content is
-     under it. Passive listener + one rAF, no layout reads on the scroll thread,
-     and the class is absent when the element is missing (every marketing page
-     shares this script, not all of them have a header). */
   (function wireHeaderState() {
     var hdr = document.querySelector('.site-header');
     if (!hdr) {
@@ -2133,7 +1912,7 @@
       hdr.setAttribute('data-scrolled', y > 8 ? 'true' : 'false');
       // I-5d: hide while scrolling down past the first screen, show on any
       // upward scroll or at the top. The delta ignores trackpad jitter.
-      if (y <= HIDE_AFTER) {
+      if (document.body.classList.contains('landing') || y <= HIDE_AFTER) {
         hdr.setAttribute('data-hidden', 'false');
       } else if (y - lastY > DELTA) {
         hdr.setAttribute('data-hidden', 'true');
@@ -2707,62 +2486,6 @@
   }
 })();
 
-/* ---- AUDIENCE RING (owner 2026-11-10) ----
-   The four audience cards take turns in the light, one every 2.5s. This is
-   the restrained version of the "roles in a ring" idea: no layout rebuild,
-   no canvas, and it stops on hover, off screen, or reduced motion. */
-(function wireAudienceRing() {
-  var grid = document.querySelector('.audience');
-  if (!grid) {
-    return;
-  }
-  var items = Array.prototype.slice.call(grid.querySelectorAll('.aud-item'));
-  if (items.length < 2) {
-    return;
-  }
-  var reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-  if (reduce) {
-    return;
-  }
-  var at = 0;
-  var timer = null;
-  function tick() {
-    items.forEach(function (it) {
-      it.classList.remove('is-live');
-    });
-    items[at % items.length].classList.add('is-live');
-    at++;
-  }
-  function start() {
-    if (timer) {
-      return;
-    }
-    tick();
-    timer = setInterval(tick, 2500);
-  }
-  function stop() {
-    if (timer) {
-      clearInterval(timer);
-      timer = null;
-    }
-  }
-  // OWNER 2026-11-10: the ring loops CONTINUOUSLY so the highlight never freezes
-  // mid-set. The old build stopped it whenever the section fell below 30% on
-  // screen and often never restarted - it looked dead. Now it only pauses when
-  // the tab is hidden (perf) and stops entirely under reduced motion. No hover
-  // or off-screen pause.
-  document.addEventListener('visibilitychange', function () {
-    if (document.hidden) {
-      stop();
-    } else {
-      start();
-    }
-  });
-  if (!document.hidden) {
-    start();
-  }
-})();
-
 // Let native scrolling handle swipe, zoom and focus. No automatic rotation.
 (function () {
   'use strict';
@@ -2780,11 +2503,18 @@
   }
   buttons.forEach(function (button, index) {
     button.addEventListener('click', function () {
-      views.scrollLeft = views.clientWidth * index;
+      views.scrollLeft = views.children[index].offsetLeft - views.children[0].offsetLeft;
       sync();
     });
   });
   views.addEventListener('scroll', sync, { passive: true });
-  choices.hidden = false;
+  var controls = choices.parentElement;
+  controls.querySelectorAll('[data-step]').forEach(function (arrow) {
+    arrow.addEventListener('click', function () {
+      var current = Math.round(views.scrollLeft / views.clientWidth);
+      buttons[(current + Number(arrow.dataset.step) + buttons.length) % buttons.length].click();
+    });
+  });
+  controls.hidden = false;
   sync();
 })();

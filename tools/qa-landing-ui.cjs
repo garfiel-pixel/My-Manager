@@ -205,29 +205,13 @@ async function newPage(browser, opts) {
     (await page
       .locator('.tour-views img')
       .evaluateAll(els => els.map(el => el.getAttribute('src')).join(','))) ===
-      'images/workspace-gantt.webp,images/workspace-kan.webp'
+      'images/workspace-gantt.webp,images/workspace-kan.webp,images/workspace-risk.webp,images/workspace-wbs.webp,images/workspace-ai.webp'
   );
 
-  // U-14 dot rail
-  const dots = await page.evaluate(() => {
-    const items = [...document.querySelectorAll('.dot-item:not(.active)')];
-    const rail = document.querySelector('.dot-rail-navigation');
-    return {
-      ops: [...new Set(items.map(d => +getComputedStyle(d).opacity))],
-      tone: rail ? rail.getAttribute('data-tone') : null
-    };
-  });
   check(
     'U-14',
-    'resting dots are 0.4 to 0.75 opaque (visible, still quiet)',
-    dots.ops.length > 0 && dots.ops.every(o => o >= 0.4 && o <= 0.75),
-    JSON.stringify(dots.ops)
-  );
-  check(
-    'U-14',
-    'rail carries data-tone (light/dark) so dot colour follows the section behind it',
-    dots.tone === 'light' || dots.tone === 'dark',
-    String(dots.tone)
+    'no competing side rail',
+    (await page.locator('.dot-rail-navigation').count()) === 0
   );
 
   // U-07 dropdown
@@ -274,7 +258,8 @@ async function newPage(browser, opts) {
 
   // U-06 header states
   await page.evaluate(() => window.scrollTo(0, 0));
-  await page.waitForTimeout(400);
+  await page.mouse.move(50, 400);
+  await page.waitForTimeout(500);
   const top = await page.evaluate(() => {
     const h = document.querySelector('.site-header');
     const s = getComputedStyle(h),
@@ -306,7 +291,7 @@ async function newPage(browser, opts) {
   });
   check(
     'U-06',
-    'at the top the header is solid white (alpha 1, no blur)',
+    'at the top the header is solid dark (alpha 1, no blur)',
     top.scrolled === 'false' &&
       top.bgAlpha === 1 &&
       (top.blur === 'none' || top.blur === '') &&
@@ -327,7 +312,7 @@ async function newPage(browser, opts) {
   const back = await page.evaluate(() =>
     document.querySelector('.site-header').getAttribute('data-scrolled')
   );
-  check('U-06', 'back at the top it returns to solid white', back === 'false', String(back));
+  check('U-06', 'back at the top it returns to solid dark', back === 'false', String(back));
 
   // U-11 / U-12 / U-13 sections
   await page.evaluate(() => document.getElementById('features').scrollIntoView());
@@ -645,61 +630,22 @@ async function newPage(browser, opts) {
       document.querySelector('.audience').scrollIntoView({ block: 'center' })
     );
     await p3.waitForTimeout(3000);
-    const aud = await p3.evaluate(() => ({
-      live: document.querySelectorAll('.aud-item.is-live').length,
-      ring: (() => {
-        const it = document.querySelector('.aud-item.is-live');
-        return it ? getComputedStyle(it).boxShadow : null;
-      })()
-    }));
-    check('L-02', 'exactly one audience card is lit at a time', aud.live === 1, aud.live);
+    const role = p3.locator('.role-btn').first();
+    const before = await p3.locator('#builtfor').boundingBox();
+    await role.hover();
+    await p3.waitForTimeout(350);
     check(
       'L-02',
-      'the lit audience card carries a gold ring',
-      !!aud.ring && aud.ring !== 'none',
-      aud.ring
+      'hover explains the selected role',
+      await p3.locator('#role-gc-detail').isVisible()
     );
-    // OWNER 2026-11-10: the ring must glide between cards, not snap. The reveal's
-    // .rv rule otherwise wipes the transition and leaves border/box-shadow static.
-    const audTrans = await p3.evaluate(() => {
-      const it = document.querySelector('.aud-item.is-live');
-      if (!it) {
-        return null;
-      }
-      const cs = getComputedStyle(it);
-      return cs.transitionProperty + ' | ' + cs.transitionDuration;
-    });
-    check(
-      'L-07',
-      'the audience ring cross-fades softly (border/box-shadow eased, >= 0.45s)',
-      (() => {
-        if (!audTrans || !/border-color|box-shadow/.test(audTrans)) return false;
-        const dur = Math.max(
-          ...audTrans
-            .split('|')[1]
-            .split(',')
-            .map(s => parseFloat(s) || 0)
-        );
-        return dur >= 0.45;
-      })(),
-      audTrans
-    );
-    // OWNER 2026-11-10: the ring must loop CONTINUOUSLY and never freeze. Sample
-    // the lit card, wait one step, sample again - it must have advanced.
-    const audIx = () =>
-      p3.evaluate(() => {
-        const lis = Array.prototype.slice.call(document.querySelectorAll('.aud-item'));
-        const lit = document.querySelector('.aud-item.is-live');
-        return lit ? lis.indexOf(lit) : -1;
-      });
-    const a0 = await audIx();
-    await p3.waitForTimeout(2700);
-    const a1 = await audIx();
+    const after = await p3.locator('#builtfor').boundingBox();
+    check('L-07', 'hover keeps the section stable', before.height === after.height);
+    await p3.mouse.move(1, 1);
     check(
       'L-09',
-      'the audience ring loops continuously (lit card advances on its own)',
-      a0 > -1 && a1 > -1 && a0 !== a1,
-      a0 + ' -> ' + a1
+      'leaving restores the compact state',
+      !(await p3.locator('#role-gc-detail').isVisible())
     );
 
     await p3.evaluate(() => document.getElementById('features').scrollIntoView());

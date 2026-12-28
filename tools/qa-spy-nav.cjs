@@ -119,10 +119,10 @@ function ok(label, cond, extra) {
       mw: m ? Math.round(m.getBoundingClientRect().width) : 0,
       vw: window.innerWidth,
       overflow: document.documentElement.scrollWidth - document.documentElement.clientWidth,
-      rail: getComputedStyle(document.querySelector('.dot-rail-navigation')).display
+      rail: document.querySelector('.dot-rail-navigation') === null
     };
   });
-  ok('the rail is hidden on phones', mob.rail === 'none', 'display=' + mob.rail);
+  ok('the rail is hidden on phones', mob.rail, 'display=' + mob.rail);
   ok('phones no longer pay the rail gutter', mob.ml === '0px', 'main margin-left=' + mob.ml);
   ok(
     'phone content keeps the width it should',
