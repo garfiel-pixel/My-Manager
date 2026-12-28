@@ -1777,6 +1777,10 @@ jobs:
         id: qa-card-parity
         run: node tools/qa-card-parity.cjs
 
+      - name: "T4: Launcher layout and filters"
+        if: matrix.shard == 2
+        run: node tools/qa-launcher-layout.cjs
+
       # WAVE 2 CLOUD IDENTITY (owner 2026-11-10): the header status chip writes
       # state.status and mirrors it into the launcher registry; manual sync
       # reveals the Close snapshot row; a taken cloud id is retried with -2

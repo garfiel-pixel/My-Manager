@@ -1499,6 +1499,25 @@
   const PG_PER_PAGE = 4;
   let pgCurrent = 0;
 
+  function buildDots(pages) {
+    const dotsEl = document.getElementById('pg-dots');
+    if (!dotsEl || dotsEl.children.length === pages) {
+      return;
+    }
+    let html = '';
+    for (let p = 0; p < pages; p++) {
+      html +=
+        '<button type="button" class="pg-dot" data-pg="' +
+        p +
+        '" aria-label="Go to page ' +
+        (p + 1) +
+        '" aria-pressed="' +
+        (p === pgCurrent ? 'true' : 'false') +
+        '"></button>';
+    }
+    dotsEl.innerHTML = html;
+  }
+
   function paginateGrid() {
     const grid = document.getElementById('grid');
     if (!grid) {
@@ -1549,25 +1568,6 @@
       }
     }
 
-    function buildDots() {
-      const dotsEl = document.getElementById('pg-dots');
-      if (!dotsEl || dotsEl.children.length === pages) {
-        return;
-      }
-      let html = '';
-      for (let p = 0; p < pages; p++) {
-        html +=
-          '<button type="button" class="pg-dot" data-pg="' +
-          p +
-          '" aria-label="Go to page ' +
-          (p + 1) +
-          '" aria-pressed="' +
-          (p === pgCurrent ? 'true' : 'false') +
-          '"></button>';
-      }
-      dotsEl.innerHTML = html;
-    }
-
     if (nav) {
       nav.remove();
     }
@@ -1600,7 +1600,7 @@
       });
     }
     createPager();
-    buildDots();
+    buildDots(pages);
     showPage(pgCurrent);
   }
 

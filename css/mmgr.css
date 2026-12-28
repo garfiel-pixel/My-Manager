@@ -27331,14 +27331,6 @@ body.db-page[data-skin]:not(.dark-mode) .db-side .plan-pop {
 }
 
 /* Launcher. Keep the directional bands and native card hit areas intact. */
-body.db-page[data-skin] #top.top:has(.db-hero-row) {
-  background: transparent;
-  border: 0;
-  border-bottom: 1px solid var(--border);
-  box-shadow: none;
-  border-radius: 0;
-  padding-inline: 0;
-}
 body.db-page[data-skin] .top .db-hero-title {
   font-size: clamp(1.45rem, 2.6vw, 2rem);
   letter-spacing: -0.035em;
