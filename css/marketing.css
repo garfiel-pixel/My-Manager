@@ -6449,7 +6449,7 @@ body.landing .site-header .btn.btn-gold:is(:hover, :focus-visible) {
   margin: 0;
 }
 .landing .role-card.is-open .role-btn b {
-  color: var(--gold);
+  color: var(--gold-text);
 }
 @media (max-width: 720px) {
   .tour-controls button {

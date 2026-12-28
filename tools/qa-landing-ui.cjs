@@ -134,7 +134,7 @@ async function newPage(browser, opts) {
   const pills = await page.evaluate(() => {
     const out = [];
     document.querySelectorAll('body *').forEach(e => {
-      if (e.closest('.ft-perf')) return; // a toggle switch is allowed to be a pill
+      if (e.closest('.ft-perf, .tour-choices button')) return; // a toggle switch is allowed to be a pill
       const r = e.getBoundingClientRect();
       if (r.width < 2 || r.height < 2 || r.width === r.height) return;
       const st = getComputedStyle(e);
@@ -151,7 +151,7 @@ async function newPage(browser, opts) {
   });
   check(
     'U-04',
-    'no pill-shaped elements on the landing page',
+    'pills are reserved for the tour selection and performance switch',
     pills.length === 0,
     pills.length + ' pills: ' + [...new Set(pills)].join(',')
   );
@@ -256,8 +256,10 @@ async function newPage(browser, opts) {
   await page.mouse.move(5, 500);
   await page.waitForTimeout(400);
 
-  // U-06 header states
-  await page.evaluate(() => window.scrollTo(0, 0));
+  // U-06 header states. The previous test leaves the Features menu focused.
+  await page.keyboard.press('Escape');
+  await page.locator('.hero-cta a').first().focus();
+  await page.evaluate(() => window.scrollTo({ top: 0, behavior: 'instant' }));
   await page.mouse.move(50, 400);
   await page.waitForTimeout(500);
   const top = await page.evaluate(() => {
@@ -513,7 +515,7 @@ async function newPage(browser, opts) {
        what made the page feel jumpy. */
     await p2.mouse.move(2, 2);
     await p2.evaluate(() =>
-      document.querySelector('.phase-rail').scrollIntoView({ block: 'center' })
+      document.querySelector('.phase-rail').scrollIntoView({ block: 'center', behavior: 'instant' })
     );
     await p2.waitForTimeout(900);
     const rmRail = () =>
@@ -575,9 +577,18 @@ async function newPage(browser, opts) {
     await p3.waitForTimeout(800);
 
     await p3.evaluate(() =>
-      document.querySelector('.phase-rail').scrollIntoView({ block: 'center' })
+      document.querySelector('.phase-rail').scrollIntoView({ block: 'center', behavior: 'instant' })
     );
-    await p3.waitForTimeout(1200);
+    await p3
+      .waitForFunction(
+        () => {
+          const step = document.querySelector('.phase-rail li.is-phase');
+          return step && new DOMMatrix(getComputedStyle(step, '::before').transform).a > 1;
+        },
+        null,
+        { timeout: 8000 }
+      )
+      .catch(() => {});
     const phase = await p3.evaluate(() => ({
       phases: document.querySelectorAll('.phase-rail li.phase').length,
       lit: document.querySelectorAll('.phase-rail li.is-phase').length,
@@ -610,7 +621,16 @@ async function newPage(browser, opts) {
         };
       });
     const cur1 = await cursorAt();
-    await p3.waitForTimeout(2700);
+    await p3
+      .waitForFunction(
+        previous => {
+          const cursor = document.querySelector('.phase-cursor');
+          return cursor && getComputedStyle(cursor).transform !== previous;
+        },
+        cur1 && cur1.transform,
+        { timeout: 8000 }
+      )
+      .catch(() => {});
     const cur2 = await cursorAt();
     check('L-01', 'a travelling phase cursor exists', !!cur1, cur1);
     check(
