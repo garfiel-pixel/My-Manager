@@ -429,24 +429,9 @@ var MMGR = window.MMGR || {};
     );
   }
 
-  function priorityRow(t) {
-    return (
-      '<li>' +
-      navLinkOpen({ panel: 'wbs', recordId: String(t.id) }, 'n3-link') +
-      '<span title="' +
-      U.escapeHtml(t.name) +
-      '">' +
-      U.escapeHtml(t.name) +
-      (t.critical
-        ? ' <svg class="ico" aria-hidden="true" style="color:var(--gold)"><use href="css/mmgr-icons.svg#i-target"></use></svg>'
-        : '') +
-      '</span>' +
-      (t.endDate
-        ? '<small class="priority-due">Due ' + U.escapeHtml(U.fmtDateShort(t.endDate)) + '</small>'
-        : '') +
-      NAV_CHEV +
-      '</a></li>'
-    );
+  function priorityDeadline(date) {
+    const label = U.fmtDateShort(date);
+    return label ? '<small class="priority-due">Due ' + U.escapeHtml(label) + '</small>' : '';
   }
 
   function renderWeekDates(start, end) {
@@ -621,7 +606,24 @@ var MMGR = window.MMGR || {};
         // the health-row labels) so a long priority name can never wrap and
         // break the 33px row rhythm, at any sidebar width (OWNER 2026-08-15
         // sidebar-only view narrowed the content column).
-        n3.innerHTML = sorted.map(priorityRow).join('');
+        n3.innerHTML = sorted
+          .map(
+            t =>
+              '<li>' +
+              navLinkOpen({ panel: 'wbs', recordId: String(t.id) }, 'n3-link') +
+              '<span title="' +
+              U.escapeHtml(t.name) +
+              '">' +
+              U.escapeHtml(t.name) +
+              (t.critical
+                ? ' <svg class="ico" aria-hidden="true" style="color:var(--gold)"><use href="css/mmgr-icons.svg#i-target"></use></svg>'
+                : '') +
+              '</span>' +
+              priorityDeadline(t.endDate) +
+              NAV_CHEV +
+              '</a></li>'
+          )
+          .join('');
       }
     }
 
@@ -1122,12 +1124,7 @@ var MMGR = window.MMGR || {};
         renderWeekDates();
         twEl.innerHTML = '<div class="txt-sl">No tasks scheduled this week.</div>';
       } else {
-        const now = new Date();
-        const weekStart = new Date(now);
-        weekStart.setDate(now.getDate() - now.getDay());
-        weekStart.setHours(0, 0, 0, 0);
-        const weekEnd = new Date(weekStart);
-        weekEnd.setDate(weekStart.getDate() + 7);
+        const { start: weekStart, end: weekEnd } = weekBounds();
         renderWeekDates(weekStart, weekEnd);
         const thisWeekPlanned = tasks.filter(function (t) {
           if (t.status === 'completed' || !t.endDate) {
