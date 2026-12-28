@@ -910,7 +910,7 @@ var MMGR = window.MMGR || {};
     // OWNER 2026-08-15: on desktop the sidebar is the pinned primary nav ,
     // section clicks do NOT close it (only the hamburger / Escape does).
     const btn = U.$('nav-btn');
-    if (btn) {
+    if (btn && window.innerWidth <= 768) {
       btn.setAttribute('aria-expanded', 'false');
     }
   }

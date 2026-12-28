@@ -202,15 +202,6 @@ var MMGR = window.MMGR || {};
       clearPeekTimer();
       setSidebarOpen(true, { resetScroll: false });
     };
-    const handle = U.$('nav-btn');
-    if (handle) {
-      handle.addEventListener('pointerenter', () => {
-        clearPeekTimer();
-        // Give a deliberate click time to pin the rail before the handle moves.
-        _peekTimer = setTimeout(openPeek, 420);
-      });
-      handle.addEventListener('pointerleave', closePeekSoon);
-    }
     if (zone) {
       zone.addEventListener('pointerenter', openPeek);
       zone.addEventListener('pointerleave', closePeekSoon);

@@ -27699,23 +27699,28 @@ body.db-page[data-skin] #demo-grid {
   padding: 4px 0 8px;
   cursor: pointer;
 }
-@media (min-width: 769px) and (pointer: fine) {
-  body.sidebar-on #app-header #nav-btn {
-    position: fixed;
-    left: 0;
-    top: calc(var(--hdr-h, 64px) + 6px);
-    color: var(--text-heading);
-    border-radius: 0;
-    width: 36px;
-    height: 42px;
-    z-index: 102;
-  }
-  body.sidebar-on.sidebar-open #app-header #nav-btn {
-    display: none;
-  }
-  body.sidebar-on:not(.sidebar-open) #app-main {
-    padding-left: 48px;
-  }
+/* Keep the toggle anchored next to Projects even while the sidebar is pinned. */
+#app-header #nav-btn {
+  flex: 0 0 40px;
+  height: 40px;
+  color: var(--text-heading);
+}
+body.db-page[data-skin]:has(#app-header) .btn:not(#cfm-ok.btn-d) {
+  background: var(--card);
+  color: var(--text-heading);
+  border-color: var(--border);
+  box-shadow: none;
+}
+body.db-page[data-skin]:has(#app-header)
+  .btn:is(.btn-g, .active, [aria-pressed='true'], :enabled:hover):not(#cfm-ok.btn-d) {
+  background: var(--text-heading);
+  color: var(--canvas);
+  border-color: var(--text-heading);
+}
+#cfm-ok.btn-d {
+  color: var(--danger);
+  border-color: currentColor;
+  background: var(--card);
 }
 @media (max-width: 1100px) {
   #app-header:has(.project-identity) {
@@ -27818,4 +27823,9 @@ body.db-page[data-skin] #demo-grid {
 }
 #stop-method-hints {
   pointer-events: auto;
+}
+body.db-page[data-skin] :is(#ai-fab, #calc-fab) {
+  background: var(--text-heading);
+  color: var(--canvas);
+  border-color: var(--border);
 }
