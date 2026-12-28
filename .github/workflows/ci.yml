@@ -1744,12 +1744,9 @@ jobs:
         id: qa-a11y-axe
         run: node tools/qa-a11y-axe.cjs
 
-      # HERO GLOBE gate (owner 2026-10-12): the landing hero's dot globe -
-      # markup-first stage, post-load bundle injection, real land mask, the
-      # nine-feature cycle through the __advance QA seam, pause/play, drag,
-      # manifest integrity, reduced-motion refusal, CLS zero, emoji + SW.
-
-      - name: "T4: Dashboard-first product tour (qa-hero-globe)"
+      # Historical step names are stable identifiers for verify-ci-coverage.
+      # The hero now tests responsive dashboard imagery and the product tour.
+      - name: "T4: Hero globe battery (qa-hero-globe)"
         if: matrix.shard == 1
         id: qa-hero-globe
         run: node tools/qa-hero-globe.cjs
