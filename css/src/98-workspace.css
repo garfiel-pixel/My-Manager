@@ -763,3 +763,9 @@ body.db-page[data-skin] :is(#ai-fab, #calc-fab) {
 #panel-gantt .gantt-arrows marker path {
   fill: var(--text-heading);
 }
+/* Switch ink and surface together. Interpolating an inverted pair briefly
+   renders matching foreground and background colours on theme or hover. */
+body.db-page[data-skin] #panel-dash .card,
+body.db-page[data-skin]:has(#app-header) .btn {
+  transition-property: border-color, box-shadow, transform;
+}

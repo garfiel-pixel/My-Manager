@@ -40,3 +40,11 @@ from the page. Each file is listed below with what is known about its source.
    modification, or swap in a known-licence (e.g. Unsplash/Pexels CC0 or
    a purchased licence) photograph of skyscrapers / large construction works.
 2. Record photographer + retrieval date in the table above for each confirmed image.
+
+## Obsidian workspace gallery
+
+These three first-party screenshots show the My MaNaGeR project interface at 1440 × 925. The Kingston Bank Renovation example uses synthetic tasks from `tools/fixtures/gantt-bank.json`. The captures contain no customer project data or third-party photography.
+
+- `images/workspace-gantt.webp` shows the programme and phase milestones.
+- `images/workspace-dash.webp` shows the project overview and priority actions.
+- `images/workspace-kan.webp` shows tasks by status.
