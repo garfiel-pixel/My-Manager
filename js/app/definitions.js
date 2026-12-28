@@ -8,11 +8,6 @@ var MMGR = window.MMGR || {};
 (function (ns) {
   'use strict';
 
-  const U = ns.Utils;
-
-  let _defTipEl = null;
-  let _defTipTimer = null;
-
   const toggle = document.getElementById('definition-hints');
   let enabled = true;
   try {
@@ -31,7 +26,7 @@ var MMGR = window.MMGR || {};
     } catch (e) {
       /* session only */
     }
-    _defTipEl?.classList.remove('vis');
+    document.getElementById('def-tooltip')?.classList.remove('vis');
     ns.Components.showToast(
       on ? 'Definition popups enabled.' : 'Popups off. Restore them in Definitions.',
       'ok'
@@ -48,6 +43,17 @@ var MMGR = window.MMGR || {};
     ns.App.closeMLC();
   });
 
+  ns.definitionHintsEnabled = () => enabled;
+})(MMGR);
+
+(function (ns) {
+  'use strict';
+
+  const U = ns.Utils;
+
+  let _defTipEl = null;
+  let _defTipTimer = null;
+
   function defTipFor(term) {
     if (!ns.Defs || !ns.Defs.DATA) {
       return null;
@@ -58,7 +64,7 @@ var MMGR = window.MMGR || {};
 
   function showDefTip(el, term) {
     const entry = defTipFor(term);
-    if (!enabled || !entry) {
+    if (!ns.definitionHintsEnabled() || !entry) {
       return;
     }
     if (_defTipTimer) {

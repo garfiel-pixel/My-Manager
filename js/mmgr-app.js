@@ -1354,10 +1354,17 @@ var MMGR = window.MMGR || {};
           : '';
   }
 
-  document.getElementById('project-method')?.addEventListener('change', function () {
+  function changeProjectMethod() {
     swMeth(this.value);
     syncProjectControls();
-  });
+  }
+
+  document.getElementById('project-method')?.addEventListener('change', changeProjectMethod);
+
+  function openProjectSettings() {
+    swDtab('ctrl', document.querySelector('#drw [data-tab="ctrl"]'));
+    openDrw();
+  }
 
   function tglLock() {
     if (!canConfigure('methodology')) {
@@ -6238,6 +6245,7 @@ var MMGR = window.MMGR || {};
     swMeth: swMeth,
     showSec: showSec,
     tglFocusMode: tglFocusMode,
+    openProjectSettings: openProjectSettings,
     openDrw: openDrw,
     // The active project id. Three readers already expected it on this object
     // (mmgr-ai.js MCP toggle + relay, mmgr-app.js row keying); without it they
@@ -7773,10 +7781,7 @@ window.MMGR = MMGR;
       window.MMGR.App.cpOut();
     },
     loadClip: () => window.MMGR.App.loadClip(),
-    openDrw: () => {
-      window.MMGR.App.swDtab('ctrl', document.querySelector('#drw [data-tab="ctrl"]'));
-      window.MMGR.App.openDrw();
-    },
+    openDrw: () => window.MMGR.App.openProjectSettings(),
     closeDrw: () => window.MMGR.App.closeDrw(),
     // DIR-3: Core-Mode onboarding callout , jump to the pack toggles / dismiss.
     openPacks: () => window.MMGR.App.openPacks(),

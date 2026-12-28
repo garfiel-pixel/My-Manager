@@ -31,9 +31,9 @@ var MMGR = window.MMGR || {};
     if (!C) {
       return false;
     }
-    if (C.activeCredential) {
+    if (C._activeCredential) {
       try {
-        if (C.activeCredential()) {
+        if (C._activeCredential()) {
           return true;
         }
       } catch (e) {
@@ -80,7 +80,7 @@ var MMGR = window.MMGR || {};
     _cloudAutoTimer = setTimeout(function () {
       _cloudAutoTimer = null;
       const C = window.MMGR.Cloud;
-      if (C && C.autoSaveToCloud) {
+      if (C && C.autoSaveToCloud && !cloudReadOnly()) {
         try {
           C.autoSaveToCloud();
         } catch (e) {
@@ -100,7 +100,7 @@ var MMGR = window.MMGR || {};
       return;
     }
     const C = window.MMGR.Cloud;
-    if (C && C.autoSaveToCloud) {
+    if (C && C.autoSaveToCloud && !cloudReadOnly()) {
       try {
         C.autoSaveToCloud({ keepalive: true });
       } catch (e) {
@@ -141,51 +141,43 @@ var MMGR = window.MMGR || {};
     }
   }
 
+  function cloudReadOnly() {
+    const grant = ns.Cloud?.getEScope?.();
+    return ns.scope === 'readonly' || grant?.role === 'view' || grant?.role === 'client';
+  }
+
   function bkSyncHint() {
     const el = $('bk-cloud-hint');
     if (!el) {
       return;
     }
-    const C = window.MMGR.Cloud;
-    // Wave 2: say which contract this project is on before anything else.
-    const hasCred = !!(
-      C &&
-      ((C.getCode && C.getCode()) ||
-        (C.getECode && C.getECode()) ||
-        (C._isSessionOwner && C._isSessionOwner()))
-    );
-    if (hasCred && C.getSyncMode && C.getSyncMode() === 'manual') {
-      el.textContent =
-        'Manual cloud sync , changes stay on this device until you close a snapshot.';
-      return;
+    const C = ns.Cloud;
+    const button = el.closest('button');
+    const linked = cloudLinked();
+    const manual = linked && C.getSyncMode() === 'manual';
+    button.disabled = cloudReadOnly();
+    button.querySelector('b').textContent = linked ? 'Cloud backup' : 'Backup to cloud';
+    if (button.disabled) {
+      el.textContent = 'View only. You cannot publish changes to this project.';
+    } else if (manual) {
+      el.textContent = 'Manual sync. Changes stay on this device until you publish a snapshot.';
+    } else if (linked && C.getECode()) {
+      el.textContent = 'Your permitted edits sync automatically for owner review.';
+    } else if (linked) {
+      el.textContent = 'Edits sync automatically. You can also save now.';
+    } else {
+      el.textContent = 'Link this project to your account to sync edits across devices.';
     }
-    el.textContent =
-      C && C.getCode && C.getCode()
-        ? 'Cloud-backed project , snapshots auto-sync to the cloud as you work.'
-        : C && C.getECode && C.getECode()
-          ? 'Cloud project via code , your scoped edits sync to the cloud (editor saves wait for the owner\u2019s review).'
-          : 'Sign in with Google to back this project up to the cloud , sign-in opens right after you click Backup to cloud. File backup stays optional either way.';
   }
 
   function bkCloud() {
     const C = window.MMGR.Cloud;
     bkClose();
-    if (C && C.getCode && C.getCode()) {
-      // Already linked with an owner code on this device , push the snapshot.
-      if (C.saveToCloud) {
-        C.saveToCloud();
-      }
-    } else if (C && C.getECode && C.getECode()) {
-      // Editor code held , save flows through the owner-review path.
-      if (C.saveToCloud) {
-        C.saveToCloud();
-      }
-    } else if (C && C._isSessionOwner && C._isSessionOwner()) {
-      // Wave 2: a signed-in account owner holds no code; the session is the
-      // credential, so this is a normal save - not a create.
-      if (C.saveToCloud) {
-        C.saveToCloud();
-      }
+    if (cloudReadOnly()) {
+      return;
+    }
+    if (cloudLinked()) {
+      C.saveToCloud();
     } else {
       // OWNER 2026-09-20 (no-op fix + CI phase1 C4c contract): "Backup to
       // cloud" on a device with no credential must DO something. Create
@@ -290,6 +282,7 @@ var MMGR = window.MMGR || {};
 
   ns.AppBackup = {
     cloudLinked: cloudLinked,
+    cloudReadOnly: cloudReadOnly,
     scheduleCloudAutoSave: scheduleCloudAutoSave,
     flushCloudAutoSave: flushCloudAutoSave,
     bkToggle: bkToggle,

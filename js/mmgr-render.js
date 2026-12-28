@@ -78,8 +78,12 @@ var MMGR = window.MMGR || {};
   function registryTitle() {
     try {
       const rows = JSON.parse(localStorage.getItem('mmgr_admin_projects') || '[]');
-      const row = rows.concat(window.MMGR_PROJECTS || []).find(p => p && p.id === ns.projectId);
-      return row && row.title;
+      for (const row of rows.concat(window.MMGR_PROJECTS || [])) {
+        if (row && row.id === ns.projectId) {
+          return row.title;
+        }
+      }
+      return '';
     } catch (e) {
       return '';
     }
@@ -2099,23 +2103,13 @@ var MMGR = window.MMGR || {};
     const s = S();
     const st = (s && s.status) || 'active';
     const known = PROJ_STATUS_LABELS[st] ? st : 'active';
-    if ($('project-state')) {
-      $('project-state').textContent = PROJ_STATUS_LABELS[known];
-      $('project-dot').className = 'sdot ' + PROJ_STATUS_DOTS[known];
+    for (const id of ['project-state', 'status-chip-lbl']) {
+      $(id).textContent = PROJ_STATUS_LABELS[known];
+    }
+    for (const id of ['project-dot', 'status-chip-dot']) {
+      $(id).className = 'sdot ' + PROJ_STATUS_DOTS[known];
     }
     ns.App?.syncProjectControls?.();
-    const lbl = $('status-chip-lbl');
-    if (lbl) {
-      lbl.textContent = PROJ_STATUS_LABELS[known];
-    }
-    const dot = $('status-chip-dot');
-    if (dot) {
-      dot.className = 'sdot ' + PROJ_STATUS_DOTS[known];
-    }
-    chip.setAttribute(
-      'title',
-      'Project status: ' + PROJ_STATUS_LABELS[known] + '. Click to change it.'
-    );
     const pop = $('status-pop');
     if (pop) {
       pop.querySelectorAll('[data-status]').forEach(function (b) {
@@ -2146,12 +2140,7 @@ var MMGR = window.MMGR || {};
     // an editor-code device (its saves ride the owner-review path) and the
     // signed-in owner (session cookie authenticates, no code on device).
     // Any active credential IS a live cloud link , the chip must say so.
-    const linked = !!(
-      C &&
-      ((C.getCode && C.getCode()) ||
-        (C.getECode && C.getECode()) ||
-        (C._isSessionOwner && C._isSessionOwner()))
-    );
+    const linked = ns.AppBackup?.cloudLinked() || false;
     // OWNER 2026-09-09: the backup popover carries the sign-in nudge when
     // the project is not cloud-linked. Hidden once linked (the green chip
     // state) or when the visitor is already signed in. The GAuth session
@@ -2168,7 +2157,7 @@ var MMGR = window.MMGR || {};
     // not live - the chip must not claim "Synced to cloud" while changes sit
     // unpublished on this device. The snapshot row in the popover publishes
     // them on demand.
-    const manualSync = !!(linked && C.getSyncMode && C.getSyncMode() === 'manual');
+    const manualSync = linked && !ns.AppBackup.cloudReadOnly() && C.getSyncMode() === 'manual';
     const lastSeen = C && C._lastSeen ? String(C._lastSeen() || '') : '';
     const waiting = !!(manualSync && s.updatedAt && (!lastSeen || s.updatedAt > lastSeen));
     const snapRow = $('bk-snapshot');
@@ -2206,13 +2195,7 @@ var MMGR = window.MMGR || {};
       // OWNER 2026-09-19 (two-way sync): the link is a live SYNC, not a one
       // time backup - local edits flow up (debounced auto-save) and cloud
       // edits flow down (the pull watcher). Say exactly that.
-      const viewOnly = !!(
-        C.getECode &&
-        C.getECode() &&
-        C.getEScope &&
-        C.getEScope() &&
-        (C.getEScope().role === 'view' || C.getEScope().role === 'client')
-      );
+      const viewOnly = ns.scope === 'readonly' || ns.AppBackup.cloudReadOnly();
       ind.classList.add('on', 'ci-cloud');
       ind.innerHTML = viewOnly ? 'Viewing cloud copy' : 'Synced to cloud';
       ind.setAttribute(
