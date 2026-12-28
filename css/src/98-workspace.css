@@ -713,3 +713,53 @@ body.db-page[data-skin] :is(#ai-fab, #calc-fab) {
     grid-template-columns: 1fr 1fr 1.25fr;
   }
 }
+/* Preserve the shared 34px row geometry used for drag and dependency routing. */
+#panel-gantt .gh {
+  background: var(--surface-raised);
+  color: var(--text-heading);
+  font-variant-numeric: tabular-nums;
+}
+#panel-gantt .gd-tick {
+  font-size: 0.7rem;
+  font-weight: 600;
+}
+#panel-gantt .gr {
+  border-bottom-color: var(--border);
+}
+#panel-gantt .gr-phase {
+  background: var(--surface-raised);
+}
+#panel-gantt #gantt-labels .gr {
+  font-size: 0.8rem;
+}
+#panel-gantt .gb:not(.gb-base, .od, .leadtime, .recurring, .gb-invalid) {
+  background-color: var(--text-heading);
+  color: var(--canvas);
+  border-radius: 4px;
+  font-size: 0.72rem;
+  font-weight: 600;
+}
+#panel-gantt .gb.crit:not(.gb-base, .od, .leadtime, .recurring, .gb-invalid) {
+  background:
+    repeating-linear-gradient(120deg, transparent 0 6px, var(--lit-white-14) 6px 9px),
+    var(--precision-gold);
+  color: var(--precision-night);
+}
+#panel-gantt .gb.dn:not(.gb-base) {
+  opacity: 0.75;
+}
+#panel-gantt .gb-ms-label {
+  color: var(--text-heading);
+  font-size: 0.75rem;
+  font-weight: 600;
+}
+#panel-gantt .gb-milestone {
+  outline: 1px solid var(--text-heading);
+}
+#panel-gantt .gantt-arrows line {
+  stroke: var(--text-heading);
+  stroke-width: 1.75;
+}
+#panel-gantt .gantt-arrows marker path {
+  fill: var(--text-heading);
+}
