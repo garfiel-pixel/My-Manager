@@ -176,6 +176,30 @@ jobs:
         id: prettier
         run: node tools/verify-prettier.cjs
 
+      # Opcore (2026-12-27): deterministic architecture + code-health gate.
+      # `--comparison introduced` grandfathers existing findings in the large
+      # legacy files and blocks only what the change adds: a new god-file
+      # overrun, over-long / over-nested / over-complex function, too many
+      # parameters or a line-length violation. Rules live in .opcore.json.
+      # The binary is published for Linux x86-64 / macOS arm64 only (no
+      # Windows build), which is why .githooks/pre-commit skips it loudly on
+      # Windows and this job is the authoritative gate. The base is the PR
+      # base commit, the previous push head, or origin/main as a fallback.
+      - name: Opcore architecture and code-health checks
+        id: opcore
+        run: |
+          OPCORE_NO_HOOKS=1 npm install -g --foreground-scripts --no-audit --no-fund @the-open-engine-company/opcore@0.3.10
+          opcore --version
+          opcore doctor --repo .
+          RAW_BASE="${{ github.event.pull_request.base.sha }}"
+          if [ -z "$RAW_BASE" ]; then RAW_BASE="${{ github.event.before }}"; fi
+          if [ -z "$RAW_BASE" ] || [ "$RAW_BASE" = "0000000000000000000000000000000000000000" ]; then
+            RAW_BASE="$(git rev-parse --verify -q origin/main || git rev-parse --verify -q HEAD^ || git rev-parse HEAD)"
+          fi
+          BASE="$(git merge-base HEAD "$RAW_BASE")"
+          echo "opcore: comparing HEAD against $BASE"
+          opcore check --repo . --tree HEAD --base "$BASE" --comparison introduced
+
       # E5 (REPO-RELIABILITY-DIRECTIVE 2026-10-30): a ceiling per file, so the
       # 484 KB stylesheet and the 562 KB calculator script cannot grow back
       # unnoticed. Caps are measured sizes plus headroom; raising one is

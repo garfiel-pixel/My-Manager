@@ -60,13 +60,22 @@ git commit --no-verify
 `.githooks/pre-commit` runs the cheap tripwires before a commit is created: the
 print-selector gate, the weak-random gate, the doc-size gate, the line-ending
 gate, the ESLint gate (errors plus the frozen global **and per-rule** warning
-ceilings), and a staged **gitleaks** secret scan.
+ceilings), a staged **gitleaks** secret scan, and the **opcore**
+architecture/code-health check (introduced findings only; rules in
+`.opcore.json`).
 
 `gitleaks` is optional locally. If the binary is not on `PATH` the hook prints a
 visible `SKIPPED` line and continues - it never pretends the scan ran. CI's
 `gitleaks` job scans the full pushed history and cannot be bypassed, so a local
 skip is not a way past the gate. Rotation and leak-response procedure:
 `docs/RUNBOOK-SECRETS.md`.
+
+`opcore` ships native binaries for Linux x86-64 and Apple-silicon macOS only.
+On Windows (or any machine without the binary) the hook prints a visible
+`NOT AVAILABLE` line and continues; the CI `static` job runs the same check on
+ubuntu-latest against the PR base / previous push head, so the gate still
+holds. Install locally on Linux/macOS with
+`OPCORE_NO_HOOKS=1 npm install -g --foreground-scripts @the-open-engine-company/opcore@0.3.10`.
 
 ## Workflow
 

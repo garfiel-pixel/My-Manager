@@ -1,0 +1,13 @@
+{
+  "schemaVersion": 1,
+  "targets": {
+    "exclude": [
+      "vendor",
+      "dist",
+      ".agents",
+      "REVIEW-ARTIFACTS",
+      "migrations",
+      "tools/gen-tts.ps1"
+    ]
+  }
+}
