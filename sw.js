@@ -18,7 +18,7 @@
    and every client that installs the worker was downloading them.
    Bump CACHE below on any shell change; add the why to the ledger.
    ============================================================ */
-const CACHE = 'mmgr-shell-v742';
+const CACHE = 'mmgr-shell-v743';
 
 const SHELL = [
   './',
@@ -83,6 +83,9 @@ const SHELL = [
   'dist/marketing-globe.js',
   'js/marketing-globe.js',
   'images/hero-globe-poster.svg',
+  'images/workspace-gantt.webp',
+  'images/workspace-dash.webp',
+  'images/workspace-kan.webp',
   // unbundled modules not in any bundle (loaded by non-project pages)
   'js/mmgr-theme.js',
   'js/mmgr-skin.js',

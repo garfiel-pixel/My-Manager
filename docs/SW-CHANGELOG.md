@@ -1814,3 +1814,7 @@ Refresh the project overview, visible week range and priority due dates.
 ## v742
 
 Refresh project navigation, role-aware settings, device glossary controls, consent inventory v6 and compact confirmations.
+
+## v743
+
+Refresh project navigation, action colours, dashboard priorities and Gantt styles. Cache the three synthetic Obsidian gallery screens with the landing page for offline use.
