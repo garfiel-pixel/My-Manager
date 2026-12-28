@@ -451,7 +451,9 @@ var MMGR = window.MMGR || {};
 
   function renderWeekDates(start, end) {
     const dates = $('dash-week-dates');
-    if (!dates) return;
+    if (!dates) {
+      return;
+    }
     if (!start) {
       dates.textContent = '';
       return;
