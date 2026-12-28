@@ -1319,7 +1319,7 @@ var MMGR = window.MMGR || {};
   }
 
   function canConfigure(field) {
-    if (isReadonly() || !U.$('team-access-banner')?.classList.contains('is-hide')) {
+    if (cloudReadOnly() || !U.$('team-access-banner')?.classList.contains('is-hide')) {
       return false;
     }
     const grant = ns.Cloud?.getEScope?.();
@@ -4806,6 +4806,10 @@ var MMGR = window.MMGR || {};
   }
 
   // ---- Backup & Cloud-Sync UI ---- (extracted to js/app/backup.js)
+  function cloudReadOnly() {
+    return isReadonly() || ns.AppBackup?.cloudReadOnly();
+  }
+
   function cloudLinked() {
     return ns.AppBackup && ns.AppBackup.cloudLinked ? ns.AppBackup.cloudLinked() : false;
   }

@@ -43,7 +43,7 @@ var MMGR = window.MMGR || {};
     ns.App.closeMLC();
   });
 
-  ns.definitionHintsEnabled = () => enabled;
+  ns.definitionHints = { enabled: () => enabled, set: changeHints };
 })(MMGR);
 
 (function (ns) {
@@ -64,7 +64,7 @@ var MMGR = window.MMGR || {};
 
   function showDefTip(el, term) {
     const entry = defTipFor(term);
-    if (!ns.definitionHintsEnabled() || !entry) {
+    if (!ns.definitionHints.enabled() || !entry) {
       return;
     }
     if (_defTipTimer) {
@@ -79,7 +79,7 @@ var MMGR = window.MMGR || {};
       _defTipEl.addEventListener('mouseleave', hideDefTip);
       _defTipEl.addEventListener('click', e => {
         if (e.target.closest('button')) {
-          changeHints(false);
+          ns.definitionHints.set(false);
         }
       });
       document.body.appendChild(_defTipEl);
