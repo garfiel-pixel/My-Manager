@@ -123,10 +123,14 @@ const EMOJI = /[\u{1F000}-\u{1FAFF}\u{2600}-\u{27BF}\u{2B00}-\u{2BFF}\u{FE0F}\u{
     const globe = [];
     page.on('pageerror', e => errors.push(e.message));
     page.on('request', r => {
-      if (/marketing-globe|hero-globe/.test(r.url())) globe.push(r.url());
+      if (/marketing-globe|hero-globe/.test(r.url())) {
+        globe.push(r.url());
+      }
     });
     page.on('console', m => {
-      if (m.type() === 'error' && !/favicon/.test(m.text())) errors.push(m.text());
+      if (m.type() === 'error' && !/favicon/.test(m.text())) {
+        errors.push(m.text());
+      }
     });
     await page.goto(BASE + '/index.html', { waitUntil: 'domcontentloaded', timeout: 60000 });
     const image = page.locator('.dashboard-preview img');
@@ -161,7 +165,9 @@ const EMOJI = /[\u{1F000}-\u{1FAFF}\u{2600}-\u{27BF}\u{2B00}-\u{2BFF}\u{FE0F}\u{
       globe
     );
     const consent = page.getByText('Necessary only', { exact: true }).first();
-    if (await consent.isVisible()) await consent.click();
+    if (await consent.isVisible()) {
+      await consent.click();
+    }
     const choices = page.locator('.tour-choices button');
     for (const i of [1, 0]) {
       const button = choices.nth(i);
