@@ -1806,3 +1806,7 @@ Cache the skin helper offline and refresh the four workspace palettes, appearanc
 ## v740
 
 Refresh launcher project cards, status filtering, ordering, layout and pagination.
+
+## v741
+
+Refresh the project overview, visible week range and priority due dates.

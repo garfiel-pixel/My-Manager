@@ -27485,3 +27485,101 @@ body.db-page[data-skin] #grid:not(.project-list),
 body.db-page[data-skin] #demo-grid {
   grid-template-columns: repeat(auto-fill, minmax(min(100%, max(286px, calc(50% - 8px))), 1fr));
 }
+
+/* Project overview. Use the available content width with either rail position. */
+#panel-dash .dash-brief {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 340px), 1fr));
+  gap: 16px;
+  margin: 16px 0;
+}
+#panel-dash .dash-brief > .card {
+  min-width: 0;
+  margin: 0;
+  padding: 18px 20px;
+}
+#panel-dash :is(.dash-brief, .g3) .card-title {
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 8px;
+  flex-wrap: wrap;
+  font-size: 0.95rem;
+  text-transform: none;
+  font-weight: 700;
+  color: var(--text-heading);
+  letter-spacing: -0.012em;
+  margin-bottom: 12px;
+}
+#dash-week-dates {
+  margin-left: auto;
+  color: var(--text-muted);
+  font-size: 0.78rem;
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0;
+}
+#panel-dash .dash-brief .dash-link {
+  min-height: 44px;
+  margin: 0;
+  font-variant-numeric: tabular-nums;
+}
+#panel-dash #attention-body .dash-link + .dash-link {
+  border-top: 1px solid var(--border);
+}
+#panel-dash #attention-body .dash-link {
+  font-size: 0.96rem;
+  font-weight: 600;
+}
+#this-week-card {
+  container-type: inline-size;
+}
+@container (min-width: 330px) {
+  #this-week-body:has(.dash-link) {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  #panel-dash #this-week-body .dash-link {
+    display: flex;
+    flex-direction: column-reverse;
+    align-items: flex-start;
+    justify-content: flex-end;
+    gap: 5px;
+    padding: 4px 12px;
+    border-radius: 0;
+    font-size: 0.79rem;
+    line-height: 1.35;
+  }
+  #this-week-body .dash-link + .dash-link {
+    border-left: 1px solid var(--border);
+  }
+  #this-week-body .dash-end {
+    width: 100%;
+    justify-content: space-between;
+  }
+  #this-week-body .ds-num {
+    font-size: 1.45rem;
+    font-weight: 700;
+    line-height: 1.1;
+  }
+}
+#panel-dash .priority-due {
+  flex: none;
+  color: var(--text-muted);
+  font-size: 0.75rem;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+#panel-dash #n3 li + li {
+  border-top: 1px solid var(--border);
+}
+#panel-dash #health-card .dash-link {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Leave room for the floating field tools on narrow screens. */
+@media (max-width: 600px) {
+  #panel-dash :is(#attention-body, #this-week-body, #health-card) .dash-link {
+    padding-right: 42px;
+  }
+}

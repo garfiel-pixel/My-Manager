@@ -429,6 +429,39 @@ var MMGR = window.MMGR || {};
     );
   }
 
+  function priorityRow(t) {
+    return (
+      '<li>' +
+      navLinkOpen({ panel: 'wbs', recordId: String(t.id) }, 'n3-link') +
+      '<span title="' +
+      U.escapeHtml(t.name) +
+      '">' +
+      U.escapeHtml(t.name) +
+      (t.critical
+        ? ' <svg class="ico" aria-hidden="true" style="color:var(--gold)"><use href="css/mmgr-icons.svg#i-target"></use></svg>'
+        : '') +
+      '</span>' +
+      (t.endDate
+        ? '<small class="priority-due">Due ' + U.escapeHtml(U.fmtDateShort(t.endDate)) + '</small>'
+        : '') +
+      NAV_CHEV +
+      '</a></li>'
+    );
+  }
+
+  function renderWeekDates(start, end) {
+    const dates = $('dash-week-dates');
+    if (!dates) return;
+    if (!start) {
+      dates.textContent = '';
+      return;
+    }
+    // The filter uses an exclusive end. Show the last included local date.
+    const lastDay = new Date(end);
+    lastDay.setDate(lastDay.getDate() - 1);
+    dates.textContent = U.fmtDateShort(start) + ' – ' + U.fmtDateShort(lastDay);
+  }
+
   function renderDash() {
     const s = S();
     if (!s || !s.tasks) {
@@ -586,24 +619,7 @@ var MMGR = window.MMGR || {};
         // the health-row labels) so a long priority name can never wrap and
         // break the 33px row rhythm, at any sidebar width (OWNER 2026-08-15
         // sidebar-only view narrowed the content column).
-        n3.innerHTML = sorted
-          .map(
-            t =>
-              '<li>' +
-              navLinkOpen({ panel: 'wbs', recordId: String(t.id) }, 'n3-link') +
-              '<span title="' +
-              U.escapeHtml(t.name) +
-              '">' +
-              U.escapeHtml(t.name) +
-              (t.critical
-                ? ' <svg class="ico" aria-hidden="true" style="color:var(--gold)"><use href="css/mmgr-icons.svg#i-target"></use></svg>'
-                : '') +
-              (t.endDate ? ', due ' + U.escapeHtml(U.fmtDateShort(t.endDate)) : '') +
-              '</span>' +
-              NAV_CHEV +
-              '</a></li>'
-          )
-          .join('');
+        n3.innerHTML = sorted.map(priorityRow).join('');
       }
     }
 
@@ -1101,6 +1117,7 @@ var MMGR = window.MMGR || {};
     const twEl = $('this-week-body');
     if (twEl) {
       if (total === 0) {
+        renderWeekDates();
         twEl.innerHTML = '<div class="txt-sl">No tasks scheduled this week.</div>';
       } else {
         const now = new Date();
@@ -1109,6 +1126,7 @@ var MMGR = window.MMGR || {};
         weekStart.setHours(0, 0, 0, 0);
         const weekEnd = new Date(weekStart);
         weekEnd.setDate(weekStart.getDate() + 7);
+        renderWeekDates(weekStart, weekEnd);
         const thisWeekPlanned = tasks.filter(function (t) {
           if (t.status === 'completed' || !t.endDate) {
             return false;

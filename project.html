@@ -463,15 +463,17 @@
         <button type="button" class="btn btn-g btn-s" id="ai-command-btn" data-action="openAiWin" aria-label="Ask your project">Ask</button>
       </div>
     </div>
-    <!-- ATTENTION (UI-UX doc §7.1): highest-priority items requiring action -->
-    <div class="card mt-lg" id="attention-card">
-      <div class="card-title"><svg class="ico" aria-hidden="true"><use href="css/mmgr-icons.svg#i-zap"></use></svg> Attention</div>
-      <div id="attention-body"><div class="txt-sl">Everything looks clear.</div></div>
-    </div>
-    <!-- THIS WEEK (UI-UX doc §7.3): planned / completed / carryover -->
-    <div class="card mt-lg" id="this-week-card">
-      <div class="card-title"><svg class="ico" aria-hidden="true"><use href="css/mmgr-icons.svg#i-calendar"></use></svg> This Week</div>
-      <div id="this-week-body"><div class="txt-sl">No tasks scheduled this week.</div></div>
+    <div class="dash-brief">
+      <!-- ATTENTION (UI-UX doc §7.1): highest-priority items requiring action -->
+      <div class="card mt-lg" id="attention-card">
+        <div class="card-title"><svg class="ico" aria-hidden="true"><use href="css/mmgr-icons.svg#i-zap"></use></svg> Attention</div>
+        <div id="attention-body"><div class="txt-sl">Everything looks clear.</div></div>
+      </div>
+      <!-- THIS WEEK (UI-UX doc §7.3): planned / completed / carryover -->
+      <div class="card mt-lg" id="this-week-card">
+        <div class="card-title"><svg class="ico" aria-hidden="true"><use href="css/mmgr-icons.svg#i-calendar"></use></svg> This Week <span id="dash-week-dates"></span></div>
+        <div id="this-week-body"><div class="txt-sl">No tasks scheduled this week.</div></div>
+      </div>
     </div>
     <div class="g3">
       <div class="card" id="completion-card">
