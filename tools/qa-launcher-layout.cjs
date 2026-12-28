@@ -4,7 +4,9 @@ const { chromium } = require('playwright');
 const BASE = process.env.QA_BASE || 'http://127.0.0.1:8765';
 
 function check(id, label, ok) {
-  if (!ok) throw new Error(id + ' ' + label);
+  if (!ok) {
+    throw new Error(id + ' ' + label);
+  }
   console.log('PASS', id, label);
 }
 
