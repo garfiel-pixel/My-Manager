@@ -1,0 +1,157 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>My MaNaGeR — AI Workspace Prototype</title>
+<style>
+:root {
+  --bg: #faf9f7; --surface: #f5f3f0; --surface-2: #ebe8e3;
+  --border: #e5e2dc; --text: #1a1a1a; --text-2: #4a4a4a; --text-3: #6b7080;
+  --accent: #c9a961; --accent-hover: #b08d4a; --accent-on: #1a1a1a;
+  --success: #2d8a4e; --warning: #d4a017; --danger: #c0392b; --info: #2563eb;
+  --radius-sm: 4px; --radius-md: 8px; --radius-lg: 12px;
+  --shadow-sm: 0 1px 3px rgba(0,0,0,0.08); --shadow-md: 0 4px 12px rgba(0,0,0,0.12);
+  --space-1: 4px; --space-2: 8px; --space-3: 12px; --space-4: 16px; --space-6: 24px;
+  --text-body: 14px; --text-body-sm: 13px; --text-label: 12px;
+}
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body { font-family: 'Inter', system-ui, sans-serif; background: var(--bg); color: var(--text); line-height: 1.5; font-size: var(--text-body); height: 100vh; overflow: hidden; }
+.app { display: flex; height: 100vh; }
+.sidebar { width: 200px; background: var(--surface); border-right: 1px solid var(--border); padding: var(--space-4); flex-shrink: 0; }
+.sidebar h3 { font-size: var(--text-body-sm); color: var(--text-3); text-transform: uppercase; letter-spacing: 0.05em; margin-bottom: var(--space-2); }
+.sidebar-item { padding: var(--space-2); border-radius: var(--radius-sm); color: var(--text-2); font-size: var(--text-body-sm); cursor: pointer; margin-bottom: 2px; }
+.sidebar-item:hover { background: var(--surface-2); }
+.sidebar-item.active { background: var(--accent); color: var(--accent-on); font-weight: 500; }
+.main { flex: 1; display: flex; flex-direction: column; overflow: hidden; }
+.top-bar { height: 48px; border-bottom: 1px solid var(--border); display: flex; align-items: center; padding: 0 var(--space-4); gap: var(--space-3); flex-shrink: 0; }
+.top-bar h2 { font-size: var(--text-body); font-weight: 600; }
+.context-badge { font-size: var(--text-body-sm); color: var(--text-3); background: var(--surface-2); padding: 2px 8px; border-radius: 12px; }
+.chat-area { flex: 1; overflow-y: auto; padding: var(--space-4); }
+.message { margin-bottom: var(--space-4); }
+.message.user { display: flex; justify-content: flex-end; }
+.message.user .bubble { background: var(--accent); color: var(--accent-on); padding: var(--space-3) var(--space-4); border-radius: var(--radius-md); max-width: 70%; font-size: var(--text-body); }
+.message.ai .bubble { background: var(--surface); border: 1px solid var(--border); padding: var(--space-4); border-radius: var(--radius-md); max-width: 85%; }
+.message.ai .tool-indicator { display: flex; align-items: center; gap: var(--space-2); padding: var(--space-2) 0; font-size: var(--text-body-sm); color: var(--text-3); }
+.tool-indicator .spinner { width: 12px; height: 12px; border: 2px solid var(--border); border-top-color: var(--accent); border-radius: 50%; animation: spin 1s linear infinite; }
+@keyframes spin { to { transform: rotate(360deg); } }
+.message.ai .citation { font-size: var(--text-body-sm); color: var(--info); margin-top: var(--space-2); }
+.change-proposal { background: var(--surface-2); border: 1px solid var(--border); border-radius: var(--radius-sm); padding: var(--space-3); margin-top: var(--space-3); }
+.change-proposal .diff { font-family: monospace; font-size: var(--text-body-sm); }
+.change-proposal .diff .removed { color: var(--danger); text-decoration: line-through; }
+.change-proposal .diff .added { color: var(--success); }
+.change-proposal .actions { display: flex; gap: var(--space-2); margin-top: var(--space-3); }
+.change-proposal button { padding: 4px 12px; border-radius: var(--radius-sm); font-size: var(--text-body-sm); cursor: pointer; border: 1px solid var(--border); background: var(--bg); }
+.change-proposal button.accept { background: var(--success); color: white; border-color: var(--success); }
+.change-proposal button.reject { background: var(--danger); color: white; border-color: var(--danger); }
+.presets { padding: var(--space-3) var(--space-4); border-top: 1px solid var(--border); display: flex; gap: var(--space-2); flex-wrap: wrap; flex-shrink: 0; }
+.preset-btn { padding: 6px 12px; border: 1px solid var(--border); border-radius: var(--radius-sm); background: var(--surface); font-size: var(--text-body-sm); color: var(--text-2); cursor: pointer; }
+.preset-btn:hover { border-color: var(--accent); color: var(--accent); }
+.input-area { padding: var(--space-3) var(--space-4); border-top: 1px solid var(--border); flex-shrink: 0; }
+.input-box { display: flex; gap: var(--space-2); }
+.input-box textarea { flex: 1; padding: var(--space-3); border: 1px solid var(--border); border-radius: var(--radius-md); font-size: var(--text-body); resize: none; font-family: inherit; background: var(--bg); }
+.input-box button { padding: var(--space-3) var(--space-4); background: var(--accent); color: var(--accent-on); border: none; border-radius: var(--radius-md); cursor: pointer; font-weight: 500; }
+@media (max-width: 768px) { .sidebar { display: none; } }
+</style>
+</head>
+<body>
+<div class="app">
+  <!-- Sidebar: conversation history -->
+  <aside class="sidebar">
+    <h3>Conversations</h3>
+    <div class="sidebar-item active">Why is Jacob Remodel behind?</div>
+    <div class="sidebar-item">Weekly digest — Sep 10</div>
+    <div class="sidebar-item">Risk summary</div>
+    <div class="sidebar-item">Claim pack draft</div>
+    <div class="sidebar-item">Schedule analysis</div>
+    <h3 style="margin-top:var(--space-4);">Project context</h3>
+    <div style="font-size:var(--text-body-sm);color:var(--text-2);padding:var(--space-2);">
+      <div>Jacob Remodel (001)</div>
+      <div>SPI: 1.02 | CPI: 0.98</div>
+      <div>Health: 87/100</div>
+      <div>3 overdue items</div>
+    </div>
+  </aside>
+
+  <!-- Main chat area -->
+  <div class="main">
+    <div class="top-bar">
+      <h2>My MaNaGeR AI</h2>
+      <span class="context-badge">Project: Jacob Remodel (001)</span>
+      <span class="context-badge">Role: Project Manager</span>
+    </div>
+
+    <div class="chat-area">
+      <!-- User message -->
+      <div class="message user">
+        <div class="bubble">Why is this project falling behind schedule?</div>
+      </div>
+
+      <!-- AI response with tool indicators -->
+      <div class="message ai">
+        <div class="bubble">
+          <div class="tool-indicator">
+            <div class="spinner"></div>
+            Reading schedule data...
+          </div>
+          <div class="tool-indicator">
+            <div class="spinner"></div>
+            Analyzing dependencies...
+          </div>
+          <div class="tool-indicator">
+            <div class="spinner"></div>
+            Checking risk register...
+          </div>
+          <p style="margin-top:var(--space-3);">Based on your schedule, the project is <strong>3 days behind</strong> the planned completion date. Here are the findings:</p>
+          <p style="margin-top:var(--space-2);"><strong>Delayed activities:</strong></p>
+          <ul style="margin-left:var(--space-4);margin-top:var(--space-1);">
+            <li>Engineering Permit (Task #3) — 20% complete, 3 days behind. Waiting on survey results.</li>
+            <li>Permitting (Task #5) — 0% complete. Cannot start until Engineering Permit finishes.</li>
+            <li>Permit Approval (Task #6) — blocked by Permitting.</li>
+          </ul>
+          <p style="margin-top:var(--space-2);"><strong>Root cause:</strong> The Engineering Permit is the critical path driver. Survey (Task #4) was delayed by 2 days due to weather, which pushed the permit start back.</p>
+          <p style="margin-top:var(--space-2);"><strong>Risk connection:</strong> Risk R-003 (permit delay) was flagged 2 weeks ago with probability 3/5. Current status: materialized.</p>
+          <p class="citation">Sources: WBS Task #3, Task #4, Task #5, Risk R-003, Weather Log Sep 8-9</p>
+
+          <!-- Change proposal -->
+          <div class="change-proposal">
+            <div style="font-weight:500;margin-bottom:var(--space-2);">Proposed changes (3):</div>
+            <div class="diff">
+              <div><span class="removed">- Task #3 (Engineering Permit): Start Sep 1, Finish Sep 21</span></div>
+              <div><span class="added">+ Task #3 (Engineering Permit): Start Sep 1, Finish Sep 24 (extended 3 days)</span></div>
+              <div style="margin-top:var(--space-1);"><span class="removed">- Task #5 (Permitting): Start Sep 22</span></div>
+              <div><span class="added">+ Task #5 (Permitting): Start Sep 25</span></div>
+              <div style="margin-top:var(--space-1);"><span class="removed">- Task #6 (Permit Approval): Start Sep 25</span></div>
+              <div><span class="added">+ Task #6 (Permit Approval): Start Sep 28</span></div>
+            </div>
+            <div style="font-size:var(--text-body-sm);color:var(--text-3);margin-top:var(--space-2);">Impact: 3 successor tasks delayed by 3 days. New project completion: Oct 18 (was Oct 15).</div>
+            <div class="actions">
+              <button class="accept">Accept all</button>
+              <button class="reject">Reject all</button>
+              <button>Review individually</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- One-click presets -->
+    <div class="presets">
+      <button class="preset-btn">Generate weekly digest</button>
+      <button class="preset-btn">Create claim pack</button>
+      <button class="preset-btn">Summarize risks</button>
+      <button class="preset-btn">What's overdue?</button>
+      <button class="preset-btn">Explain critical path</button>
+    </div>
+
+    <!-- Input -->
+    <div class="input-area">
+      <div class="input-box">
+        <textarea rows="2" placeholder="Ask about your project..."></textarea>
+        <button>Send</button>
+      </div>
+    </div>
+  </div>
+</div>
+</body>
+</html>

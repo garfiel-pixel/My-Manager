@@ -1,0 +1,485 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>My MaNaGeR — Landing Page Prototype</title>
+<style>
+:root {
+  --bg: #faf9f7;
+  --surface: #f5f3f0;
+  --surface-2: #ebe8e3;
+  --border: #e5e2dc;
+  --text: #1a1a1a;
+  --text-2: #4a4a4a;
+  --text-3: #6b7080;
+  --accent: #c9a961;
+  --accent-hover: #b08d4a;
+  --accent-on: #1a1a1a;
+  --success: #2d8a4e;
+  --warning: #d4a017;
+  --danger: #c0392b;
+  --info: #2563eb;
+  --radius-sm: 4px;
+  --radius-md: 8px;
+  --radius-lg: 12px;
+  --shadow-sm: 0 1px 3px rgba(0,0,0,0.08);
+  --shadow-md: 0 4px 12px rgba(0,0,0,0.12);
+  --space-1: 4px; --space-2: 8px; --space-3: 12px; --space-4: 16px;
+  --space-6: 24px; --space-8: 32px; --space-12: 48px; --space-24: 96px;
+  --text-display: 44px; --text-h1: 32px; --text-h2: 24px; --text-h3: 20px;
+  --text-body: 16px; --text-body-sm: 14px; --text-label: 13px;
+}
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body { font-family: 'Inter', system-ui, -apple-system, sans-serif; background: var(--bg); color: var(--text); line-height: 1.6; }
+.container { max-width: 1100px; margin: 0 auto; padding: 0 24px; }
+a { color: var(--accent); text-decoration: none; }
+a:hover { color: var(--accent-hover); }
+
+/* Header */
+.site-header { position: sticky; top: 0; z-index: 100; background: rgba(250,249,247,0.85); backdrop-filter: blur(12px); border-bottom: 1px solid var(--border); }
+.site-header .container { display: flex; align-items: center; justify-content: space-between; height: 64px; }
+.brand { display: flex; align-items: center; gap: 8px; font-weight: 600; font-size: 18px; color: var(--text); }
+.brand-mark { width: 28px; height: 28px; background: var(--accent); border-radius: var(--radius-sm); display: flex; align-items: center; justify-content: center; color: var(--accent-on); font-weight: 700; font-size: 14px; }
+.nav { display: flex; gap: 24px; align-items: center; }
+.nav a { color: var(--text-2); font-size: var(--text-body-sm); font-weight: 500; }
+.nav a:hover { color: var(--text); }
+.btn { display: inline-flex; align-items: center; gap: 6px; padding: 8px 16px; border-radius: var(--radius-sm); font-size: var(--text-body-sm); font-weight: 500; cursor: pointer; border: 1px solid transparent; transition: all 150ms ease-out; }
+.btn-primary { background: var(--accent); color: var(--accent-on); }
+.btn-primary:hover { background: var(--accent-hover); }
+.btn-ghost { background: transparent; color: var(--text-2); border-color: var(--border); }
+.btn-ghost:hover { border-color: var(--text-3); color: var(--text); }
+.btn-lg { padding: 12px 24px; font-size: var(--text-body); }
+
+/* Hero */
+.hero { padding: var(--space-24) 0 var(--space-12); }
+.hero-grid { display: grid; grid-template-columns: 1fr 1fr; gap: var(--space-8); align-items: center; }
+.hero h1 { font-size: var(--text-display); font-weight: 600; line-height: 1.1; letter-spacing: -0.02em; }
+.hero h1 .muted { color: var(--text-3); }
+.hero-sub { font-size: 18px; color: var(--text-2); margin-top: var(--space-4); line-height: 1.5; max-width: 480px; }
+.hero-ctas { display: flex; gap: var(--space-3); margin-top: var(--space-6); }
+.hero-proof { font-size: var(--text-body-sm); color: var(--text-3); margin-top: var(--space-4); }
+.hero-visual { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-lg); padding: var(--space-6); min-height: 320px; display: flex; align-items: center; justify-content: center; color: var(--text-3); font-size: var(--text-body-sm); }
+.hero-visual-label { text-align: center; }
+
+/* Trust bar */
+.trust-bar { padding: var(--space-4) 0; border-top: 1px solid var(--border); border-bottom: 1px solid var(--border); background: var(--surface); }
+.trust-bar .container { display: flex; justify-content: center; gap: var(--space-8); flex-wrap: wrap; }
+.trust-item { display: flex; align-items: center; gap: var(--space-2); font-size: var(--text-body-sm); color: var(--text-2); }
+.trust-dot { width: 6px; height: 6px; border-radius: 50%; background: var(--success); }
+
+/* Section */
+.section { padding: var(--space-12) 0; }
+.section-alt { background: var(--surface); }
+.section h2 { font-size: var(--text-h1); font-weight: 600; margin-bottom: var(--space-2); }
+.section .sub { font-size: var(--text-body); color: var(--text-2); margin-bottom: var(--space-8); max-width: 600px; }
+
+/* Product showcase */
+.showcase-grid { display: grid; grid-template-columns: 1fr 1fr; gap: var(--space-4); }
+.showcase-card { background: var(--bg); border: 1px solid var(--border); border-radius: var(--radius-md); padding: var(--space-4); }
+.showcase-card .placeholder { background: var(--surface-2); border-radius: var(--radius-sm); height: 180px; display: flex; align-items: center; justify-content: center; color: var(--text-3); font-size: var(--text-body-sm); margin-bottom: var(--space-3); }
+.showcase-card h3 { font-size: var(--text-h3); margin-bottom: var(--space-1); }
+.showcase-card p { font-size: var(--text-body-sm); color: var(--text-2); }
+
+/* How it works */
+.steps { display: grid; grid-template-columns: repeat(4, 1fr); gap: var(--space-4); position: relative; }
+.step { text-align: center; }
+.step-num { width: 32px; height: 32px; border-radius: 50%; background: var(--accent); color: var(--accent-on); display: flex; align-items: center; justify-content: center; font-weight: 600; font-size: var(--text-body-sm); margin: 0 auto var(--space-3); }
+.step h3 { font-size: var(--text-h3); margin-bottom: var(--space-1); }
+.step p { font-size: var(--text-body-sm); color: var(--text-2); }
+
+/* Feature groups */
+.feature-group { margin-bottom: var(--space-8); }
+.feature-group h3 { font-size: var(--text-h2); margin-bottom: var(--space-4); }
+.feature-list { display: grid; grid-template-columns: 1fr 1fr; gap: var(--space-3); }
+.feature-item { display: flex; gap: var(--space-3); padding: var(--space-3); border: 1px solid var(--border); border-radius: var(--radius-md); }
+.feature-icon { width: 32px; height: 32px; border-radius: var(--radius-sm); background: var(--surface-2); display: flex; align-items: center; justify-content: center; flex-shrink: 0; color: var(--accent); font-size: 12px; font-weight: 600; }
+.feature-item h4 { font-size: var(--text-body); font-weight: 500; margin-bottom: 2px; }
+.feature-item p { font-size: var(--text-body-sm); color: var(--text-2); }
+
+/* AI section */
+.ai-section { display: grid; grid-template-columns: 1fr 1fr; gap: var(--space-8); align-items: center; }
+.ai-visual { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-lg); padding: var(--space-6); min-height: 280px; }
+.ai-visual .placeholder { background: var(--surface-2); border-radius: var(--radius-sm); height: 200px; display: flex; align-items: center; justify-content: center; color: var(--text-3); font-size: var(--text-body-sm); margin-bottom: var(--space-4); }
+.ai-capabilities { list-style: none; }
+.ai-capabilities li { padding: var(--space-2) 0; font-size: var(--text-body-sm); color: var(--text-2); display: flex; align-items: center; gap: var(--space-2); }
+.ai-capabilities li::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: var(--accent); flex-shrink: 0; }
+
+/* Data section */
+.data-section { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: var(--space-6); }
+.data-col h3 { font-size: var(--text-h3); margin-bottom: var(--space-2); }
+.data-col p { font-size: var(--text-body-sm); color: var(--text-2); }
+
+/* Roles */
+.roles-list { display: grid; grid-template-columns: 1fr 1fr; gap: var(--space-3); }
+.role-item { padding: var(--space-3); border: 1px solid var(--border); border-radius: var(--radius-md); }
+.role-item h4 { font-size: var(--text-body); font-weight: 500; margin-bottom: 2px; }
+.role-item p { font-size: var(--text-body-sm); color: var(--text-2); }
+
+/* FAQ */
+.faq-item { border-bottom: 1px solid var(--border); padding: var(--space-4) 0; }
+.faq-item summary { font-weight: 500; cursor: pointer; font-size: var(--text-body); }
+.faq-item p { margin-top: var(--space-2); font-size: var(--text-body-sm); color: var(--text-2); }
+
+/* Footer */
+.site-footer { background: var(--surface); border-top: 1px solid var(--border); padding: var(--space-12) 0 var(--space-6); }
+.footer-grid { display: grid; grid-template-columns: 2fr 1fr 1fr 1fr; gap: var(--space-8); }
+.footer-grid h4 { font-size: var(--text-body-sm); font-weight: 600; margin-bottom: var(--space-3); }
+.footer-grid a { display: block; font-size: var(--text-body-sm); color: var(--text-2); padding: 2px 0; }
+.footer-grid a:hover { color: var(--text); }
+.footer-bottom { margin-top: var(--space-8); padding-top: var(--space-4); border-top: 1px solid var(--border); display: flex; justify-content: space-between; font-size: var(--text-body-sm); color: var(--text-3); }
+
+@media (max-width: 768px) {
+  .hero-grid, .showcase-grid, .ai-section, .data-section, .roles-list, .feature-list { grid-template-columns: 1fr; }
+  .steps { grid-template-columns: 1fr 1fr; }
+  .footer-grid { grid-template-columns: 1fr 1fr; }
+  .nav { display: none; }
+  .hero h1 { font-size: 32px; }
+}
+</style>
+</head>
+<body>
+
+<header class="site-header">
+  <div class="container">
+    <div class="brand">
+      <div class="brand-mark">M</div>
+      My MaNaGeR
+    </div>
+    <nav class="nav">
+      <a href="#">Features</a>
+      <a href="#">Field Guide</a>
+      <a href="#">About</a>
+      <a href="#">Contact</a>
+    </nav>
+    <div style="display:flex;gap:8px;">
+      <a href="#" class="btn btn-ghost">Sign in</a>
+      <a href="#" class="btn btn-primary">Get Started</a>
+    </div>
+  </div>
+</header>
+
+<main>
+  <!-- Hero -->
+  <section class="hero">
+    <div class="container">
+      <div class="hero-grid">
+        <div>
+          <h1>One workspace for the whole job.<br><span class="muted">From the project trailer to the final walkthrough.</span></h1>
+          <p class="hero-sub">Schedule, budget, risk, and field records in one place. Runs in your browser. No account required.</p>
+          <div class="hero-ctas">
+            <a href="#" class="btn btn-primary btn-lg">Get Started</a>
+            <a href="#" class="btn btn-ghost btn-lg">View Field Guide</a>
+          </div>
+          <p class="hero-proof">16 panels. Works offline. Your data stays on your device.</p>
+        </div>
+        <div class="hero-visual">
+          <div class="hero-visual-label">
+            <p style="font-weight:500;margin-bottom:4px;">Product screenshot placeholder</p>
+            <p>Dashboard or Gantt view at desktop width</p>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Trust bar -->
+  <div class="trust-bar">
+    <div class="container">
+      <div class="trust-item"><span class="trust-dot"></span> Works offline</div>
+      <div class="trust-item"><span class="trust-dot"></span> No account required</div>
+      <div class="trust-item"><span class="trust-dot"></span> Your data stays on your device</div>
+      <div class="trust-item"><span class="trust-dot"></span> Export anytime</div>
+    </div>
+  </div>
+
+  <!-- Product showcase -->
+  <section class="section">
+    <div class="container">
+      <h2>See the whole job</h2>
+      <p class="sub">Real screenshots of the application. No illustrations, no animations.</p>
+      <div class="showcase-grid">
+        <div class="showcase-card">
+          <div class="placeholder">Gantt chart screenshot</div>
+          <h3>Schedule and track</h3>
+          <p>WBS, Gantt, dependencies, critical path, baseline comparison.</p>
+        </div>
+        <div class="showcase-card">
+          <div class="placeholder">Dashboard screenshot</div>
+          <h3>Project health at a glance</h3>
+          <p>Health score, SPI, CPI, EAC, open items, team.</p>
+        </div>
+        <div class="showcase-card">
+          <div class="placeholder">Budget screenshot</div>
+          <h3>Budget and cost control</h3>
+          <p>EVM curves, spend log, variance analysis, forecast.</p>
+        </div>
+        <div class="showcase-card">
+          <div class="placeholder">AI chat screenshot</div>
+          <h3>Ask your project anything</h3>
+          <p>AI reads your schedule, budget, and risks. Proposes changes for your approval.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- How it works -->
+  <section class="section section-alt">
+    <div class="container">
+      <h2>How it works</h2>
+      <p class="sub">Four steps from empty project to full control.</p>
+      <div class="steps">
+        <div class="step">
+          <div class="step-num">1</div>
+          <h3>Pick methodology</h3>
+          <p>Waterfall, Agile, Hybrid, or Construction. Each sets up the right workflow.</p>
+        </div>
+        <div class="step">
+          <div class="step-num">2</div>
+          <h3>Charter the project</h3>
+          <p>Name, scope, team, dates. Auto-generates project ID.</p>
+        </div>
+        <div class="step">
+          <div class="step-num">3</div>
+          <h3>Build the WBS</h3>
+          <p>Phases, tasks, subtasks. Import from template or start fresh.</p>
+        </div>
+        <div class="step">
+          <div class="step-num">4</div>
+          <h3>Track and forecast</h3>
+          <p>Gantt, budget, risk, field records. All in one workspace.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Feature groups -->
+  <section class="section">
+    <div class="container">
+      <h2>What you get</h2>
+      <p class="sub">16 panels. Organized by workflow, not by feature list.</p>
+
+      <div class="feature-group">
+        <h3>Plan and schedule</h3>
+        <div class="feature-list">
+          <div class="feature-item">
+            <div class="feature-icon">W</div>
+            <div><h4>WBS and Gantt</h4><p>Task hierarchy, dependencies, critical path, baseline comparison.</p></div>
+          </div>
+          <div class="feature-item">
+            <div class="feature-icon">K</div>
+            <div><h4>Kanban board</h4><p>To Do, In Progress, Done. Lead-time lanes for permits.</p></div>
+          </div>
+          <div class="feature-item">
+            <div class="feature-icon">R</div>
+            <div><h4>RACI matrix</h4><p>Auto-built from WBS and people. Click to assign roles.</p></div>
+          </div>
+          <div class="feature-item">
+            <div class="feature-icon">L</div>
+            <div><h4>Lookahead</h4><p>Two-week lookaheads with PPC tracking.</p></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="feature-group">
+        <h3>Control and forecast</h3>
+        <div class="feature-list">
+          <div class="feature-item">
+            <div class="feature-icon">B</div>
+            <div><h4>Budget and EVM</h4><p>SPI, CPI, EAC, TCPI. Spend log, variance analysis.</p></div>
+          </div>
+          <div class="feature-item">
+            <div class="feature-icon">R</div>
+            <div><h4>Risk and Monte Carlo</h4><p>Risk register, probability/impact matrix, finish date forecast.</p></div>
+          </div>
+          <div class="feature-item">
+            <div class="feature-icon">H</div>
+            <div><h4>Health score</h4><p>Single number. Schedule, budget, risk breakdown.</p></div>
+          </div>
+          <div class="feature-item">
+            <div class="feature-icon">P</div>
+            <div><h4>Portfolio</h4><p>Multi-project grid. Sort by health, SPI, CPI.</p></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="feature-group">
+        <h3>Field and records</h3>
+        <div class="feature-list">
+          <div class="feature-item">
+            <div class="feature-icon">D</div>
+            <div><h4>Daily logs</h4><p>Weather auto-filled. Voice-to-text. Photo capture.</p></div>
+          </div>
+          <div class="feature-item">
+            <div class="feature-icon">F</div>
+            <div><h4>RFIs and submittals</h4><p>Ball-in-court tracking. One-pass creation.</p></div>
+          </div>
+          <div class="feature-item">
+            <div class="feature-icon">P</div>
+            <div><h4>Punch lists</h4><p>Photo, assign, due date. Mark complete on site.</p></div>
+          </div>
+          <div class="feature-item">
+            <div class="feature-icon">C</div>
+            <div><h4>Claims and digests</h4><p>Weekly digest. Claim pack from recorded dispute.</p></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- AI section -->
+  <section class="section section-alt">
+    <div class="container">
+      <div class="ai-section">
+        <div>
+          <h2>Ask your project anything</h2>
+          <p class="sub">AI reads your schedule, budget, and risks. Proposes changes for your approval.</p>
+          <ul class="ai-capabilities">
+            <li>Project-scoped context (schedule, budget, risk, field records)</li>
+            <li>Tool indicators show what AI is reading</li>
+            <li>Change proposals as diffs — accept or reject each</li>
+            <li>Source citations link to specific project data</li>
+            <li>One-click presets: weekly digest, claim pack, risk summary</li>
+            <li>Runs in your browser. No API key required.</li>
+          </ul>
+        </div>
+        <div class="ai-visual">
+          <div class="placeholder">AI chat screenshot with project context</div>
+          <p style="font-size:var(--text-body-sm);color:var(--text-2);">Example: "Why is this project falling behind schedule?"</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Data and privacy -->
+  <section class="section">
+    <div class="container">
+      <h2>Your data, your device</h2>
+      <p class="sub">Local-first. Optional sync. Export anytime.</p>
+      <div class="data-section">
+        <div class="data-col">
+          <h3>Works offline</h3>
+          <p>Full functionality without internet. Changes save locally and sync when connected.</p>
+        </div>
+        <div class="data-col">
+          <h3>Optional cloud sync</h3>
+          <p>Google Drive or Cloudflare R2. You choose. Never required.</p>
+        </div>
+        <div class="data-col">
+          <h3>Export anytime</h3>
+          <p>JSON, CSV, PDF. Your data in standard formats. No lock-in.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Who it's for -->
+  <section class="section section-alt">
+    <div class="container">
+      <h2>Built for construction teams</h2>
+      <p class="sub">From general contractors to subcontractors.</p>
+      <div class="roles-list">
+        <div class="role-item">
+          <h4>General contractors</h4>
+          <p>Schedule health, open items, RFIs, submittals, budget overview.</p>
+        </div>
+        <div class="role-item">
+          <h4>Project managers</h4>
+          <p>EVM metrics, risk register, resource allocation, lookahead.</p>
+        </div>
+        <div class="role-item">
+          <h4>Site supervisors</h4>
+          <p>Daily logs, punch lists, weather, crew assignments.</p>
+        </div>
+        <div class="role-item">
+          <h4>Subcontractors</h4>
+          <p>Your tasks, submittals, RFIs, schedule dates.</p>
+        </div>
+      </div>
+      <p style="margin-top:var(--space-6);font-size:var(--text-body-sm);color:var(--text-2);">Includes Jamaican construction terminology and regional settings (J$ rates). International capabilities available.</p>
+    </div>
+  </section>
+
+  <!-- Field guide teaser -->
+  <section class="section">
+    <div class="container">
+      <div style="border:1px solid var(--border);border-radius:var(--radius-lg);padding:var(--space-8);text-align:center;background:var(--surface);">
+        <h2 style="margin-bottom:var(--space-2);">Field guide included</h2>
+        <p style="color:var(--text-2);margin-bottom:var(--space-4);">36 guide sheets. From first 15 minutes to FAQ. Construction-drawing style.</p>
+        <a href="#" class="btn btn-ghost">Open Field Guide</a>
+      </div>
+    </div>
+  </section>
+
+  <!-- FAQ -->
+  <section class="section section-alt">
+    <div class="container">
+      <h2>Questions</h2>
+      <p class="sub">Common questions about My MaNaGeR.</p>
+      <details class="faq-item">
+        <summary>Does it work without internet?</summary>
+        <p>Yes. Full functionality offline. Changes save locally and sync when connected.</p>
+      </details>
+      <details class="faq-item">
+        <summary>Do I need an account?</summary>
+        <p>No. Start using immediately. Optional Google sign-in for cloud sync.</p>
+      </details>
+      <details class="faq-item">
+        <summary>Where is my data stored?</summary>
+        <p>On your device (browser storage). Optional sync to Google Drive or Cloudflare R2.</p>
+      </details>
+      <details class="faq-item">
+        <summary>Which browsers are supported?</summary>
+        <p>Chrome, Firefox, Safari, Edge. Mobile browsers supported.</p>
+      </details>
+      <details class="faq-item">
+        <summary>Can I export my data?</summary>
+        <p>Yes. JSON, CSV, PDF. No lock-in.</p>
+      </details>
+      <details class="faq-item">
+        <summary>Is there a Jamaican version?</summary>
+        <p>Yes. Jamaican construction terminology and J$ rates are included as regional settings.</p>
+      </details>
+    </div>
+  </section>
+
+  <!-- Footer -->
+  <footer class="site-footer">
+    <div class="container">
+      <div class="footer-grid">
+        <div>
+          <div class="brand" style="margin-bottom:var(--space-3);">
+            <div class="brand-mark">M</div>
+            My MaNaGeR
+          </div>
+          <p style="font-size:var(--text-body-sm);color:var(--text-2);">Construction project management. Offline-first. No account required.</p>
+        </div>
+        <div>
+          <h4>Product</h4>
+          <a href="#">Features</a>
+          <a href="#">Field Guide</a>
+          <a href="#">Get Started</a>
+        </div>
+        <div>
+          <h4>Company</h4>
+          <a href="#">About</a>
+          <a href="#">Contact</a>
+          <a href="#">Reviews</a>
+        </div>
+        <div>
+          <h4>Help</h4>
+          <a href="#">FAQ</a>
+          <a href="#">Privacy</a>
+          <a href="#">Terms</a>
+        </div>
+      </div>
+      <div class="footer-bottom">
+        <span>2026 My MaNaGeR. All rights reserved.</span>
+        <span>Performance mode: <a href="#">Off</a></span>
+      </div>
+    </div>
+  </footer>
+</main>
+
+</body>
+</html>

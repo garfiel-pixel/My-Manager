@@ -1,0 +1,139 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>My MaNaGeR — Application Shell Prototype</title>
+<style>
+:root {
+  --bg: #faf9f7; --surface: #f5f3f0; --surface-2: #ebe8e3;
+  --border: #e5e2dc; --text: #1a1a1a; --text-2: #4a4a4a; --text-3: #6b7080;
+  --accent: #c9a961; --accent-hover: #b08d4a; --accent-on: #1a1a1a;
+  --success: #2d8a4e; --warning: #d4a017; --danger: #c0392b; --info: #2563eb;
+  --radius-sm: 4px; --radius-md: 8px; --radius-lg: 12px;
+  --shadow-sm: 0 1px 3px rgba(0,0,0,0.08); --shadow-md: 0 4px 12px rgba(0,0,0,0.12);
+  --space-1: 4px; --space-2: 8px; --space-3: 12px; --space-4: 16px;
+  --space-6: 24px; --space-8: 32px;
+  --text-h1: 24px; --text-h2: 20px; --text-h3: 16px; --text-body: 14px; --text-body-sm: 13px; --text-label: 12px;
+}
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body { font-family: 'Inter', system-ui, sans-serif; background: var(--bg); color: var(--text); line-height: 1.5; font-size: var(--text-body); }
+.app { display: flex; height: 100vh; overflow: hidden; }
+.sidebar { width: 240px; background: var(--surface); border-right: 1px solid var(--border); display: flex; flex-direction: column; flex-shrink: 0; }
+.sidebar-header { padding: var(--space-4); border-bottom: 1px solid var(--border); }
+.project-selector { display: flex; align-items: center; gap: var(--space-2); padding: var(--space-2) var(--space-3); border: 1px solid var(--border); border-radius: var(--radius-sm); cursor: pointer; }
+.project-thumb { width: 24px; height: 24px; border-radius: var(--radius-sm); background: var(--accent); display: flex; align-items: center; justify-content: center; color: var(--accent-on); font-size: 11px; font-weight: 600; }
+.project-name { font-weight: 500; font-size: var(--text-body); }
+.project-num { font-size: var(--text-label); color: var(--text-3); }
+.sidebar-nav { flex: 1; overflow-y: auto; padding: var(--space-3); }
+.nav-group { margin-bottom: var(--space-4); }
+.nav-group-label { font-size: var(--text-label); color: var(--text-3); text-transform: uppercase; letter-spacing: 0.05em; padding: var(--space-1) var(--space-2); margin-bottom: var(--space-1); }
+.nav-item { display: flex; align-items: center; gap: var(--space-2); padding: var(--space-2) var(--space-3); border-radius: var(--radius-sm); color: var(--text-2); cursor: pointer; font-size: var(--text-body); }
+.nav-item:hover { background: var(--surface-2); color: var(--text); }
+.nav-item.active { background: var(--accent); color: var(--accent-on); font-weight: 500; }
+.nav-item .ico { width: 16px; height: 16px; opacity: 0.7; }
+.nav-favorites { border-top: 1px solid var(--border); padding: var(--space-3); }
+.nav-favorites-label { font-size: var(--text-label); color: var(--text-3); margin-bottom: var(--space-2); }
+.main { flex: 1; display: flex; flex-direction: column; overflow: hidden; }
+.top-bar { height: 56px; border-bottom: 1px solid var(--border); display: flex; align-items: center; justify-content: space-between; padding: 0 var(--space-4); background: var(--bg); flex-shrink: 0; }
+.top-bar-left { display: flex; align-items: center; gap: var(--space-3); }
+.breadcrumb { font-size: var(--text-body-sm); color: var(--text-3); }
+.breadcrumb span { color: var(--text); font-weight: 500; }
+.top-bar-right { display: flex; align-items: center; gap: var(--space-2); }
+.icon-btn { width: 32px; height: 32px; border-radius: var(--radius-sm); border: 1px solid var(--border); background: var(--surface); display: flex; align-items: center; justify-content: center; cursor: pointer; color: var(--text-2); font-size: 14px; }
+.icon-btn:hover { border-color: var(--text-3); color: var(--text); }
+.cmd-k { display: flex; align-items: center; gap: var(--space-2); padding: 6px 12px; border: 1px solid var(--border); border-radius: var(--radius-sm); background: var(--surface); color: var(--text-3); font-size: var(--text-body-sm); cursor: pointer; min-width: 200px; }
+.cmd-k kbd { font-size: 10px; padding: 1px 4px; border: 1px solid var(--border); border-radius: 2px; background: var(--bg); }
+.view-tabs { display: flex; gap: 2px; padding: var(--space-2) var(--space-4); border-bottom: 1px solid var(--border); background: var(--bg); }
+.view-tab { padding: 6px 12px; border-radius: var(--radius-sm); font-size: var(--text-body-sm); color: var(--text-2); cursor: pointer; }
+.view-tab:hover { background: var(--surface-2); }
+.view-tab.active { background: var(--accent); color: var(--accent-on); font-weight: 500; }
+.content { flex: 1; overflow-y: auto; padding: var(--space-4); }
+.content-placeholder { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-md); padding: var(--space-8); text-align: center; color: var(--text-3); min-height: 400px; display: flex; align-items: center; justify-content: center; }
+.notification-badge { position: absolute; top: -4px; right: -4px; width: 16px; height: 16px; border-radius: 50%; background: var(--danger); color: white; font-size: 10px; display: flex; align-items: center; justify-content: center; font-weight: 600; }
+@media (max-width: 768px) {
+  .sidebar { display: none; }
+  .cmd-k { min-width: 120px; }
+}
+</style>
+</head>
+<body>
+<div class="app">
+  <!-- Sidebar -->
+  <aside class="sidebar">
+    <div class="sidebar-header">
+      <div class="project-selector">
+        <div class="project-thumb">01</div>
+        <div>
+          <div class="project-name">Jacob Remodel</div>
+          <div class="project-num">Project 001</div>
+        </div>
+      </div>
+    </div>
+    <nav class="sidebar-nav">
+      <div class="nav-group">
+        <div class="nav-group-label">Plan</div>
+        <div class="nav-item active">Dashboard</div>
+        <div class="nav-item">Schedule (WBS)</div>
+        <div class="nav-item">Kanban</div>
+        <div class="nav-item">Lookahead</div>
+      </div>
+      <div class="nav-group">
+        <div class="nav-group-label">Control</div>
+        <div class="nav-item">Budget / EVM</div>
+        <div class="nav-item">Risk / Monte Carlo</div>
+        <div class="nav-item">Health Score</div>
+        <div class="nav-item">RACI Matrix</div>
+      </div>
+      <div class="nav-group">
+        <div class="nav-group-label">Field</div>
+        <div class="nav-item">Daily Logs</div>
+        <div class="nav-item">RFIs</div>
+        <div class="nav-item">Submittals</div>
+        <div class="nav-item">Punch Lists</div>
+        <div class="nav-item">Meetings</div>
+      </div>
+      <div class="nav-group">
+        <div class="nav-group-label">Platform</div>
+        <div class="nav-item">AI Assistant</div>
+        <div class="nav-item">Claims / Digests</div>
+        <div class="nav-item">Registers</div>
+        <div class="nav-item">Settings</div>
+      </div>
+    </nav>
+    <div class="nav-favorites">
+      <div class="nav-favorites-label">Favorites</div>
+      <div class="nav-item" style="padding:4px 8px;">Schedule (WBS)</div>
+      <div class="nav-item" style="padding:4px 8px;">Budget / EVM</div>
+    </div>
+  </aside>
+
+  <!-- Main content -->
+  <div class="main">
+    <div class="top-bar">
+      <div class="top-bar-left">
+        <div class="breadcrumb">Project 001 / <span>Dashboard</span></div>
+      </div>
+      <div class="top-bar-right">
+        <div class="cmd-k">Search... <kbd>Cmd+K</kbd></div>
+        <div style="position:relative;">
+          <div class="icon-btn">&#9993;</div>
+          <div class="notification-badge">3</div>
+        </div>
+        <div class="icon-btn">&#9776;</div>
+      </div>
+    </div>
+    <div class="view-tabs">
+      <div class="view-tab active">Dashboard</div>
+      <div class="view-tab">WBS</div>
+      <div class="view-tab">Gantt</div>
+      <div class="view-tab">Kanban</div>
+      <div class="view-tab">Table</div>
+    </div>
+    <div class="content">
+      <div class="content-placeholder">Dashboard content renders here (see prototype-dashboard.html)</div>
+    </div>
+  </div>
+</div>
+</body>
+</html>

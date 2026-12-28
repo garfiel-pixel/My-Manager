@@ -1,0 +1,159 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>My MaNaGeR — Dashboard Prototype</title>
+<style>
+:root {
+  --bg: #faf9f7; --surface: #f5f3f0; --surface-2: #ebe8e3;
+  --border: #e5e2dc; --text: #1a1a1a; --text-2: #4a4a4a; --text-3: #6b7080;
+  --accent: #c9a961; --accent-hover: #b08d4a; --accent-on: #1a1a1a;
+  --success: #2d8a4e; --warning: #d4a017; --danger: #c0392b; --info: #2563eb;
+  --radius-sm: 4px; --radius-md: 8px; --radius-lg: 12px;
+  --shadow-sm: 0 1px 3px rgba(0,0,0,0.08);
+  --space-1: 4px; --space-2: 8px; --space-3: 12px; --space-4: 16px; --space-6: 24px;
+  --text-h1: 24px; --text-h2: 20px; --text-h3: 16px; --text-body: 14px; --text-body-sm: 13px; --text-label: 12px;
+}
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body { font-family: 'Inter', system-ui, sans-serif; background: var(--bg); color: var(--text); line-height: 1.5; font-size: var(--text-body); padding: var(--space-4); }
+.grid { display: grid; gap: var(--space-4); }
+.grid-4 { grid-template-columns: repeat(4, 1fr); }
+.grid-2 { grid-template-columns: 1fr 1fr; }
+.grid-3 { grid-template-columns: 1fr 1fr 1fr; }
+@media (max-width: 900px) { .grid-4, .grid-3 { grid-template-columns: 1fr 1fr; } .grid-2 { grid-template-columns: 1fr; } }
+@media (max-width: 600px) { .grid-4, .grid-3, .grid-2 { grid-template-columns: 1fr; } }
+.card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-md); padding: var(--space-4); }
+.card h3 { font-size: var(--text-h3); font-weight: 600; margin-bottom: var(--space-3); }
+.kpi { text-align: center; }
+.kpi-value { font-size: 28px; font-weight: 600; line-height: 1; }
+.kpi-label { font-size: var(--text-label); color: var(--text-3); margin-top: var(--space-1); text-transform: uppercase; letter-spacing: 0.05em; }
+.kpi-trend { font-size: var(--text-body-sm); margin-top: var(--space-1); }
+.trend-up { color: var(--success); }
+.trend-down { color: var(--danger); }
+.trend-flat { color: var(--text-3); }
+.health-score { font-size: 48px; font-weight: 700; color: var(--success); line-height: 1; }
+.health-label { font-size: var(--text-body-sm); color: var(--text-2); margin-top: var(--space-1); }
+.open-item { display: flex; align-items: center; gap: var(--space-3); padding: var(--space-2) 0; border-bottom: 1px solid var(--border); font-size: var(--text-body); }
+.open-item:last-child { border-bottom: none; }
+.open-item .type { width: 24px; height: 24px; border-radius: var(--radius-sm); background: var(--surface-2); display: flex; align-items: center; justify-content: center; font-size: 10px; font-weight: 600; flex-shrink: 0; }
+.open-item .title { flex: 1; }
+.open-item .meta { font-size: var(--text-body-sm); color: var(--text-3); }
+.badge { display: inline-block; padding: 2px 8px; border-radius: 12px; font-size: 10px; font-weight: 600; }
+.badge-green { background: #e8f5e9; color: var(--success); }
+.badge-amber { background: #fff8e1; color: var(--warning); }
+.badge-red { background: #fce4ec; color: var(--danger); }
+.badge-blue { background: #e3f2fd; color: var(--info); }
+.team-member { display: flex; align-items: center; gap: var(--space-2); padding: var(--space-2) 0; }
+.avatar { width: 28px; height: 28px; border-radius: 50%; background: var(--surface-2); display: flex; align-items: center; justify-content: center; font-size: 11px; font-weight: 600; color: var(--text-2); flex-shrink: 0; }
+.section-title { font-size: var(--text-h2); font-weight: 600; margin-bottom: var(--space-4); }
+.activity-item { padding: var(--space-2) 0; border-bottom: 1px solid var(--border); font-size: var(--text-body-sm); }
+.activity-item:last-child { border-bottom: none; }
+.activity-time { color: var(--text-3); font-size: var(--text-label); }
+</style>
+</head>
+<body>
+
+<h1 style="font-size:var(--text-h1);margin-bottom:var(--space-4);">Project Dashboard — Jacob Remodel (001)</h1>
+
+<!-- Health + KPIs -->
+<div class="grid grid-4" style="margin-bottom:var(--space-4);">
+  <div class="card" style="text-align:center;">
+    <div class="health-score">87</div>
+    <div class="health-label">Project health</div>
+    <div class="kpi-trend trend-up">+3 from last week</div>
+  </div>
+  <div class="card kpi">
+    <div class="kpi-value" style="color:var(--success);">1.02</div>
+    <div class="kpi-label">SPI</div>
+    <div class="kpi-trend trend-up">On schedule</div>
+  </div>
+  <div class="card kpi">
+    <div class="kpi-value" style="color:var(--success);">0.98</div>
+    <div class="kpi-label">CPI</div>
+    <div class="kpi-trend trend-flat">On budget</div>
+  </div>
+  <div class="card kpi">
+    <div class="kpi-value">$42.5K</div>
+    <div class="kpi-label">EAC</div>
+    <div class="kpi-trend trend-flat">Est. at completion</div>
+  </div>
+</div>
+
+<!-- Open items + Team -->
+<div class="grid grid-2" style="margin-bottom:var(--space-4);">
+  <div class="card">
+    <h3>My open items (5)</h3>
+    <div class="open-item">
+      <div class="type" style="color:var(--danger);">RFI</div>
+      <div class="title">RFI-012: Foundation depth clarification</div>
+      <div class="meta">Due tomorrow</div>
+      <span class="badge badge-red">Overdue</span>
+    </div>
+    <div class="open-item">
+      <div class="type" style="color:var(--warning);">SUB</div>
+      <div class="title">Submittal-008: Window specs</div>
+      <div class="meta">Due in 3 days</div>
+      <span class="badge badge-amber">Due soon</span>
+    </div>
+    <div class="open-item">
+      <div class="type" style="color:var(--info);">TSK</div>
+      <div class="title">Task #12: Engineering permit</div>
+      <div class="meta">20% complete</div>
+      <span class="badge badge-blue">In progress</span>
+    </div>
+    <div class="open-item">
+      <div class="type" style="color:var(--success);">PCH</div>
+      <div class="title">Punch item #4: Drywall repair</div>
+      <div class="meta">Assigned to you</div>
+      <span class="badge badge-green">Open</span>
+    </div>
+    <div class="open-item">
+      <div class="type" style="color:var(--info);">MTG</div>
+      <div class="title">Weekly PM meeting</div>
+      <div class="meta">Tomorrow 10:00</div>
+      <span class="badge badge-blue">Scheduled</span>
+    </div>
+  </div>
+  <div class="card">
+    <h3>Project team (6)</h3>
+    <div class="team-member">
+      <div class="avatar">GC</div>
+      <div><div style="font-weight:500;">Garfield Fairclough</div><div style="font-size:var(--text-body-sm);color:var(--text-3);">General Contractor</div></div>
+    </div>
+    <div class="team-member">
+      <div class="avatar">PM</div>
+      <div><div style="font-weight:500;">Jane Smith</div><div style="font-size:var(--text-body-sm);color:var(--text-3);">Project Manager</div></div>
+    </div>
+    <div class="team-member">
+      <div class="avatar">SS</div>
+      <div><div style="font-weight:500;">John Brown</div><div style="font-size:var(--text-body-sm);color:var(--text-3);">Site Supervisor</div></div>
+    </div>
+    <div class="team-member">
+      <div class="avatar">CE</div>
+      <div><div style="font-weight:500;">Sarah Lee</div><div style="font-size:var(--text-body-sm);color:var(--text-3);">Construction Engineer</div></div>
+    </div>
+    <div class="team-member">
+      <div class="avatar">SC</div>
+      <div><div style="font-weight:500;">Mike Davis</div><div style="font-size:var(--text-body-sm);color:var(--text-3);">Subcontractor (Electrical)</div></div>
+    </div>
+    <div class="team-member">
+      <div class="avatar">OW</div>
+      <div><div style="font-weight:500;">Robert Chen</div><div style="font-size:var(--text-body-sm);color:var(--text-3);">Project Owner</div></div>
+    </div>
+  </div>
+</div>
+
+<!-- Recent activity -->
+<div class="card">
+  <h3>Recent activity</h3>
+  <div class="activity-item">Task #8 (Excavation) marked 100% complete <span class="activity-time">2 hours ago</span></div>
+  <div class="activity-item">RFI-012 created by Jane Smith <span class="activity-time">4 hours ago</span></div>
+  <div class="activity-item">Budget updated: $2,400 added to line item "Foundation" <span class="activity-time">Yesterday</span></div>
+  <div class="activity-item">Risk R-003 probability updated from 3 to 4 <span class="activity-time">Yesterday</span></div>
+  <div class="activity-item">Daily log submitted for Sep 10 <span class="activity-time">2 days ago</span></div>
+</div>
+
+<p style="margin-top:var(--space-4);font-size:var(--text-body-sm);color:var(--text-3);">Note: KPI cards shown here are for PM role. GC would see schedule health + open items. Site supervisor would see daily log + punch list. Subcontractor would see their tasks + submittals.</p>
+</body>
+</html>

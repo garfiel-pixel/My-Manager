@@ -1,0 +1,191 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>My MaNaGeR — Gantt Workspace Prototype</title>
+<style>
+:root {
+  --bg: #faf9f7; --surface: #f5f3f0; --surface-2: #ebe8e3;
+  --border: #e5e2dc; --text: #1a1a1a; --text-2: #4a4a4a; --text-3: #6b7080;
+  --accent: #c9a961; --accent-hover: #b08d4a; --accent-on: #1a1a1a;
+  --success: #2d8a4e; --warning: #d4a017; --danger: #c0392b; --info: #2563eb;
+  --radius-sm: 4px; --radius-md: 8px;
+  --space-1: 4px; --space-2: 8px; --space-3: 12px; --space-4: 16px; --space-6: 24px;
+  --text-body: 13px; --text-body-sm: 12px; --text-label: 11px;
+}
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body { font-family: 'Inter', system-ui, sans-serif; background: var(--bg); color: var(--text); line-height: 1.4; font-size: var(--text-body); padding: var(--space-3); }
+.toolbar { display: flex; align-items: center; gap: var(--space-2); padding: var(--space-2) var(--space-3); background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-md); margin-bottom: var(--space-3); flex-wrap: wrap; }
+.toolbar button { padding: 4px 10px; border: 1px solid var(--border); border-radius: var(--radius-sm); background: var(--bg); color: var(--text-2); font-size: var(--text-body-sm); cursor: pointer; }
+.toolbar button.primary { background: var(--accent); color: var(--accent-on); border-color: var(--accent); font-weight: 500; }
+.toolbar .sep { width: 1px; height: 20px; background: var(--border); }
+.toolbar .info { font-size: var(--text-body-sm); color: var(--text-3); margin-left: auto; }
+.split-view { display: flex; border: 1px solid var(--border); border-radius: var(--radius-md); overflow: hidden; }
+.table-side { width: 45%; border-right: 1px solid var(--border); overflow-x: auto; }
+.gantt-side { flex: 1; overflow-x: auto; }
+table { width: 100%; border-collapse: collapse; font-size: var(--text-body); }
+th { background: var(--surface); padding: 6px 8px; text-align: left; font-weight: 500; font-size: var(--text-body-sm); color: var(--text-2); border-bottom: 1px solid var(--border); white-space: nowrap; }
+td { padding: 6px 8px; border-bottom: 1px solid var(--border); white-space: nowrap; }
+tr:hover td { background: var(--surface-2); }
+tr.selected td { background: #fff8e1; }
+.task-name { font-weight: 500; }
+.task-indent { padding-left: 20px; }
+.task-indent-2 { padding-left: 40px; }
+.pct { font-size: var(--text-body-sm); color: var(--text-3); }
+.pct-done { color: var(--success); }
+.dep { font-size: var(--text-body-sm); color: var(--text-3); font-family: monospace; }
+.gantt-header { display: flex; border-bottom: 1px solid var(--border); background: var(--surface); }
+.gantt-month { padding: 4px 8px; font-size: var(--text-body-sm); font-weight: 500; border-right: 1px solid var(--border); min-width: 120px; }
+.gantt-day { width: 24px; text-align: center; font-size: var(--text-label); color: var(--text-3); padding: 4px 0; border-right: 1px solid var(--surface-2); }
+.gantt-day.weekend { background: repeating-linear-gradient(45deg, var(--surface-2), var(--surface-2) 2px, transparent 2px, transparent 4px); }
+.gantt-row { height: 32px; position: relative; border-bottom: 1px solid var(--border); }
+.gantt-bar { position: absolute; height: 18px; top: 7px; border-radius: 3px; display: flex; align-items: center; padding: 0 6px; font-size: var(--text-body-sm); color: white; font-weight: 500; }
+.bar-normal { background: var(--info); }
+.bar-critical { background: var(--accent); color: var(--accent-on); }
+.bar-done { background: var(--success); }
+.bar-overdue { background: var(--danger); }
+.bar-progress { position: absolute; left: 0; top: 0; height: 100%; background: rgba(255,255,255,0.3); border-radius: 3px; }
+.data-date { position: absolute; top: 0; bottom: 0; width: 2px; background: var(--danger); z-index: 5; }
+.legend { display: flex; gap: var(--space-4); padding: var(--space-2) 0; font-size: var(--text-body-sm); color: var(--text-2); }
+.legend-item { display: flex; align-items: center; gap: var(--space-1); }
+.legend-dot { width: 12px; height: 8px; border-radius: 2px; }
+.activity-panel { margin-top: var(--space-3); background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-md); padding: var(--space-4); }
+.activity-panel h3 { font-size: var(--text-body); font-weight: 600; margin-bottom: var(--space-3); }
+.activity-tabs { display: flex; gap: 2px; margin-bottom: var(--space-3); }
+.activity-tab { padding: 4px 10px; border-radius: var(--radius-sm); font-size: var(--text-body-sm); color: var(--text-2); cursor: pointer; }
+.activity-tab.active { background: var(--accent); color: var(--accent-on); font-weight: 500; }
+.activity-grid { display: grid; grid-template-columns: 1fr 1fr; gap: var(--space-3); }
+.activity-field { }
+.activity-field label { font-size: var(--text-label); color: var(--text-3); display: block; margin-bottom: 2px; }
+.activity-field span { font-size: var(--text-body); }
+</style>
+</head>
+<body>
+
+<div class="toolbar">
+  <button class="primary">+ Quick Add</button>
+  <span class="sep"></span>
+  <button>39 tasks, 38 deps</button>
+  <span class="sep"></span>
+  <button>Undo</button>
+  <button>Redo</button>
+  <button>Link</button>
+  <span class="sep"></span>
+  <button>Filter</button>
+  <button>Sort</button>
+  <button>Columns</button>
+  <div class="info">View: Week | Month | Quarter | Year &nbsp; Today</div>
+</div>
+
+<div class="split-view">
+  <!-- Table side -->
+  <div class="table-side">
+    <table>
+      <thead>
+        <tr>
+          <th>#</th><th>Task Name</th><th>Dur</th><th>Dep</th><th>%</th><th>Res</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr><td>1</td><td class="task-name">Pre-Construction</td><td>5d</td><td>-</td><td class="pct pct-done">100%</td><td>GC</td></tr>
+        <tr><td>2</td><td class="task-name">Completion of Design</td><td>10d</td><td>1FS</td><td class="pct pct-done">100%</td><td>CE</td></tr>
+        <tr class="selected"><td>3</td><td class="task-name">Engineering Permit</td><td>15d</td><td>2FS</td><td class="pct">20%</td><td>CE</td></tr>
+        <tr><td>4</td><td class="task-name task-indent">Survey</td><td>3d</td><td>3FS</td><td class="pct">1%</td><td>SS</td></tr>
+        <tr><td>5</td><td class="task-name task-indent">Permitting</td><td>20d</td><td>4FS</td><td class="pct">0%</td><td>PM</td></tr>
+        <tr><td>6</td><td class="task-name task-indent">Permit Approval</td><td>2d</td><td>5FS</td><td class="pct">0%</td><td>GC</td></tr>
+        <tr><td>7</td><td class="task-name">Stake Foundation</td><td>5d</td><td>6FS</td><td class="pct">0%</td><td>SC</td></tr>
+        <tr><td>8</td><td class="task-name">Excavation</td><td>8d</td><td>7FS</td><td class="pct pct-done">100%</td><td>SC</td></tr>
+        <tr><td>9</td><td class="task-name">Backfill</td><td>4d</td><td>8FS</td><td class="pct">0%</td><td>SC</td></tr>
+        <tr><td>10</td><td class="task-name">Budget Update</td><td>2d</td><td>9FS</td><td class="pct">0%</td><td>PM</td></tr>
+        <tr><td>11</td><td class="task-name">Budget Review</td><td>1d</td><td>10FS</td><td class="pct">0%</td><td>GC</td></tr>
+        <tr><td>12</td><td class="task-name">Plumbing Rough-in</td><td>6d</td><td>11FS</td><td class="pct">0%</td><td>SC</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <!-- Gantt side -->
+  <div class="gantt-side">
+    <div class="gantt-header">
+      <div class="gantt-month">Sep 2026</div>
+      <div class="gantt-day">20</div><div class="gantt-day">21</div><div class="gantt-day weekend">22</div><div class="gantt-day weekend">23</div>
+      <div class="gantt-day">24</div><div class="gantt-day">25</div><div class="gantt-day">26</div><div class="gantt-day weekend">27</div><div class="gantt-day weekend">28</div>
+      <div class="gantt-day">29</div><div class="gantt-day">30</div><div class="gantt-day">1</div><div class="gantt-day weekend">2</div><div class="gantt-day weekend">3</div>
+    </div>
+    <div class="gantt-row">
+      <div class="gantt-bar bar-done" style="left:0px;width:100px;">Pre-Construction</div>
+    </div>
+    <div class="gantt-row">
+      <div class="gantt-bar bar-done" style="left:10px;width:120px;">Completion of Design</div>
+    </div>
+    <div class="gantt-row">
+      <div class="gantt-bar bar-critical" style="left:30px;width:180px;">
+        <div class="bar-progress" style="width:20%;"></div>
+        Engineering Permit
+      </div>
+    </div>
+    <div class="gantt-row">
+      <div class="gantt-bar bar-normal" style="left:60px;width:36px;">Survey</div>
+    </div>
+    <div class="gantt-row">
+      <div class="gantt-bar bar-normal" style="left:70px;width:240px;">Permitting</div>
+    </div>
+    <div class="gantt-row">
+      <div class="gantt-bar bar-normal" style="left:100px;width:24px;">Permit Approval</div>
+    </div>
+    <div class="gantt-row">
+      <div class="gantt-bar bar-normal" style="left:110px;width:60px;">Stake Foundation</div>
+    </div>
+    <div class="gantt-row">
+      <div class="gantt-bar bar-done" style="left:120px;width:96px;">Excavation</div>
+    </div>
+    <div class="gantt-row">
+      <div class="gantt-bar bar-normal" style="left:140px;width:48px;">Backfill</div>
+    </div>
+    <div class="gantt-row">
+      <div class="gantt-bar bar-normal" style="left:150px;width:24px;">Budget Update</div>
+    </div>
+    <div class="gantt-row">
+      <div class="gantt-bar bar-normal" style="left:160px;width:12px;">Budget Review</div>
+    </div>
+    <div class="gantt-row">
+      <div class="gantt-bar bar-normal" style="left:170px;width:72px;">Plumbing Rough-in</div>
+    </div>
+  </div>
+</div>
+
+<div class="legend" style="margin-top:var(--space-3);">
+  <div class="legend-item"><div class="legend-dot" style="background:var(--info);"></div> Normal</div>
+  <div class="legend-item"><div class="legend-dot" style="background:var(--accent);"></div> Critical path</div>
+  <div class="legend-item"><div class="legend-dot" style="background:var(--success);"></div> Complete</div>
+  <div class="legend-item"><div class="legend-dot" style="background:var(--danger);"></div> Overdue</div>
+  <div class="legend-item" style="margin-left:var(--space-4);"><div style="width:2px;height:12px;background:var(--danger);"></div> Data date</div>
+  <div class="legend-item"><div style="width:12px;height:8px;background:repeating-linear-gradient(45deg,var(--surface-2),var(--surface-2) 2px,transparent 2px,transparent 4px);"></div> Weekend</div>
+</div>
+
+<!-- Activity details panel -->
+<div class="activity-panel">
+  <h3>Activity Details — Engineering Permit (Task #3)</h3>
+  <div class="activity-tabs">
+    <div class="activity-tab active">General</div>
+    <div class="activity-tab">Status</div>
+    <div class="activity-tab">Resources</div>
+    <div class="activity-tab">Predecessors</div>
+    <div class="activity-tab">Successors</div>
+    <div class="activity-tab">Notes</div>
+  </div>
+  <div class="activity-grid">
+    <div class="activity-field"><label>Task Name</label><span>Engineering Permit</span></div>
+    <div class="activity-field"><label>Duration</label><span>15 days</span></div>
+    <div class="activity-field"><label>Start</label><span>Sep 1, 2026</span></div>
+    <div class="activity-field"><label>Finish</label><span>Sep 21, 2026</span></div>
+    <div class="activity-field"><label>% Complete</label><span>20%</span></div>
+    <div class="activity-field"><label>Predecessor</label><span>2FS (Completion of Design)</span></div>
+    <div class="activity-field"><label>Resource</label><span>Sarah Lee (Construction Engineer)</span></div>
+    <div class="activity-field"><label>Status</label><span style="color:var(--warning);">At risk — 3 days behind</span></div>
+  </div>
+</div>
+
+<p style="margin-top:var(--space-4);font-size:var(--text-body-sm);color:var(--text-3);">Note: Table and Gantt scroll together row-by-row. Click a row to open activity details. Drag bars to adjust dates. Gold bars = critical path. Green = complete. Blue = in progress. Red = overdue.</p>
+</body>
+</html>

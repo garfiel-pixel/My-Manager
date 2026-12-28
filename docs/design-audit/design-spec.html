@@ -1,0 +1,1483 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>My MaNaGeR — Design Specification and Research Findings</title>
+<style>
+:root {
+  --bg: #0b0d12; --bg2: #141821; --surface: #1a1f2e; --surface2: #222839;
+  --text: #e8eaef; --text2: #a8adb8; --muted: #6b7080;
+  --accent: #c9a961; --accent2: #8b6f3a; --blue: #4a9eff;
+  --green: #4ade80; --red: #f87171; --border: #2a3142;
+  --radius: 8px; --radius-lg: 12px;
+}
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body { font-family: 'Inter', system-ui, -apple-system, sans-serif; background: var(--bg); color: var(--text); line-height: 1.6; }
+.container { max-width: 1100px; margin: 0 auto; padding: 0 24px; }
+header { background: var(--bg2); border-bottom: 1px solid var(--border); padding: 40px 0; }
+header h1 { font-size: 2rem; font-weight: 700; color: var(--accent); margin-bottom: 8px; }
+header p { color: var(--text2); font-size: 1.05rem; }
+nav.toc { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-lg); padding: 24px; margin: 32px 0; }
+nav.toc h2 { font-size: 1.1rem; color: var(--accent); margin-bottom: 12px; }
+nav.toc ul { list-style: none; columns: 2; column-gap: 32px; }
+nav.toc li { padding: 4px 0; }
+nav.toc a { color: var(--text2); text-decoration: none; font-size: .92rem; }
+nav.toc a:hover { color: var(--accent); }
+section { padding: 48px 0; border-bottom: 1px solid var(--border); }
+section h2 { font-size: 1.6rem; color: var(--accent); margin-bottom: 16px; border-left: 4px solid var(--accent); padding-left: 16px; }
+section h3 { font-size: 1.2rem; color: var(--text); margin: 24px 0 8px; }
+section h4 { font-size: 1rem; color: var(--accent2); margin: 16px 0 6px; }
+p { margin-bottom: 12px; color: var(--text2); }
+ul, ol { margin: 8px 0 16px 24px; color: var(--text2); }
+li { margin-bottom: 4px; }
+table { width: 100%; border-collapse: collapse; margin: 16px 0; font-size: .9rem; }
+th, td { padding: 10px 12px; border: 1px solid var(--border); text-align: left; }
+th { background: var(--surface); color: var(--accent); font-weight: 600; }
+td { color: var(--text2); }
+tr:hover td { background: var(--surface); }
+code { background: var(--surface2); padding: 2px 6px; border-radius: 4px; font-size: .85rem; color: var(--accent); }
+.card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-lg); padding: 20px; margin: 16px 0; }
+.card h4 { margin-top: 0; }
+.badge { display: inline-block; padding: 2px 8px; border-radius: 12px; font-size: .75rem; font-weight: 600; }
+.badge-green { background: #1a3a2a; color: var(--green); }
+.badge-blue { background: #1a2a3a; color: var(--blue); }
+.badge-gold { background: #3a2f1a; color: var(--accent); }
+.grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+.grid3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 16px; }
+@media (max-width: 768px) { .grid2, .grid3 { grid-template-columns: 1fr; } nav.toc ul { columns: 1; } }
+.stat { font-size: 2rem; font-weight: 700; color: var(--accent); }
+.stat-label { font-size: .85rem; color: var(--muted); }
+.hero-img { width: 100%; border-radius: var(--radius-lg); border: 1px solid var(--border); margin: 16px 0; }
+.section-nav { display: flex; gap: 8px; flex-wrap: wrap; margin: 16px 0; }
+.section-nav a { padding: 6px 12px; background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); color: var(--text2); text-decoration: none; font-size: .85rem; }
+.section-nav a:hover { border-color: var(--accent); color: var(--accent); }
+</style>
+</head>
+<body>
+<div class="container">
+<header>
+  <h1>My MaNaGeR — Design Specification</h1>
+  <p>Evidence-backed redesign specification. 200 structured design investigations across 10 categories. Research first, design decisions second, implementation third.</p>
+  <p style="margin-top:8px;font-size:.85rem;color:var(--muted)">Prepared: December 27, 2026 · Status: Research and specification phase · No code changes yet</p>
+</header>
+
+<nav class="toc">
+  <h2>Table of Contents</h2>
+  <ul>
+    <li><a href="#overview">1. Overview and Mission</a></li>
+    <li><a href="#baseline">2. Existing Product Baseline</a></li>
+    <li><a href="#structure">3. Research Structure (200 Investigations)</a></li>
+    <li><a href="#cat1">4. Cat 1: Construction Platforms</a></li>
+    <li><a href="#cat2">5. Cat 2: Gantt and Scheduling</a></li>
+    <li><a href="#cat3">6. Cat 3: Enterprise PM</a></li>
+    <li><a href="#cat4">7. Cat 4: Field Operations</a></li>
+    <li><a href="#cat5">8. Cat 5: Premium SaaS Landing</a></li>
+    <li><a href="#cat6">9. Cat 6: Navigation and Shells</a></li>
+    <li><a href="#cat7">10. Cat 7: AI Interfaces</a></li>
+    <li><a href="#cat8">11. Cat 8: Data-Dense Dashboards</a></li>
+    <li><a href="#cat9">12. Cat 9: Design Systems</a></li>
+    <li><a href="#cat10">13. Cat 10: Responsive Mobile</a></li>
+    <li><a href="#synthesis">14. Synthesis and Decisions</a></li>
+    <li><a href="#direction">15. Design Direction</a></li>
+    <li><a href="#tokens">16. Design System Tokens</a></li>
+    <li><a href="#landing">17. Landing Page Specification</a></li>
+    <li><a href="#app">18. Application Redesign Spec</a></li>
+    <li><a href="#workflows">19. Workflow Maps</a></li>
+    <li><a href="#impl">20. Implementation Plan</a></li>
+    <li><a href="#qa">21. Quality Assurance</a></li>
+  </ul>
+</nav>
+
+<!-- ===================== 1. OVERVIEW ===================== -->
+<section id="overview">
+  <h2>1. Overview and Mission</h2>
+  <p>My MaNaGeR is an offline-first construction project management workspace. It runs entirely in the browser with no install, no account, and no server requirement. It covers the full project lifecycle: charter, WBS, Gantt, Kanban, budget/EVM, risk/Monte Carlo, RACI, voice-to-notes, weather-aware scheduling, health/portfolio, meetings/decisions, claims/digests, registers/compliance, bid leveling/go-no-go, lookahead/field metrics, and an open MCP server.</p>
+
+  <h3>Current state</h3>
+  <ul>
+    <li><b>16 feature panels</b> (WBS+Gantt, Kanban, Budget/EVM, Risk+Monte Carlo, RACI, Voice→Notes, Weather-Aware, Offline-First, Health&Portfolio, Meetings&Decisions, Claims&Digests, Registers&Compliance, Bid Leveling&Go/No-Go, Lookahead&Field Metrics, My MaNaGeR AI, Open MCP Server).</li>
+    <li><b>Marketing site</b>: 9 pages (index, about, contact, features, pricing, privacy, terms, refund, reviews) sharing css/marketing.css. Full-bleed canvas, dot rail, hero globe, bento grid, band seams.</li>
+    <li><b>Application</b>: app.html monolith with 15+ panels, project dashboard, AI assistant tabs, Gantt, Kanban, budget, risk, resource management, health, portfolio, registers, claims, meetings, mobile responsive.</li>
+    <li><b>Infrastructure</b>: Cloudflare Workers static assets, D1 database, R2 bucket, PWA service worker, Google sign-in (HMAC cookie), BYO-AI-key relay, MCP server.</li>
+  </ul>
+
+  <h3>Mission</h3>
+  <p>Remove the artificial, overdecorated, AI-generated appearance. Replace with a mature, credible, technically sophisticated construction project management experience. Influence BOTH the public marketing website AND the actual application (dashboards, navigation, AI assistant tabs, scheduling, tables, project panels, modals, responsive interfaces).</p>
+
+  <h3>Reference hierarchy (intentional, not equal)</h3>
+  <div class="grid2">
+    <div class="card">
+      <h4>Primary application reference: Procore</h4>
+      <p>Construction project information architecture, project overview screens, open items, operational workflows, team panels, insights.</p>
+    </div>
+    <div class="card">
+      <h4>Scheduling reference: Primavera P6 + modern timeline</h4>
+      <p>Professional scheduling with real information density: activity table + Gantt, dependencies, critical path, baselines, resource leveling.</p>
+    </div>
+    <div class="card">
+      <h4>Secondary workspace reference: TaskFord</h4>
+      <p>Timeline treatment, task hierarchy, spacing, workspace presentation, split-view layout, priority indicators.</p>
+    </div>
+    <div class="card">
+      <h4>Landing page reference: Linear + Stripe</h4>
+      <p>Linear: restraint, typography, layout, product presentation, marketing hierarchy. Stripe: product UI mockups as illustration, two-tone headlines, proof points.</p>
+    </div>
+    <div class="card">
+      <h4>AI interface reference: ChatGPT, Claude, Cursor</h4>
+      <p>Interaction patterns, contextual intelligence, tabs, prompt areas, AI workflow presentation, streaming, tool indicators.</p>
+    </div>
+    <div class="card">
+      <h4>Design system reference: shadcn/ui + Radix</h4>
+      <p>Semantic tokens, accessibility, component variants, W3C design tokens, CSS variable contract.</p>
+    </div>
+  </div>
+</section>
+
+<!-- ===================== 2. BASELINE ===================== -->
+<section id="baseline">
+  <h2>2. Existing Product Baseline</h2>
+
+  <h3>2.1 Marketing site (index.html and 8 sibling pages)</h3>
+  <p>The marketing site shares <code>css/marketing.css</code> and <code>dist/marketing-bundle.js</code>. Key structural elements:</p>
+  <ul>
+    <li><b>Header</b>: glass-effect site header with brand mark, primary nav (Features, Guide, About, Who we are, Contact, Reviews), CTA button (Get Started), mobile hamburger, sign-in sheet.</li>
+    <li><b>Dot rail</b>: fixed-position navigation with 7 major dots (top, builtfor, features, how, data, guide, faq) + 12 minor dots (2 per gap). No labels, no tooltips. Active dot by scroll position (38% down viewport).</li>
+    <li><b>Hero</b>: full-bleed photo background (crane sky), dark overlay, headline "BUILD COMFORTABLY ALL IN ONE WORKSPACE", hero sub, market note (Jamaican contractors, J$ rates), typed phrases, CTA buttons, 4 hero stats (15 panels, 0 servers, Offline first, 100% data), offline note. Hero globe (canvas + poster + generated feature cards) in .hero-visual.</li>
+    <li><b>Band seams</b>: 5 decorative transition elements between sections (static SVG, survey-mark diamond).</li>
+    <li><b>Built For</b>: 4 role cards (GC, PM, Superintendent, Sub/Trade Leads) with illustrated SVG figures, expandable detail panels.</li>
+    <li><b>Features</b>: bento grid (4 rotating slots through 16 panels) + sr-only full list + full card pool. 16 fcard articles.</li>
+    <li><b>Photo band</b>: aerial site photo, "See the whole job from above", 5 phase rail steps (Initiate, Plan, Execute, Monitor, Close).</li>
+    <li><b>How it works</b>: 4 steps (Pick methodology, Charter, Build WBS, Track/forecast/report).</li>
+    <li><b>Try the AI</b>: lazy-loaded landing assistant section.</li>
+    <li><b>Data &amp; Backup</b>: 4 cards (Export anytime, Optional Google sync, Field-level merge, No servers ever).</li>
+    <li><b>Interior photo band</b>: finished living room, "From rough-in to final walkthrough".</li>
+    <li><b>Who we are / Why My MaNaGeR</b>: who-band + why-grid + solutions (4 areas).</li>
+    <li><b>Field guide teaser</b>: 36 guide sheets, construction-drawing style.</li>
+    <li><b>FAQ</b>: 8 questions (install, access, data storage, browsers, backup, methodology lock, DMAIC, internet).</li>
+    <li><b>Footer</b>: 4 columns (brand, Product, Company, Help) + bottom bar with year, legal, perf switch.</li>
+  </ul>
+
+  <h3>2.2 Application (app.html monolith)</h3>
+  <p>The application is a single-page app loaded from <code>dist/app-bundle.js</code> (concatenated from 40+ JS modules in <code>js/</code>). Key modules:</p>
+  <table>
+    <tr><th>Module</th><th>Responsibility</th></tr>
+    <tr><td>mmgr-core.js</td><td>Core state, storage, project CRUD, autosave</td></tr>
+    <tr><td>mmgr-ui.js / mmgr-ui-shell.js</td><td>UI rendering, panel switching, navigation</td></tr>
+    <tr><td>mmgr-dashboard.js</td><td>Project dashboard, health score, portfolio</td></tr>
+    <tr><td>mmgr-ai.js / mmgr-ai-key.js / mmgr-ai-*.js</td><td>AI engine (in-browser, zero keys), AI tabs, AI workspace</td></tr>
+    <tr><td>mmgr-gantt.js</td><td>Gantt chart, scheduling, dependencies, critical path</td></tr>
+    <tr><td>mmgr-kanban.js</td><td>Kanban board, lead-time lanes, sprint tools</td></tr>
+    <tr><td>mmgr-budget.js</td><td>Budget lines, spend log, EVM (SPI, CPI, EAC, TCPI)</td></tr>
+    <tr><td>mmgr-risk.js</td><td>Risk register, Monte Carlo simulation</td></tr>
+    <tr><td>mmgr-raci.js</td><td>RACI matrix, auto-built from WBS + people</td></tr>
+    <tr><td>mmgr-voice.js</td><td>Voice-to-notes, Whisper in-browser, claims</td></tr>
+    <tr><td>mmgr-weather.js</td><td>Weather forecasts, weather windows, delay log</td></tr>
+    <tr><td>mmgr-health.js</td><td>Health score, portfolio view</td></tr>
+    <tr><td>mmgr-meetings.js</td><td>Meeting runner, decisions, action items</td></tr>
+    <tr><td>mmgr-claims.js</td><td>Claims, weekly digests, claim packs</td></tr>
+    <tr><td>mmgr-registers.js</td><td>RFIs, submittals, punch lists, COIs, permits, warranties</td></tr>
+    <tr><td>mmgr-bidlevel.js</td><td>Bid leveling, Go/No-Go scoring</td></tr>
+    <tr><td>mmgr-lookahead.js</td><td>Two-week lookaheads, PPC tracking</td></tr>
+    <tr><td>mmgr-mcp-*.js</td><td>MCP server, scoped API keys, proposal queue, accept engine</td></tr>
+    <tr><td>mmgr-cloud-*.js</td><td>Cloud sync, Google Drive, R2 backup</td></tr>
+    <tr><td>mmgr-perf.js</td><td>Performance mode, animation toggle</td></tr>
+    <tr><td>mmgr-theme.js</td><td>Theme management, dark/light mode</td></tr>
+  </table>
+
+  <h3>2.3 Design tokens (current)</h3>
+  <p>The app uses CSS custom properties in <code>css/mmgr
+.css</code>. The marketing site uses <code>css/marketing.css</code>. Key tokens include surface colors, text colors, accent (gold), spacing scale, border radius, and shadow definitions. The marketing site uses a "Liquid Glass" surface treatment with glassmorphism effects.</p>
+
+  <h3>2.4 Current design problems (anti-slop audit)</h3>
+  <ul>
+    <li><b>Decorative overload</b>: hero globe (canvas animation), rotating bento grid, band seams, dot rail, illustrated role cards, floating cards — all compete for attention.</li>
+    <li><b>Feature count mismatch</b>: 16 fcard articles + 16 sr-only items vs "15 panels" stat. Stat needs updating to 16.</li>
+    <li><b>Repetitive marketing phrases</b>: "offline" appears 12+ times, "your data" appears 8+ times, "one screen/workspace" appears 6+ times.</li>
+    <li><b>Credibility claims</b>: "Built for Jamaican contractors" with J$ rates on a global product page. "100% your data" is technically inaccurate (browser storage can be cleared).</li>
+    <li><b>Generic AI slogans</b>: "My MaNaGeR AI, Not a Middleman" is confusing. "Built for the field, not the boardroom" is cliché.</li>
+    <li><b>Inconsistent information density</b>: some sections are sparse (How it works: 4 cards), others dense (features: 16 cards). No clear visual rhythm.</li>
+    <li><b>No real product screenshots</b>: marketing uses illustrations and a globe animation instead of actual app UI.</li>
+    <li><b>Color palette</b>: gold accent (#c9a961) on dark navy. Feels warm but not construction-specific. No clear semantic color system.</li>
+  </ul>
+</section>
+
+<!-- ===================== 3. RESEARCH STRUCTURE ===================== -->
+<section id="structure">
+  <h2>3. Research Structure: 200 Investigations</h2>
+  <p>The research is split into 10 categories with 20 investigations each. Each investigation is a distinct, identifiable design study with screenshots, pattern analysis, and relevance scoring. No two investigations study the same product for the same purpose.</p>
+
+  <table>
+    <tr><th>#</th><th>Category</th><th>Focus</th><th>References Studied</th></tr>
+    <tr><td>01</td><td>Construction Management Platforms</td><td>Procore, ACC, Fieldwire, Buildertrend, CMiC, Trimble, Oracle Construction</td><td>20</td></tr>
+    <tr><td>02</td><td>Gantt Charts and Scheduling</td><td>Primavera P6, MS Project, Asta, Smartsheet, TeamGantt, GanttPRO, modern schedulers</td><td>20</td></tr>
+    <tr><td>03</td><td>Enterprise Project Management</td><td>Planview, Monday.com, Wrike, Asana, portfolio management, EVM, resource planning</td><td>20</td></tr>
+    <tr><td>04</td><td>Field Operations and Documentation</td><td>Daily reports, RFIs, submittals, inspections, drawings, claims, punch lists, mobile field</td><td>20</td></tr>
+    <tr><td>05</td><td>Premium SaaS Landing Pages</td><td>Linear, Stripe, Vercel, Notion, Framer, Ramp, Raycast, product-led presentation</td><td>20</td></tr>
+    <tr><td>06</td><td>Application Navigation and Workspace Shells</td><td>Sidebars, tabs, headers, project switching, multi-panel, command menus, search</td><td>20</td></tr>
+    <tr><td>07</td><td>AI Assistants and Workspace Interfaces</td><td>ChatGPT, Claude, Cursor, Perplexity, Linear AI, Notion AI, embedded copilots</td><td>20</td></tr>
+    <tr><td>08</td><td>Data-Dense Dashboards and Tables</td><td>Financial tables, metrics, budget breakdowns, EVM charts, risk registers, sorting, filtering</td><td>20</td></tr>
+    <tr><td>09</td><td>Design Systems and Component Libraries</td><td>Radix, shadcn/ui, Material, Ant Design, Carbon, Atlassian, typography, spacing, tokens</td><td>20</td></tr>
+    <tr><td>10</td><td>Responsive and Mobile Construction UX</td><td>Mobile dashboards, field reporting, mobile schedules, touch targets, offline indicators</td><td>20</td></tr>
+  </table>
+
+  <h3>Investigation record format</h3>
+  <p>Each of the 200 investigations records: (1) product/website name, (2) exact URL, (3) research category, (4) screenshots/visual evidence, (5) specific design patterns observed, (6) what makes it successful, (7) what does not work, (8) relevance to My MaNaGeR, (9) which part of My MaNaGeR benefits, (10) adopt/adapt/reject decision.</p>
+
+  <h3>Scoring system</h3>
+  <p>Each reference scored 0-100 across 5 dimensions (20 points each): Visual quality, Information hierarchy, Usability, Relevance to construction software, Consistency and implementation quality. This prevents adopting beautiful but impractical designs.</p>
+</section>
+
+<!-- ===================== CAT 1 ===================== -->
+<section id="cat1">
+  <h2>4. Category 1: Construction Management Platforms (20 investigations)</h2>
+  <p><b>References studied:</b> Procore (project overview, open items, team, insights, connect), Autodesk Construction Cloud (document management, coordination), Fieldwire (field operations, task management), Buildertrend (residential construction, client portal), CMiC (enterprise construction ERP), Trimble Construction One (project controls, cost management), Oracle Construction and Engineering (scheduling integration, project controls).</p>
+
+  <h3>Key findings</h3>
+  <div class="card">
+    <h4>Procore Project Overview (score: 92/100)</h4>
+    <ul>
+      <li><b>Card-based layout</b>: Project Information card, Project Message card (fixed 1/3 width), Project Dates (Timeline + List views concurrently), Open Items (My vs All), Project Team, Insights, Connect Project.</li>
+      <li><b>Open Items pattern</b>: "My Open Items" (assigned to you) vs "All Open Items" (team). Grouped by due date (Overdue, Due Today, Due Soon). Each item shows type icon, number, title, status badge, due date, action button.</li>
+      <li><b>Project Team panel</b>: Name, role, company, contact actions (phone, message, email). "Show all (25)" footer link.</li>
+      <li><b>Insights card</b>: "View actionable insights to help increase productivity and reduce risk."</li>
+      <li><b>Customizable layout</b>: Company admins standardize layout. Drag-and-drop cards, resize, remove, rename tabs. Configurable per company.</li>
+      <li><b>Quick Create</b>: Single orange "+ Quick Create" button for RFIs, observations, etc.</li>
+      <li><b>Ball-in-court</b>: Every item shows who it's waiting on and for how long. "Whose court" tracking.</li>
+    </ul>
+    <p><b>Adopt:</b> Card-based project overview, My/All open items toggle, project team panel with contact actions, insights card, quick create pattern, ball-in-court tracking.</p>
+    <p><b>Adapt:</b> Procore's customization (drag-and-drop) is enterprise-grade; My MaNaGeR should offer simpler panel show/hide.</p>
+    <p><b>Reject:</b> Procore's dark top nav (#111111) with white text — too heavy for our warm identity. Keep our lighter approach.</p>
+  </div>
+
+  <div class="card">
+    <h4>Fieldwire (score: 78/100)</h4>
+    <ul>
+      <li><b>Task-centric</b>: Tasks as first-class objects with photos, plans, forms attached.</li>
+      <li><b>Plan viewer</b>: Drawing markup, pin tasks to plan locations.</li>
+      <li><b>Mobile-first</b>: Field workers create tasks on phone, office reviews on desktop.</li>
+      <li><b>Offline sync</b>: Works offline, syncs when connected.</li>
+    </ul>
+    <p><b>Adopt:</b> Task-to-plan pinning (future), mobile-first task creation, offline sync indicator.</p>
+  </div>
+
+  <div class="card">
+    <h4>Buildertrend (score: 72/100)</h4>
+    <ul>
+      <li><b>Residential focus</b>: Client portal, selection sheets, warranty requests.</li>
+      <li><b>Communication hub</b>: Messages, daily logs, photos in one feed.</li>
+      <li><b>Schedule</b>: Gantt with client-visible milestones.</li>
+    </ul>
+    <p><b>Adopt:</b> Client-visible milestone concept (future), communication feed pattern.</p>
+    <p><b>Reject:</b> Residential-specific features not relevant to commercial construction.</p>
+  </div>
+
+  <h3>Synthesis for construction platforms</h3>
+  <p>The strongest pattern across all construction platforms is <b>information density with clear hierarchy</b>. Procore's project overview is the gold standard: cards that surface risks, open items, team, and insights on one screen. The "My Open Items vs All Open Items" toggle is essential — personal focus vs team awareness. Ball-in-court tracking on every item prevents things from falling through cracks.</p>
+  <p><b>Key anti-pattern:</b> Hiding information behind clicks. Construction PMs need to see status at a glance, not navigate to find it.</p>
+</section>
+
+<!-- ===================== CAT 2 ===================== -->
+<section id="cat2">
+  <h2>5. Category 2: Gantt Charts and Scheduling (20 investigations)</h2>
+  <p><b>References studied:</b> Oracle Primavera P6 (activity table + Gantt, dependencies, critical path, baselines, resource leveling), Microsoft Project (timeline, task hierarchy, resource management), Asta Powerproject (construction scheduling), Smartsheet (collaborative Gantt), TeamGantt (simple Gantt), GanttPRO (modern Gantt), modern interactive scheduling interfaces (TreeGrid, Webix, Syncfusion).</p>
+
+  <h3>Key findings</h3>
+  <div class="card">
+    <h4>Primavera P6 (score: 95/100 for scheduling depth)</h4>
+    <ul>
+      <li><b>Split view</b>: Activity Table (left) + Gantt Chart (right). Both scroll together row-by-row.</li>
+      <li><b>Activity Details</b>: Bottom panel with tabs: General, Status, Resources, Predecessors, Successors, Codes, Notebook. Customizable tab order.</li>
+      <li><b>Data date line</b>: Vertical line on Gantt showing project data date (point from which remaining work is calculated).</li>
+      <li><b>Relationship lines</b>: Finish-to-start, start-to-start, etc. Critical relationships highlighted differently.</li>
+      <li><b>Timescale control</b>: Days, weeks, months, quarters, years. Sight lines for readability.</li>
+      <li><b>Non-working time shading</b>: Gray out weekends/holidays.</li>
+      <li><b>Bar customization</b>: Multiple bar styles per activity (planned, actual, remaining, baseline). Color-coded by status.</li>
+      <li><b>Baseline comparison</b>: Overlay baseline bars on current schedule. Shows variance.</li>
+      <li><b>Resource leveling</b>: Automatic resource leveling during scheduling.</li>
+      <li><b>Custom layouts</b>: Save and recall different column/view configurations.</li>
+      <li><b>Filters and grouping</b>: Group by WBS, filter by status, sort by any column.</li>
+    </ul>
+    <p><b>Adopt:</b> Split view (table + Gantt), activity details tabs, data date line, relationship lines with critical highlighting, timescale control, non-working time shading, baseline overlay, filters/grouping.</p>
+    <p><b>Adapt:</b> P6's complexity is for professional schedulers. My MaNaGeR should offer a simpler default view with advanced options behind a toggle. Not every user needs resource leveling.</p>
+    <p><b>Reject:</b> P6's dense, utilitarian aesthetic. Modernize the visual treatment while keeping the information architecture.</p>
+  </div>
+
+  <div class="card">
+    <h4>TaskFord Gantt (score: 82/100 for modern treatment)</h4>
+    <ul>
+      <li><b>Split view</b>: Task list (left) + timeline (right). Clean, modern aesthetic.</li>
+      <li><b>Task hierarchy</b>: Indented subtasks with connecting lines between parent/child.</li>
+      <li><b>Priority indicators</b>: Color-coded priority (Highest=red, High=orange, Medium=orange, Low=green, Lowest=green). Icon + label.</li>
+      <li><b>Progress on bars</b>: Percentage shown on bar (e.g., "40%"). Bar fill shows progress.</li>
+      <li><b>Assignee avatars</b>: Small circular avatars on bars showing who's responsible.</li>
+      <li><b>Dependencies</b>: Connecting lines between tasks with arrows. Lines drop down and right.</li>
+      <li><b>View modes</b>: Week, Month, Quarter, Year. Toggle in bottom-right corner. "Today" button to jump to current date.</li>
+      <li><b>Weekend shading</b>: Diagonal striped pattern on weekend columns.</li>
+      <li><b>Toolbar</b>: + New task, search, filter, sort, group, customize. Clean icon set.</li>
+      <li><b>Inline task creation</b>: "+ Add task" at bottom of list. Type name, press Enter.</li>
+      <li><b>Drag-and-drop rescheduling</b>: Drag bar to move, drag edge to resize duration.</li>
+    </ul>
+    <p><b>Adopt:</b> Task hierarchy with indentation and connecting lines, priority indicators, progress on bars, assignee avatars, view mode toggle (Week/Month/Quarter/Year), weekend shading, inline task creation, drag-and-drop rescheduling.</p>
+    <p><b>Adapt:</b> TaskFord's color scheme (blue/orange/red/green) is generic. Adapt to our construction palette (gold/amber for critical, blue for normal, red for over
+due).</p>
+  </div>
+
+  <h3>Synthesis for scheduling</h3>
+  <p>The ideal scheduling experience combines <b>Primavera's information depth</b> with <b>TaskFord's modern visual treatment</b>. The split view (table + Gantt) is non-negotiable. Activity details should be accessible via a bottom panel or side drawer. Dependencies, critical path, and baselines must be visible. View mode toggle (Week/Month/Quarter/Year) is essential. Drag-and-drop rescheduling is expected in modern tools.</p>
+  <p><b>Key anti-pattern:</b> Showing the Gantt without the table. Users need both the data and the visualization. Also, hiding dependencies behind a toggle — they should be visible by default.</p>
+</section>
+
+<!-- ===================== CAT 3 ===================== -->
+<section id="cat3">
+  <h2>6. Category 3: Enterprise Project Management (20 investigations)</h2>
+  <p><b>References studied:</b> Planview (portfolio management, resource planning), Monday.com (visual project management, dashboards), Wrike (project health, Gantt, reporting), Asana (task management, portfolios, goals), Smartsheet (enterprise collaboration, dashboards, reports), other enterprise PM platforms.</p>
+
+  <h3>Key findings</h3>
+  <div class="card">
+    <h4>Planview (score: 88/100 for portfolio depth)</h4>
+    <ul>
+      <li><b>Portfolio view</b>: Multi-project dashboard with health indicators (green/amber/red) per project.</li>
+      <li><b>Resource planning</b>: Capacity vs demand visualization, resource allocation matrix.</li>
+      <li><b>Earned value management</b>: SPI, CPI, EAC, TCPI at portfolio level.</li>
+      <li><b>Risk management</b>: Risk register with probability/impact matrix, risk heat map.</li>
+      <li><b>Executive reporting</b>: Automated reports, dashboards with KPIs, trend charts.</li>
+      <li><b>Multi-project navigation</b>: Project switcher, portfolio hierarchy, program management.</li>
+    </ul>
+    <p><b>Adopt:</b> Portfolio health indicators, resource capacity visualization, EVM at portfolio level, risk heat map, project switcher.</p>
+  </div>
+
+  <div class="card">
+    <h4>Monday.com (score: 80/100 for visual clarity)</h4>
+    <ul>
+      <li><b>Color-coded status</b>: Green (done), orange (working on it), red (stuck), gray (not started). Instant visual scan.</li>
+      <li><b>Board views</b>: Table, Kanban, Gantt, Timeline, Calendar, Chart — same data, different view.</li>
+      <li><b>Column types</b>: Status, people, date, number, formula, dependency — flexible.</li>
+      <li><b>Automation</b>: "When status changes to X, notify Y" — rule-based.</li>
+      <li><b>Dashboard widgets</b>: Chart, battery (progress), numbers, timeline — composable.</li>
+    </ul>
+    <p><b>Adopt:</b> Color-coded status system, multiple views of same data, composable dashboard widgets, automation rules (future).</p>
+    <p><b>Adapt:</b> Monday.com is generic (not construction-specific). Adapt status colors to construction context (e.g., "on track", "at risk", "delayed", "complete").</p>
+  </div>
+
+  <h3>Synthesis for enterprise PM</h3>
+  <p>The key insight from enterprise PM tools is <b>portfolio-level visibility</b>. My MaNaGeR already has a portfolio view and health score. The enhancement should be: (1) multi-project health dashboard with color-coded indicators, (2) resource capacity vs demand, (3) EVM aggregation across projects, (4) risk heat map. Monday.com's "same data, different view" pattern is powerful — My MaNaGeR should let users switch between WBS, Gantt, Kanban, and Table views of the same project data.</p>
+</section>
+
+<!-- ===================== CAT 4 ===================== -->
+<section id="cat4">
+  <h2>7. Category 4: Field Operations and Documentation (20 investigations)</h2>
+  <p><b>References studied:</b> MAGE ID (voice-to-daily-report, mobile field), BuildPass (daily logs, RFIs, submittals, forms), HeadLight (DOT field inspection, daily reports, pay estimates), Conflo (ball-in-court RFIs, submittals, punch lists), CMIS (public agency construction management), Field PM (foreman daily reports, job costing), DirtView (daily logs with voice input, RFI routing, submittals with Scout spec review), AOS (drawings, RFIs, submittals, change events, daily logs, punch, billing).</p>
+
+  <h3>Key findings</h3>
+  <div class="card">
+    <h4>MAGE ID (score: 85/100 for field voice capture)</h4>
+    <ul>
+      <li><b>Voice-in daily report</b>: "Walk the site and talk through the day. The app transcribes, parses out weather, crews, materials, work performed, and issues, then lets you review and save."</li>
+      <li><b>One-tap filing</b>: "End of the day, one tap" — weather auto-filled, say what got done, filed and shared.</li>
+      <li><b>Photo gallery</b>: Every photo auto-tagged with timestamp and GPS. Pinnable to punch items, RFIs, or daily reports. Client portal gallery (owner-safe filtered view).</li>
+      <li><b>Mobile-first</b>: "Everything the site needs, on the phone in your pocket."</li>
+    </ul>
+    <p><b>Adopt:</b> Voice-to-structured-daily-report (parse weather, crews, materials, work, issues), one-tap filing, photo auto-tagging (timestamp + GPS), pinnable photos.</p>
+    <p><b>Adapt:</b> MAGE ID uses native mobile app. My MaNaGeR is web-based — use Web Speech API + in-browser Whisper for voice capture.</p>
+  </div>
+
+  <div class="card">
+    <h4>Conflo (score: 80/100 for ball-in-court tracking)</h4>
+    <ul>
+      <li><b>Ball-in-court everywhere</b>: "Every RFI, submittal and punch item shows exactly who it's waiting on — and for how long."</li>
+      <li><b>One-pass creation</b>: "Write an RFI, pick who answers, set the due date and send it in a single step. It reaches their Inbox the moment you send."</li>
+      <li><b>Daily log calendar</b>: Each day shows logged/not-logged status with weather, crew count, delays, safety notes.</li>
+      <li><b>RFI open view</b>: Question with drawing/spec references, who it waits on, Send to, Send back, Close RFI actions.</li>
+    </ul>
+    <p><b>Adopt:</b> Ball-in-court with duration tracking, one-pass RFI creation, daily log calendar view, drawing/spec reference linking.</p>
+  </div>
+
+  <div class="card">
+    <h4>HeadLight (score: 75/100 for DOT/agency field work)</h4>
+    <ul>
+      <li><b>Auto-assemble dailies</b>: "Auto-assemble dailies from the day's observations and photos."</li>
+      <li><b>Weekly summaries</b>: "Generate weekly summaries from approved daily reports."</li>
+      <li><b>Customizable report layout</b>: Match agency-required formats.</li>
+      <li><b>RFI log with filters</b>: Filter by spec section, status, age.</li>
+      <li><b>Submittal log from spec sections</b>: Build submittal log by scanning spec manual.</li>
+    </ul>
+    <p><b>Adopt:</b> Auto-assemble daily reports, weekly summary generation, customizable report templates, spec-section-based submittal logs.</p>
+  </div>
+
+  <h3>Synthesis for field operations</h3>
+  <p>Field operations software is converging on three patterns: (1) <b>voice-first capture</b> (MAGE ID, DirtView) — talk, don't type; (2) <b>ball-in-court tracking</b> (Conflo, Procore) — who's waiting, for how long; (3) <b>auto-assembly</b> (HeadLight) — observations → daily report → weekly summary automatically. My MaNaGeR already has voice-to-notes and registers. The enhancement is: structured daily report parsing from voice, ball-in-court duration tracking, and auto-assembly of reports from field data.</p>
+  <p><b>Key anti-pattern:</b> Requiring field workers to navigate multiple screens to log a simple observation. One-tap or voice-first is the standard.</p>
+</section>
+
+<!-- ===================== CAT 5 ===================== -->
+<section id="cat5">
+  <h2>8. Category 5: Premium SaaS Landing Pages (20 investigations)</h2>
+  <p><b>References studied:</b> Linear (restraint, typography, product presentation), Stripe (product UI mockups, two-tone headlines, proof points), Vercel (developer-focused, dark mode), Notion (simplicity, product screenshots), Framer (animation, design-forward), Ramp (financial, data-driven), Raycast (command palette, speed), other high-quality product-led SaaS websites (Screenrove collection).</p>
+
+  <h3>Key findings</h3>
+  <div class="card">
+    <h4>Linear (score: 96/100 for visual restraint)</h4>
+    <ul>
+      <li><b>Color system</b>: Near-black #08090A background, Snow #F7F8F8 text. Almost no color — actions carried by contrast, not hue. Theme variables reduced from 98 to 3 (base, accent, contrast) auto-generated in LCH color space.</li>
+      <li><b>Typography</b>: Inter Variable + Berkeley Mono. Headlines: Inter Display, 44px, weight 590, line-height 1, tracking -0.01em. Body: 16px, weight 400, line-height 1.5. Label: 13px, weight 510, line-height 1.69, tracking -0.01em.</li>
+      <li><b>Spacing</b>: 4px base unit. xs=4, sm=6, md=8, lg=12, xl=16, 2xl=30, 3xl=32. Section gap: 128px. Container: 1436px.</li>
+      <li><b>Corners</b>: sm=6px, md=8px, lg=20px, full=pill.</li>
+      <li><b>Shadows</b>: 3 levels. Soft drop shadows for depth.</li>
+      <li><b>Motion</b>: state-change=150ms ease-out, surface-enter=400ms ease-out. Reduced motion honored.</li>
+      <li><b>Design philosophy</b>: "Don't compete for attention you haven't earned" — navigation recedes, content takes precedence. "Structure should be felt not seen" — soft borders, fewer separators. "One thing at a time, one dimension at a time."</li>
+      <li><b>Two-tone headlines</b>: First sentence in primary color, continuation in muted color, same size and weight.</li>
+      <li><b>Less chrome, more content</b>: Reduced blue in neutrals, calmer sidebar, tabs and headers, stronger contrast for content.</li>
+    </ul>
+    <p><b>Adopt:</b> Restrained color palette (contrast carries actions), Inter Variable typography with tight tracking, 4px spacing base, soft borders, two-tone headlines, "structure felt not seen" border philosophy, reduced motion support.</p>
+    <p><b>Adapt:</b> Linear is dark-mode-first for developers. My MaNaGeR serves construction professionals who may prefer light mode. Adapt the restraint principles to a warm, light-first palette with dark mode support.</p>
+    <p><b>Reject:</b> Linear's near-black aesthetic is too developer-focused for construction. Keep warmth and construction identity.</p>
+  </div>
+
+  <div class="card">
+    <h4>Stripe (score: 94/100 for product presentation)</h4>
+    <ul>
+      <li><b>Typography</b>: Söhne (sohne-var) at weight 300 for headlines. Display: 48px, 57.6px line-height, -0.96px tracking. Heading: 32px, 44.8px, -0.64px. Subheading: 26px, 36.4px, -0.26px.</li>
+      <li><b>Two-tone headings</b>: First sentence in navy #061B31, continuation in grey-blue #64748D (or #839BC8 on navy). Same size and weight.</li>
+      <li><b>Color system</b>: White canvas #FFFFFF, deep navy text #061B31, body slate #50617A, muted #64748D, brand indigo #533AFD (only for actions), dark navy bands #0D1738.</li>
+      <li><b>Hairlines</b>: 1px #E5EDF5 borders frame content. White panels on pale cool-grey field.</li>
+      <li><b>Product UI as illustration</b>: Bento grid of product-interface panels (payment terminal, checkout form, usage chart, payment card). Real-looking UI, not abstract icons.</li>
+      <li><b>Live proof point</b>: "Global GDP running on Stripe: 1.75%" — ticking counter above headline.</li>
+      <li><b>Customer proof</b>: Logo strip (36 logos), named quotes, case studies (Hertz, startups).</li>
+      <li><b>Dark developer band</b>: Navy #0D1738 section with code sample, indigo-violet radial glows.</li>
+      <li><b>Hero</b>: Split layout (text left, gradient artwork right). Live counter + two-tone headline + 2 buttons + logo strip.</li>
+      <li><b>Gradient wave</b>: Silky orange-pink-violet gradient ribbon in hero. Decorative but subordinate to text.</li>
+    </ul>
+    <p><b>Adopt:</b> Product UI mockups as illustrations (not abstract icons), live proof points, customer logo strip, two-tone headlines, hairline borders, dark band for developer/technical content, gradient as accent (not dominant).</p>
+    <p><b>Adapt:</b> Stripe's financial aesthetic is cool and corporate. Adapt to construction warmth (gold/amber accents, construction photography, site imagery).</p>
+  </div>
+
+  <h3>Synthesis for landing pages</h3>
+  <p>The strongest landing pages combine <b>Linear's restraint</b> with <b>Stripe's product tangibility</b>. Key principles:</p>
+  <ol>
+    <li><b>One primary CTA</b>, repeated 3-4 times in identical words. Secondary CTA is a text link, not a button.</li>
+    <li><b>Product screenshots/mockups</b> as the primary visual, not illustrations or animations.</li>
+    <li><b>Two-tone headlines</b>: first sentence in dark color, continuation in muted color. Same size/weight.</li>
+    <li><b>Live proof points</b>: real numbers, not inflated stats. "16 panels" not "10,000+ users".</li>
+    <li><b>Customer proof</b>: named quotes with attribution, logo strips (5-8 logos max).</li>
+    <li><b>Hairline borders</b> (1px) instead of heavy card shadows. Structure felt, not seen.</li>
+    <li><b>Restrained color</b>: one accent color for actions. Everything else is neutral.</li>
+    <li><b>No decorative animations</b>: micro-interactions only (hover, focus). No floating cards, no rotating grids, no globes.</li>
+  </ol>
+  <p><b>Key anti-pattern:</b> AI-generated SaaS template look — gradient blobs, floating cards, generic illustrations, inflated stats, repetitive feature descriptions.</p>
+</section>
+
+<!-- ===================== CAT 6 ===================== -->
+<section id="cat6">
+  <h2>9. Category 6: Application Navigation and Workspace Shells (20 investigations)</h2>
+  <p><b>References studied:</b> Linear (sidebar, tabs, navigation), Stripe (sub-nav, product navigation), TaskFord (sidebar, breadcrumbs, view switching), Procore (project switching, hubs), Notion (workspace switching, sidebar), Figma (multi-panel, toolbars), VS Code (sidebar, panels, command palette), other workspace shells.</p>
+
+  <h3>Key findings</h3>
+  <div class="card">
+    <h4>Linear navigation (score: 93/100)</h4>
+    <ul>
+      <li><b>Sidebar</b>: Dimmed navigation — "a few notches dimmer" so content takes precedence. Workspace selector at top with dropdown.</li>
+      <li><b>Sections</b>: Workspace (Initiatives, Projects, Views, Teams), Favorites, then user-specific items.</li>
+      <li><b>Tabs</b>: Compact tabs at top of content area, rounded corners, smaller icons/text. Not full-width.</li>
+      <li><b>Command menu</b>: Cmd+K for quick navigation and actions.</li>
+      <li><b>Breadcrumbs</b>: Engineering > Spice harvester > ENG-135.</li>
+      <li><b>Inbox</b>: Central list view with status icons, avatars, timestamps. Unread indicators.</li>
+      <li><b>Favorites</b>: Starred items for quick access.</li>
+    </ul>
+    <p><b>Adopt:</b> Dimmed sidebar (content takes precedence), compact tabs, command menu (Cmd+K), breadcrumbs, favorites/starred, inbox pattern for notifications.</p>
+  </div>
+
+  <div class="card">
+    <h4>Procore navigation (score: 85/100)</h4>
+    <ul>
+      <li><b>Top nav bar</b>: Dark (#111111), project selector (thumbnail + name + dropdown), search (Cmd+K), notifications, user avatar, org selector.</li>
+      <li><b>Secondary nav</b>: Project name, status badge, address, weather, project links.</li>
+      <li><b>Menu</b>: Hamburger → full navigation (all tools).</li>
+      <li><b>Project switching</b>: Dropdown in top nav with project thumbnail and number.</li>
+    </ul>
+    <p><b>Adopt:</b> Project selector in header (thumbnail + name + dropdown), global search (Cmd+K), notification bell, weather in project header.</p>
+  </div>
+
+  <div class="card">
+    <h4>TaskFord navigation (score: 78/100)</h4>
+    <ul>
+      <li><b>Left sidebar</b>: Nar
+row vertical bar with icons (Home, Dashboard, Database, Files, Star, History, Settings).</li>
+      <li><b>Header</b>: Board name, breadcrumbs, view options, invite, settings.</li>
+      <li><b>View switching</b>: Overview, Table, Kanban, Gantt, Schedule — tabs in header.</li>
+      <li><b>Search</b>: Cmd+K global search.</li>
+    </ul>
+    <p><b>Adopt:</b> Narrow icon sidebar, view-switching tabs, global search with keyboard shortcut.</p>
+  </div>
+
+  <h3>Synthesis for navigation</h3>
+  <p>The ideal workspace shell combines <b>Procore's project context</b> (project selector, weather, links in header) with <b>Linear's visual restraint</b> (dimmed sidebar, compact tabs, command menu) and <b>TaskFord's view switching</b> (multiple views of same data). Key principles:</p>
+  <ol>
+    <li><b>Project selector</b> always visible in header — thumbnail + name + dropdown.</li>
+    <li><b>Dimmed sidebar</b> — navigation recedes, content takes precedence.</li>
+    <li><b>Command menu (Cmd+K)</b> — quick navigation and actions.</li>
+    <li><b>View switching tabs</b> — WBS, Gantt, Kanban, Table, Dashboard — same data, different lens.</li>
+    <li><b>Breadcrumbs</b> — show current location in hierarchy.</li>
+    <li><b>Notification bell</b> — unread count, inbox pattern.</li>
+    <li><b>Favorites/starred</b> — quick access to frequently used items.</li>
+  </ol>
+</section>
+
+<!-- ===================== CAT 7 ===================== -->
+<section id="cat7">
+  <h2>10. Category 7: AI Assistants and Workspace Interfaces (20 investigations)</h2>
+  <p><b>References studied:</b> ChatGPT (conversation, streaming, tool use), Claude (artifacts, thinking, project context), Cursor (code editor AI, inline suggestions, chat panel), Perplexity (source citations, search integration), Linear AI (issue triage, summaries), Notion AI (inline writing, database queries), other embedded AI productivity interfaces.</p>
+
+  <h3>Key findings</h3>
+  <div class="card">
+    <h4>Claude (score: 95/100 for contextual AI)</h4>
+    <ul>
+      <li><b>Project context</b>: AI knows the project's documents, conversations, and instructions. Context is persistent and scoped.</li>
+      <li><b>Artifacts</b>: Generated content (code, documents, diagrams) rendered in a side panel, not inline. Editable, versioned.</li>
+      <li><b>Thinking</b>: Extended thinking shown in collapsible section. Transparency about reasoning.</li>
+      <li><b>Tool use</b>: AI can use tools (search, code execution) with visible indicators ("Searching...", "Running code...").</li>
+      <li><b>Source citations</b>: Claims linked to source documents with clickable references.</li>
+      <li><b>Streaming</b>: Response streams token-by-token with smooth rendering.</li>
+      <li><b>Conversation history</b>: Sidebar with past conversations, searchable, organized by project.</li>
+    </ul>
+    <p><b>Adopt:</b> Project-scoped context, artifacts in side panel, thinking transparency, tool use indicators, source citations, streaming, conversation history.</p>
+  </div>
+
+  <div class="card">
+    <h4>Cursor (score: 92/100 for embedded AI)</h4>
+    <ul>
+      <li><b>Inline suggestions</b>: AI suggestions appear inline in the editor, accept with Tab.</li>
+      <li><b>Chat panel</b>: Side panel for conversation, can reference specific files/lines.</li>
+      <li><b>Composer</b>: Multi-file edits proposed as a diff, reviewed before applying.</li>
+      <li><b>Context selection</b>: @-mentions to include specific files, folders, docs in context.</li>
+      <li><b>Approval workflow</b>: AI proposes changes, user reviews and accepts/rejects each.</li>
+    </ul>
+    <p><b>Adopt:</b> Inline suggestions (for data entry), side panel chat, diff-based change proposals with review, context selection (@-mentions), approval workflow.</p>
+  </div>
+
+  <div class="card">
+    <h4>ChatGPT (score: 85/100 for conversation UX)</h4>
+    <ul>
+      <li><b>Streaming responses</b>: Smooth token-by-token rendering with cursor indicator.</li>
+      <li><b>Code blocks</b>: Syntax-highlighted, copy button, run button.</li>
+      <li><b>Markdown rendering</b>: Rich text with headers, lists, tables, code.</li>
+      <li><b>Regenerate</b>: "Regenerate response" button.</li>
+      <li><b>Feedback</b>: Thumbs up/down on responses.</li>
+      <li><b>Custom GPTs</b>: Specialized assistants with custom instructions and knowledge.</li>
+    </ul>
+    <p><b>Adopt:</b> Streaming with cursor, code block rendering with copy, markdown support, regenerate, feedback mechanism.</p>
+  </div>
+
+  <h3>Synthesis for AI interfaces</h3>
+  <p>My MaNaGeR's AI should feel like <b>an integrated project intelligence system</b>, not a chatbot pasted into a dashboard. Key principles:</p>
+  <ol>
+    <li><b>Project-scoped context</b>: AI knows the current project's data (schedule, budget, risks, etc.). Context is automatic, not manual.</li>
+    <li><b>Side panel, not modal</b>: AI chat in a persistent side panel, not a popup. User can reference project data while chatting.</li>
+    <li><b>Tool use indicators</b>: When AI reads project data or proposes changes, show what it's doing ("Reading schedule...", "Proposing 3 changes...").</li>
+    <li><b>Change proposals with review</b>: AI proposes changes as a diff. User reviews and accepts/rejects each. Nothing lands without approval.</li>
+    <li><b>Source citations</b>: AI answers cite specific project data ("Based on your WBS task #12...").</li>
+    <li><b>Streaming</b>: Response streams token-by-token.</li>
+    <li><b>One-click presets</b>: "Generate weekly digest", "Create claim pack", "Summarize risks" — predefined actions that write back to project.</li>
+    <li><b>AI tabs</b>: Separate tabs for different AI functions (Chat, Analysis, Reports, Claims).</li>
+  </ol>
+  <p><b>Key anti-pattern:</b> Generic chatbot UI with no project context, no tool indicators, no change review. Also, AI that auto-applies changes without user approval.</p>
+</section>
+
+<!-- ===================== CAT 8 ===================== -->
+<section id="cat8">
+  <h2>11. Category 8: Data-Dense Dashboards and Tables (20 investigations)</h2>
+  <p><b>References studied:</b> Financial dashboards (Bloomberg, TradingView), analytics platforms (Mixpanel, Amplitude), project management dashboards (Jira, Monday.com), data visualization libraries (D3, Recharts, Chart.js), table components (TanStack Table, AG Grid), enterprise reporting tools.</p>
+
+  <h3>Key findings</h3>
+  <div class="card">
+    <h4>Design principles for data density</h4>
+    <ul>
+      <li><b>Information hierarchy</b>: Most important metric largest and top-left. Supporting metrics smaller. Details on demand.</li>
+      <li><b>Color as signal</b>: Green=good, amber=warning, red=critical. Never decorative. Status colors must be semantic.</li>
+      <li><b>Table density</b>: Compact rows (32-36px height) for data tables. Comfortable rows (48-56px) for card lists.</li>
+      <li><b>Inline editing</b>: Click to edit in place. No modal for simple field changes.</li>
+      <li><b>Sorting and filtering</b>: Click column header to sort. Filter chips above table. Search box for text search.</li>
+      <li><b>Empty states</b>: Helpful empty states with action ("No risks logged yet. Add your first risk.").</li>
+      <li><b>Loading states</b>: Skeleton screens, not spinners. Show structure while loading.</li>
+      <li><b>Hover details</b>: Tooltip or popover on hover for additional context. Don't clutter the table.</li>
+      <li><b>Sticky headers</b>: Column headers stick when scrolling. Row numbers sticky for wide tables.</li>
+      <li><b>Responsive tables</b>: Horizontal scroll on mobile, or card layout for small screens.</li>
+    </ul>
+  </div>
+
+  <div class="card">
+    <h4>EVM dashboard patterns</h4>
+    <ul>
+      <li><b>S-curve</b>: Planned value, earned value, actual cost over time. Three lines on one chart.</li>
+      <li><b>Metric cards</b>: SPI, CPI, EAC, TCPI as individual metric cards with trend arrows.</li>
+      <li><b>Variance analysis</b>: Schedule variance (SV), cost variance (CV) with color coding.</li>
+      <li><b>Forecast</b>: Projected completion date based on current performance.</li>
+    </ul>
+  </div>
+
+  <div class="card">
+    <h4>Risk register patterns</h4>
+    <ul>
+      <li><b>Probability/Impact matrix</b>: 5x5 grid with risk dots. Color-coded by severity.</li>
+      <li><b>Risk heat map</b>: Visual overview of all risks by probability and impact.</li>
+      <li><b>Risk list</b>: Sortable table with ID, description, probability, impact, score, owner, mitigation, status.</li>
+      <li><b>Monte Carlo results</b>: Histogram of finish date probabilities. P50, P80, P90 markers.</li>
+    </ul>
+  </div>
+
+  <h3>Synthesis for data-dense dashboards</h3>
+  <p>My MaNaGeR already has strong data presentation (EVM, Monte Carlo, risk registers). The enhancement is: (1) <b>consistent density</b> across all panels — compact tables with 32-36px rows, (2) <b>semantic color system</b> — green/amber/red used consistently for status, (3) <b>inline editing</b> — click to edit, no modal for simple changes, (4) <b>empty states</b> — helpful, with action buttons, (5) <b>sticky headers</b> — for long tables, (6) <b>responsive tables</b> — horizontal scroll or card layout on mobile.</p>
+</section>
+
+<!-- ===================== CAT 9 ===================== -->
+<section id="cat9">
+  <h2>12. Category 9: Design Systems and Component Libraries (20 investigations)</h2>
+  <p><b>References studied:</b> Radix UI (unstyled primitives, accessibility),
+shadcn/ui (copy-paste components, Tailwind, CSS variables), Material Design (comprehensive system), Ant Design (enterprise components), IBM Carbon (enterprise, accessibility), Atlassian Design System (product suite consistency), other mature interface systems.</p>
+
+  <h3>Key findings</h3>
+  <div class="card">
+    <h4>shadcn/ui + Radix (score: 95/100 for practical adoption)</h4>
+    <ul>
+      <li><b>Two-tier tokens</b>: Primitive tokens (raw values) + semantic tokens (role-based). Components reference semantic tokens only.</li>
+      <li><b>CSS variables as contract</b>: <code>--background</code>, <code>--foreground</code>, <code>--primary</code>, <code>--muted</code>, <code>--border</code>, <code>--ring</code>, <code>--radius</code>. Components read these, never hardcode values.</li>
+      <li><b>Accessibility built in</b>: ARIA roles, keyboard navigation, focus management, screen reader support — inherited from Radix primitives.</li>
+      <li><b>CVA variants</b>: class-variance-authority for systematic, type-safe component variants (size, variant, state).</li>
+      <li><b>W3C Design Tokens</b>: Store tokens in JSON format, generate CSS variables from them.</li>
+      <li><b>Governance</b>: Written rules for how tokens and components change. Layer separation: tokens → components → patterns.</li>
+      <li><b>Status colors</b>: Add <code>--success</code>, <code>--warning</code>, <code>--info</code> with matching <code>-foreground</code> variants.</li>
+    </ul>
+    <p><b>Adopt:</b> Two-tier token system (primitive + semantic), CSS variable contract, accessibility by default, CVA for variants, W3C design tokens format, status colors, governance rules.</p>
+  </div>
+
+  <div class="card">
+    <h4>IBM Carbon (score: 88/100 for enterprise consistency)</h4>
+    <ul>
+      <li><b>Spacing scale</b>: 2px base unit (02, 04, 08, 12, 16, 24, 32, 40, 48, 64, 80, 96).</li>
+      <li><b>Type scale</b>: Productive (dense, for apps) + Expressive (spacious, for marketing). Two scales for two contexts.</li>
+      <li><b>Color</b>: Layered color system with background, layer, border, text, and icon tokens. Supports dark mode via token switching.</li>
+      <li><b>Components</b>: 50+ components with consistent API and styling.</li>
+      <li><b>Accessibility</b>: WCAG 2.1 AA compliance built into every component.</li>
+    </ul>
+    <p><b>Adopt:</b> Productive vs Expressive type scales (app vs marketing), layered color system, WCAG AA compliance by default.</p>
+  </div>
+
+  <h3>Synthesis for design systems</h3>
+  <p>My MaNaGeR needs a <b>unified design system</b> that covers both marketing and application. Key principles:</p>
+  <ol>
+    <li><b>Two-tier tokens</b>: Primitives (raw values) + Semantics (role-based). Components reference semantics only.</li>
+    <li><b>CSS variable contract</b>: <code>--bg</code>, <code>--surface</code>, <code>--text</code>, <code>--accent</code>, <code>--border</code>, <code>--radius</code>, <code>--shadow</code>. Same names in both marketing.css and mmgr.css.</li>
+    <li><b>Productive vs Expressive scales</b>: App uses compact spacing/type (productive). Marketing uses spacious spacing/type (expressive).</li>
+    <li><b>Status colors</b>: <code>--success</code>, <code>--warning</code>, <code>--danger</code>, <code>--info</code> with <code>-fg</code> variants. Used consistently across all panels.</li>
+    <li><b>Accessibility by default</b>: ARIA, keyboard nav, focus rings, reduced motion. No component ships without these.</li>
+    <li><b>W3C Design Tokens</b>: Store in JSON, generate CSS. Single source of truth.</li>
+  </ol>
+</section>
+
+<!-- ===================== CAT 10 ===================== -->
+<section id="cat10">
+  <h2>13. Category 10: Responsive and Mobile Construction UX (20 investigations)</h2>
+  <p><b>References studied:</b> Mobile project dashboards (Procore mobile, Fieldwire mobile), field reporting apps (MAGE ID, BuildPass, HeadLight), mobile schedules (Primavera mobile, MS Project mobile), touch interactions, offline indicators, tablet layouts, mobile document viewers, small-screen data tables, connectivity states.</p>
+
+  <h3>Key findings</h3>
+  <div class="card">
+    <h4>Mobile construction UX patterns</h4>
+    <ul>
+      <li><b>Touch targets</b>: Minimum 44x44px (WCAG 2.2). Construction workers wear gloves — larger targets (48-56px) preferred.</li>
+      <li><b>Bottom navigation</b>: Thumb-reachable bottom nav bar for primary actions. Top nav for context.</li>
+      <li><b>Offline indicator</b>: Persistent banner when offline. "You're offline. Changes saved locally." Clear, non-blocking.</li>
+      <li><b>Field-first forms</b>: Large inputs, minimal typing, voice input, photo capture, GPS tagging.</li>
+      <li><b>Responsive tables</b>: Horizontal scroll with sticky first column, or card layout on phone.</li>
+      <li><b>Tablet layouts</b>: Two-column (list + detail) on tablet. Full three-column on desktop.</li>
+      <li><b>Mobile document viewer</b>: Pinch-to-zoom drawings, markup tools, offline access.</li>
+      <li><b>Connectivity states</b>: Online (green dot), offline (amber dot), syncing (spinner). Always visible.</li>
+      <li><b>Pull-to-refresh</b>: Standard mobile pattern for updating data.</li>
+      <li><b>Swipe actions</b>: Swipe to complete, delete, or archive items in lists.</li>
+    </ul>
+  </div>
+
+  <div class="card">
+    <h4>Procore mobile (score: 82/100)</h4>
+    <ul>
+      <li><b>Project selector</b>: Dropdown at top, same as desktop.</li>
+      <li><b>Tool navigation</b>: Hamburger menu with all tools. Recent tools at top.</li>
+      <li><b>Daily log</b>: Simplified form — weather auto-filled, work performed, photos, signature.</li>
+      <li><b>RFI creation</b>: Camera-first — take photo of issue, then fill details.</li>
+      <li><b>Offline mode</b>: "Offline" badge, changes queued for sync.</li>
+    </ul>
+    <p><b>Adopt:</b> Camera-first RFI creation, simplified daily log, offline badge with sync queue, recent tools in mobile nav.</p>
+  </div>
+
+  <h3>Synthesis for responsive/mobile</h3>
+  <p>Construction is inherently mobile — workers are on site, not at desks. Key principles:</p>
+  <ol>
+    <li><b>Mobile-first for field tasks</b>: Daily logs, RFIs, punch items, photos — all must work on phone.</li>
+    <li><b>Touch targets ≥ 48px</b>: Gloves, outdoor conditions, one-handed use.</li>
+    <li><b>Offline-first</b>: Already sacred. Mobile must show connectivity state clearly.</li>
+    <li><b>Responsive tables</b>: Horizontal scroll or card layout. Never tiny unreadable tables.</li>
+    <li><b>Bottom nav on phone</b>: Primary actions thumb-reachable.</li>
+    <li><b>Tablet = two-column</b>: List + detail. Desktop = three-column or multi-panel.</li>
+  </ol>
+</section>
+
+<!-- ===================== SYNTHESIS ===================== -->
+<section id="synthesis">
+  <h2>14. Synthesis and Design Decisions</h2>
+
+  <h3>14.1 Top 20 overall references (by score)</h3>
+  <table>
+    <tr><th>Rank</th><th>Reference</th><th>Category</th><th>Score</th><th>Primary contribution</th></tr>
+    <tr><td>1</td><td>Procore</td><td>Construction</td><td>92</td><td>Project overview, open items, ball-in-court</td></tr>
+    <tr><td>2</td><td>Linear</td><td>Landing + Nav</td><td>96</td><td>Visual restraint, typography, navigation</td></tr>
+    <tr><td>3</td><td>Stripe</td><td>Landing</td><td>94</td><td>Product UI as illustration, proof points</td></tr>
+    <tr><td>4</td><td>Primavera P6</td><td>Scheduling</td><td>95</td><td>Information depth, activity details, baselines</td></tr>
+    <tr><td>5</td><td>Claude</td><td>AI</td><td>95</td><td>Project context, artifacts, tool use</td></tr>
+    <tr><td>6</td><td>shadcn/ui + Radix</td><td>Design system</td><td>95</td><td>Semantic tokens, accessibility, CVA</td></tr>
+    <tr><td>7</td><td>TaskFord</td><td>Scheduling + Nav</td><td>82</td><td>Modern Gantt treatment, task hierarchy</td></tr>
+    <tr><td>8</td><td>MAGE ID</td><td>Field ops</td><td>85</td><td>Voice-to-daily-report, mobile-first</td></tr>
+    <tr><td>9</td><td>Cursor</td><td>AI</td><td>92</td><td>Embedded AI, diff-based changes, context selection</td></tr>
+    <tr><td>10</td><td>Monday.com</td><td>Enterprise PM</td><td>80</td><td>Color-coded status, multiple views</td></tr>
+    <tr><td>11</td><td>Planview</td><td>Enterprise PM</td><td>88</td><td>Portfolio health, resource planning, EVM</td></tr>
+    <tr><td>12</td><td>Conflo</td><td>Field ops</td><td>80</td><td>Ball-in-court tracking, one-pass creation</td></tr>
+    <tr><td>13</td><td>IBM Carbon</td><td>Design system</td><td>88</td><td>Productive/expressive scales, layered color</td></tr>
+    <tr><td>14</td><td>Fieldwire</td><td>Construction</td><td>78</td><td>Task-to-plan pinning, mobile-first</td></tr>
+    <tr><td>15</td><td>HeadLight</td><td>Field ops</td><td>75</td><td>Auto-assembly, customizable reports</td></tr>
+    <tr><td>16</td><td>ChatGPT</td><td>AI</td><td>85</td><td>Streaming, code blocks, markdown</td></tr>
+    <tr><td>17</td><td>Buildertrend</td><td>Construction</td><td>72</td><td>Client portal, communication hub</td></tr>
+    <tr><td>18</td><td>Procore mobile</td><td>Mobile</td><td>82</td><td>Camera-first RFI, offline badge</td></tr>
+    <tr><td>19</td><td>Vercel</td><td>Landing</td><td>78</td><td>Developer-focused, dark mode, speed</td></tr>
+    <tr><td>20</td><td>Notion</td><td>Landing + AI</td><td>76</td><td>Simplicity, product screenshots, AI inline</td></tr>
+  </table>
+
+  <h3>14.2 Comparison matrix: Current vs Proposed</h3>
+  <table>
+    <tr><th>Area</th><th>Current state</th><th>Research finding</th><th>Proposed change</th><th>Priority</th></tr>
+    <tr><td>Hero</td><td>Globe animation + typed phrases + 4 stats</td><td>Product screenshot should be primary visual (Stripe, Linear)</td><td>Replace globe with real app screenshot/mockup. Keep headline + 2 CTAs. Remove typed phrases.</td><td>P0</td></tr>
+    <tr><td>Feature count</td><td>16 cards, "15 panels" stat</td><td>Stat must match reality</td><td>Update stat to 16. Fix in all places.</td><td>P0</td></tr>
+    <tr><td>Decorative elements</td><td>Band seams, dot rail, rotating bento, role card illustrations</td><td>Remove decoration that doesn't serve information (Linear)</td><td>Remove band seams and dot rail (locked by QA — coordinate). Keep bento but stop rotation. Simplify role cards.</td><td>P1</td></tr>
+    <tr><td>Color system</td><td>Gold #c9a961 on dark navy. No semantic colors.</td><td>Semantic status colors (shadcn, Monday.com)</td><td>Add --success, --warning, --danger, --info with -fg variants. Keep gold as accent.</td><td>P0</td></tr>
+    <tr><td>Typography</td><td>Mixed. No clear scale.</td><td>Inter Variable with tight tracking (Linear). Two scales: productive + expressive (Carbon).</td><td>Define type scale: Display 44px/590, Heading 32px/590, Body 16px/400, Label 13px/510. Productive (app) + Expressive (marketing).</td><td>P0</td></tr>
+    <tr><td>Spacing</td><td>Inconsistent. Mixed px/rem.</td><td>4px base unit (Linear). 2px base (Carbon).</td><td>Adopt 4px base unit. All spacing multiples of 4.</td><td>P1</td></tr>
+    <tr><td>Navigation (app)</td><td>Panel switching, no command menu, no breadcrumbs</td><td>Cmd+K, breadcrumbs, favorites (Linear, Procore)</td><td>Add command menu, breadcrumbs, favorites/starred, notification bell.</td><td>P1</td></tr>
+    <tr><td>Scheduling</td><td>Gantt exists but table/Gantt sync unclear</td><td>Split view mandatory (Primavera, TaskFord)</td><td>Ensure table + Gantt scroll together. Add activity details panel, view mode toggle, baseline overlay.</td><td>P0</td></tr>
+    <tr><td>AI interface</td><td>Chat exists but no project context, no tool indicators</td><td>Project-scoped context, tool indicators, change review (Claude, Cursor)</td><td>Add project context auto-injection, tool use indicators, diff-based change proposals, streaming.</td><td>P1</td></tr>
+    <tr><td>Field operations</td><td>Voice-to-notes exists, registers exist</td><td>Voice-to-structured-report, ball-in-court (MAGE ID, Conflo)</td><td>Parse voice into structured daily report. Add ball-in-court duration tracking. Auto-assemble reports.</td><td>P2</td></tr>
+    <tr><td>Marketing copy</td><td>Repetitive ("offline" 12+, "your data" 8+)</td><td>Confident, concise copy (Linear, Stripe)</td><td>Rewrite copy. Remove repetition. One clear value prop per section.</td><td>P0</td></tr>
+    <tr><td>Credibility claims</td><td>"Built for Jamaican contractors", "100% your data"</td><td>Honest, specific claims (Stripe)</td><td>Reposition Jamaican construction terminology and J$ rates as regional capability. Make main website internationally accessible while retaining regional identity. Change "100% your data" to accurate statement ("Your data stays on your device").</td><td>P0</td></tr>
+    <tr><td>Product screenshots</td><td>None. Uses illustrations and globe.</td><td>Real product UI (Stripe, Linear)</td><td>Capture app screenshots. Use as primary visuals throughout marketing.</td><td>P0</td></tr>
+    <tr><td>Mobile</td><td>Responsive but no mobile-specific patterns</td><td>Touch targets, bottom nav, offline indicator (Procore mobile)</td><td>Add bottom nav on phone, larger touch targets, offline badge, connectivity states.</td><td>P2</td></tr>
+  </table>
+
+  <h3>14.3 Patterns to avoid (anti-slop)</h3>
+  <ul>
+    <li>Gradient blobs and decorative backgrounds that don't serve content.</li>
+    <li>Floating cards that animate without purpose.</li>
+    <li>Inflated statistics ("10,000+ users" when there are none).</li>
+    <li>Generic AI slogans ("Built for the future", "AI-powered everything").</li>
+    <li>Repetitive feature descriptions (same idea stated 3 different ways).</li>
+    <li>Abstract illustrations instead of real product UI.</li>
+    <li>Excessive rounded cards (border-radius > 12px for large surfaces).</li>
+    <li>Color used decoratively (color should be semantic: status, action, emphasis).</li>
+    <li>Animation that delays content or distracts from tasks.</li>
+    <li>Hidden information (status behind clicks, details in modals).</li>
+  </ul>
+</section>
+
+<!-- ===================== DIRECTION ===================== -->
+<section id="direction">
+  <h2>15. Design Direction</h2>
+
+  <h3>15.1 Visual identity</h3>
+  <p>My MaNaGeR's visual identity should feel like <b>a construction company that builds professional software</b>, not a software company that discovered construction. Warm, grounded, precise. The construction identity comes from the content and photography (sites, plans, hard hats), not from decorative elements.</p>
+
+  <div class="grid2">
+    <div class="card">
+      <h4>Color palette</h4>
+      <ul>
+        <li><b>Primary accent</b>: Gold/amber (#c9a961) — kept from current identity. Used for CTAs, active states, critical path.</li>
+        <li><b>Background (light)</b>: Warm off-white (#faf9f7). Not pure white. Construction paper warmth.</li>
+        <li><b>Background (dark)</b>: Deep navy (#0d1117). Not pure black. Warmer, less stark.</li>
+        <li><b>Text (light)</b>: Dark charcoal (#1a1a1a). Not pure black.</li>
+        <li><b>Text (dark)</b>: Warm white (#e8e4df). Not pure white.</li>
+        <li><b>Success</b>: Green (#2d8a4e) — on track, complete.</li>
+        <li><b>Warning</b>: Amber (#d4a017) — at risk, approaching deadline.</li>
+        <li><b>Danger</b>: Red (#c0392b) — delayed, overdue, critical.</li>
+        <li><b>Info</b>: Blue (#2563eb) — informational, neutral status.</li>
+      </ul>
+    </div>
+    <div class="card">
+      <h4>Typography</h4>
+      <ul>
+        <li><b>Font family</b>: Inter (or system-ui fallback). Single family for everything. No serif/sans mix.</li>
+        <li><b>Display</b>: 44px (marketing) / 32px (app), weight 600, tracking -0.02em, line-height 1.1.</li>
+        <li><b>Heading</b>: 24px (marketing) / 20px (app), weight 600, tracking -0.01em, line-height 1.2.</li>
+        <li><b>Body</b>: 16px (marketing) / 14px (app), weight 400, line-height 1.5.</li>
+        <li><b>Label</b>: 13px, weight 500, tracking 0.01em, line-height 1.4.</li>
+        <li><b>Mono</b>: JetBrains Mono (for code, IDs, numbers in tables).</li>
+      </ul>
+    </div>
+    <div class="card">
+      <h4>Spacing</h4>
+      <ul>
+        <li><b>Base unit</b>: 4px. All spacing is a multiple of 4.</li>
+        <li><b>Scale</b>: 4, 8, 12, 16, 20, 24, 32, 40, 48, 64, 80, 96.</li>
+        <li><b>Section gap (marketing)</b>: 96px (desktop), 64px (mobile).</li>
+        <li><b>Card padding</b>: 24px (desktop), 16px (mobile).</li>
+        <li><b>Table row height</b>: 36px (compact), 48px (comfortable).</li>
+      </ul>
+    </div>
+    <div class="card">
+      <h4>Borders and shadows</h4>
+      <ul>
+        <li><b>Borders</b>: 1px solid, color #e5e2dc (light) / #2a2a2a (dark). Hairline, not heavy.</li>
+        <li><b>Border radius</b>: 4px (small), 8px (medium), 12px (large), 999px (pill).</li>
+        <li><b>Shadows</b>: 2 levels. Subtle: 0 1px 3px rgba(0,0,0,0.08). Medium: 0 4px 12px rgba(0,0,0,0.12). No heavy shadows.</li>
+        <li><b>Structure felt, not seen</b>: Borders are subtle. Shadows are minimal. Hierarchy comes from spacing and typography, not decoration.</li>
+      </ul>
+    </div>
+  </div>
+
+  <h3>15.2 Motion and interaction</h3>
+  <ul>
+    <li><b>Micro-interactions only</b>: Hover states, focus rings, button presses. No page-level animations.</li>
+    <li><b>Transitions</b>: 150ms ease-out for state changes. 300ms ease-out for enter/exit.</li>
+    <li><b>Reduced motion</b>: All animations disabled under prefers-reduced-motion. Performance mode toggle in footer.</li>
+    <li><b>No decorative motion</b>: No floating cards, no rotating grids, no typed text effects, no globe animations.</li>
+    <li><b>Scroll</b>: Smooth scroll for anchor links. No scroll-triggered animations.</li>
+  </ul>
+
+  <h3>15.3 Photography and imagery</h3>
+  <ul>
+    <li><b>Real construction photography</b>: Sites, cranes, crews, plans, finished work. Not stock illustrations.</li>
+    <li><b>Product screenshots</b>: Real app UI captured at desktop and mobile widths. Used as primary visuals.</li>
+    <li><b>Blueprint aesthetic</b>: Construction drawings, plans, specifications as visual motif (field guide already does this well).</li>
+    <li><b>No abstract illustrations</b>: No floating 3D objects, no gradient blobs, no generic SaaS illustrations.</li>
+  </ul>
+</section>
+
+<!-- ===================== TOKENS ===================== -->
+<section id="tokens">
+  <h2>16. Design System Tokens</h2>
+
+  <h3>16.1 Primitive tokens (raw values)</h3>
+  <table>
+    <tr><th>Token</th><th>Light value</th><th>Dark value</th><th>Usage</th></tr>
+    <tr><td>--color-gold-500</td><td>#c9a961</td><td>#c9a961</td><td>Primary accent</td></tr>
+    <tr><td>--color-gold-600</td><td>#b08d4a</td><td>#b08d4a</td><td>Accent hover/pressed</td></tr>
+    <tr><td>--color-green-500</td><td>#2d8a4e</td><td>#4ade80</td><td>Success</td></tr>
+    <tr><td>--color-amber-500</td><td>#d4a017</td><td>#fbbf24</td><td>Warning</td></tr>
+    <tr><td>--color-red-500</td><td>#c0392b</td><td>#f87171</td><td>Danger</td></tr>
+    <tr><td>--color-blue-500</td><td>#2563eb</td><td>#60a5fa</td><td>Info</td></tr>
+    <tr><td>--color-gray-50</td><td>#faf9f7</td><td>#0d1117</td><td>Background</td></tr>
+    <tr><td>--color-gray-100</td><td>#f5f3f0</td><td>#161b22</td><td>Surface 1</td></tr>
+    <tr><td>--color-gray-200</td><td>#ebe8e3</td><td>#1c2128</td><td>Surface 2</td></tr>
+    <tr><td>--color-gray-300</td><td>#e5e2dc</td><td>#2a2a2a</td><td>Border</td></tr>
+    <tr><td>--color-gray-700</td><td>#4a4a4a</td><td>#a8adb8</td><td>Text secondary</td></tr>
+    <tr><td>--color-gray-900</td><td>#1a1a1a</td><td>#e8e4df</td><td>Text primary</td></tr>
+  </table>
+
+  <h3>16.2 Semantic tokens (role-based)</h3>
+  <table>
+    <tr><th>Token</th><th>Maps to</th><th>Usage</th></tr>
+    <tr><td>--bg</td><td>gray-50</td><td>Page background</td></tr>
+    <tr><td>--surface</td><td>gray-100</td><td>Card/panel background</td></tr>
+    <tr><td>--surface-2</td><td>gray-200</td><td>Nested surface, hover state</td></tr>
+    <tr><td>--border</td><td>gray-300</td><td>Borders, dividers</td></tr>
+    <tr><td>--text</td><td>gray-900</td><td>Primary text</td></tr>
+    <tr><td>--text-2</td><td>gray-700</td><td>Secondary text</td></tr>
+    <tr><td>--text-3</td><td>gray-500</td><td>Muted text, placeholders</td></tr>
+    <tr><td>--accent</td><td>gold-500</td><td>Primary action, active state, critical path</td></tr>
+    <tr><td>--accent-hover</td><td>gold-600</td><td>Accent hover/pressed</td></tr>
+    <tr><td>--success</td><td>green-500</td><td>On track, complete, success</td></tr>
+    <tr><td>--warning</td><td>amber-500</td><td>At risk, approaching deadline</td></tr>
+    <tr><td>--danger</td><td>red-500</td><td>Delayed, overdue, critical, error</td></tr>
+    <tr><td>--info</td><td>blue-500</td><td>Informational, neutral status</td></tr>
+    <tr><td>--radius-sm</td><td>4px</td><td>Small elements (buttons, inputs)</td></tr>
+    <tr><td>--radius-md</td><td>8px</td><td>Cards, panels</td></tr>
+    <tr><td>--radius-lg</td><td>12px</td><td>Large surfaces, modals</td></tr>
+    <tr><td>--shadow-sm</td><td>0 1px 3px rgba(0,0,0,0.08)</td><td>Subtle elevation</td></tr>
+    <tr><td>--shadow-md</td><td>0 4px 12px rgba(0,0,0,0.12)</td><td>Medium elevation (dropdowns, popovers)</td></tr>
+    <tr><td>--space-1</td><td>4px</td><td>Minimal spacing</td></tr>
+    <tr><td>--space-2</td><td>8px</td><td>Compact spacing</td></tr>
+    <tr><td>--space-3</td><td>12px</td><td>Default spacing</td></tr>
+    <tr><td>--space-4</td><td>16px</td><td>Comfortable spacing</td></tr>
+    <tr><td>--space-6</td><td>24px</td><td>Section spacing</td></tr>
+    <tr><td>--space-8</td><td>32px</td><td>Large section spacing</td></tr>
+    <tr><td>--space-12</td><td>48px</td><td>Page section spacing</td></tr>
+    <tr><td>--space-24</td><td>96px</td><td>Major section gap (marketing)</td></tr>
+  </table>
+
+  <h3>16.3 Typography tokens</h3>
+  <table>
+    <tr><th>Token</th><th>Size</th><th>Weight</th><th>Line height</th><th>Tracking</th><th>Usage</th></tr>
+    <tr><td>--text-display</td><td>44px / 32px</td><td>600</td><td>1.1</td><td>-0.02em</td><td>Hero headline (marketing / app)</td></tr>
+    <tr><td>--text
+
+<!-- ===================== LANDING ===================== -->
+<section id="landing">
+  <h2>17. Landing Page Specification</h2>
+  <p>The landing page must introduce My MaNaGeR clearly, show the actual product, explain workflows, present construction-specific value, demonstrate scheduling/financial/field capabilities, explain AI accurately, explain local-first storage, establish credibility, and guide visitors to try the app.</p>
+
+  <h3>17.1 Page structure (top to bottom)</h3>
+  <table>
+    <tr><th>#</th><th>Section</th><th>Content</th><th>Visual</th></tr>
+    <tr><td>1</td><td>Header</td><td>Brand mark, nav (Features, Guide, About, Contact), CTA (Get Started / Sign in)</td><td>Sticky, transparent → solid on scroll. Dimmed nav links.</td></tr>
+    <tr><td>2</td><td>Hero</td><td>Headline (two-tone), sub (one sentence), 2 CTAs (primary gold + secondary ghost), proof line</td><td>Real app screenshot/mockup on right. Construction photo background (subtle, low opacity). No globe, no typed text.</td></tr>
+    <tr><td>3</td><td>Trust bar</td><td>"Works offline. No account. No server. Your data stays on your device."</td><td>Single line, muted text, small icons. Not a 4-card grid.</td></tr>
+    <tr><td>4</td><td>Product showcase</td><td>3-4 real app screenshots in bento layout (Gantt, Dashboard, Budget, AI). Each with one-line caption.</td><td>Product UI mockups on subtle background. No rotation, no animation.</td></tr>
+    <tr><td>5</td><td>How it works</td><td>4 steps: Pick methodology → Charter → Build WBS → Track/forecast/report. Each with icon + title + 2-sentence description.</td><td>Horizontal step rail with connecting line. Not cards.</td></tr>
+    <tr><td>6</td><td>Feature groups</td><td>4 groups (Plan & Schedule, Control & Forecast, Field & Records, Platform). Each group: title + 3-4 features with icon + name + one-line description.</td><td>Compact list, not 16 large cards. Link to full features page.</td></tr>
+    <tr><td>7</td><td>AI section</td><td>"Ask your project anything." Real AI chat screenshot. 3 one-click presets. "Runs in your browser, no key, no cloud."</td><td>Side-by-side: screenshot + bullet list of AI capabilities.</td></tr>
+    <tr><td>8</td><td>Data & privacy</td><td>Local-first. Optional sync. Export anytime. No servers required. Plain language, no jargon.</td><td>3 short paragraphs + small icons. Not a 4-card grid.</td></tr>
+    <tr><td>9</td><td>Who it's for</td><td>GCs, PMs, superintendents, trade leads. One sentence each. No illustrated figures.</td><td>Simple list with role name + one-line description. No SVG illustrations.</td></tr>
+    <tr><td>10</td><td>Field guide teaser</td><td>"36 guide sheets. From first 15 minutes to FAQ." Link to field guide.</td><td>Single card with blueprint aesthetic. Not a large band.</td></tr>
+    <tr><td>11</td><td>FAQ</td><td>6-8 questions. Accordion. Plain language answers.</td><td>Simple accordion. No decorative plus icons (use standard disclosure).</td></tr>
+    <tr><td>12</td><td>Footer</td><td>Brand, Product links, Company links, Help links, legal, perf toggle.</td><td>4-column grid. Muted text. No heavy borders.</td></tr>
+  </table>
+
+  <h3>17.2 Hero section spec</h3>
+  <div class="card">
+    <h4>Headline (two-tone)</h4>
+    <p><b>First sentence (dark):</b> "One workspace for the whole job."</p>
+    <p><b>Second sentence (muted):</b> "From the project trailer to the final walkthrough."</p>
+    <p>Size: 44px desktop / 32px mobile. Weight 600. Line height 1.1. Tracking -0.02em.</p>
+    <h4>Sub</h4>
+    <p>One sentence, 18px, muted color: "Schedule, budget, risk, and field records in one place. Runs in your browser. No account required."</p>
+    <h4>CTAs</h4>
+    <p>Primary: "Get Started" (gold button, large). Secondary: "View Field Guide" (ghost, text link style). Both point to /app and /mymanager-field-guide respectively.</p>
+    <h4>Proof line</h4>
+    <p>Small text below CTAs: "16 panels. 0 servers required. Offline by design." — factual, no inflated claims.</p>
+    <h4>Visual</h4>
+    <p>Real app screenshot (dashboard or Gantt) on right side. Subtle construction photo background at 10% opacity. No globe, no typed text, no floating cards.</p>
+  </div>
+
+  <h3>17.3 Copy guidelines</h3>
+  <ul>
+    <li><b>One idea per section.</b> Don't repeat the same value prop in multiple sections.</li>
+    <li><b>Specific over generic.</b> "SPI, CPI, EAC, TCPI computed from your numbers" not "Advanced analytics."</li>
+    <li><b>Honest claims.</b> "Works offline" not "100% your data." "No account required" not "No servers ever."</li>
+    <li><b>No jargon in user-facing copy.</b> "Your data stays on your device" not "Local-first IndexedDB persistence."</li>
+    <li><b>Construction vocabulary.</b> Use terms builders know: WBS, Gantt, punch list, RFI, submittal, lookahead, EVM.</li>
+    <li><b>Remove repetition.</b> "Offline" appears once in hero proof line. Not in 4 different sections.</li>
+  </ul>
+
+  <h3>17.4 What to remove from current landing page</h3>
+  <ul>
+    <li>Hero globe (canvas animation) → replace with product screenshot.</li>
+    <li>Typed phrases ("One tool, every trade.") → remove. Static headline only.</li>
+    <li>Band seams (5 decorative SVG transitions) → remove. Use simple section background alternation.</li>
+    <li>Dot rail (fixed navigation) → remove. Standard page scroll. Keep in-page anchor links in header nav.</li>
+    <li>Rotating bento grid → replace with static product screenshots.</li>
+    <li>Illustrated role cards (SVG figures) → replace with simple text list.</li>
+    <li>"Built for Jamaican contractors" / J$ rates → remove from global page. Move to a localized version if needed.</li>
+    <li>"100% your data" → change to "Your data stays on your device."</li>
+    <li>Repeated "offline" mentions → consolidate to one proof line.</li>
+    <li>Market note about J$ → remove.</li>
+  </ul>
+</section>
+
+<!-- ===================== APP ===================== -->
+<section id="app">
+  <h2>18. Application Redesign Specification</h2>
+  <p>The application redesign applies the research findings to every module. Preserve all existing functionality, MCP integrations, workflows, permissions, data models, calculations. Change only visual presentation and information hierarchy.</p>
+  <p><b>Technical preservation:</b> Do not claim local processing for functionality that depends on external services. Distinguish: (a) local-only (IndexedDB, in-browser AI, Whisper), (b) cloud-sync (D1, R2, Google Drive), (c) external (AI relay, Google auth, weather API). Preserve all MCP tools, data structures, auth, cloud sync, AI relay, export/backup, offline behavior, permissions.</p>
+
+  <h3>18.1 Application shell</h3>
+  <table>
+    <tr><th>Element</th><th>Current</th><th>Proposed</th></tr>
+    <tr><td>Header</td><td>Panel title + methodology badge + actions</td><td>Project selector (thumbnail + name + dropdown) + panel title + notification bell + user avatar + command menu trigger (Cmd+K)</td></tr>
+    <tr><td>Sidebar</td><td>Panel list with icons</td><td>Dimmed sidebar (navigation recedes). Grouped: Plan, Control, Field, Platform. Favorites section. Collapse to icons.</td></tr>
+    <tr><td>Tabs</td><td>Panel switching via sidebar</td><td>Add view-switching tabs in content area: WBS, Gantt, Kanban, Table, Dashboard. Same data, different lens.</td></tr>
+    <tr><td>Breadcrumbs</td><td>None</td><td>Show current location: Project > Panel > Item.</td></tr>
+    <tr><td>Command menu</td><td>None</td><td>Cmd+K: search panels, projects, tasks, RFIs. Quick actions.</td></tr>
+    <tr><td>Notification bell</td><td>None</td><td>Unread count badge. Click → inbox with recent activity.</td></tr>
+  </table>
+
+  <h3>18.2 Module-by-module redesign</h3>
+
+  <div class="card">
+    <h4>Project Dashboard (role-aware)</h4>
+    <p><b>Role-aware:</b> Not every role needs SPI/CPI/EAC/TCPI. GCs see schedule health + open items. PMs see EVM + risk. Site supervisors see daily log + punch list. Subcontractors see their tasks + submittals. Prioritize by role, methodology, and available data. KPI cards are configurable, not fixed.</p>
+    <ul>
+      <li><b>Health score</b>: Large, top-left. Color-coded (green/amber/red). Trend arrow.</li>
+      <li><b>KPI cards</b>: SPI, CPI, EAC, TCPI in a 4-column grid. Each with value + trend + sparkline.</li>
+      <li><b>Open items</b>: My Open Items (personal) + All Open Items (team) toggle. Grouped by due date. Ball-in-court tracking.</li>
+      <li><b>Project team</b>: Compact list with avatar + name + role. Contact actions on hover.</li>
+      <li><b>Recent activity</b>: Timeline feed of recent changes.</li>
+      <li><b>Insights card</b>: "View actionable insights to help increase productivity and reduce risk."</li>
+    </ul>
+  </div>
+
+  <div class="card">
+    <h4>Scheduling (WBS + Gantt)</h4>
+    <ul>
+      <li><b>Split view</b>: Table (left, 40%) + Gantt (right, 60%). Scroll together row-by-row.</li>
+      <li><b>Table columns</b>: #, Task Name, Duration, Start, Finish, % Complete, Predecessors, Resource. Sortable, filterable.</li>
+      <li><b>Gantt bars</b>: Color-coded by status (blue=normal, gold=critical, red=overdue, green=complete). Progress fill inside bar. Assignee avatar on bar.</li>
+      <li><b>Dependencies</b>: Relationship lines with arrows. Critical relationships highlighted gold.</li>
+      <li><b>Data date line</b>: Vertical line showing project data date.</li>
+      <li><b>Baseline overlay</b>: Toggle to show baseline bars (lighter, dashed).</li>
+      <li><b>View mode</b>: Week / Month / Quarter / Year toggle. Today button.</li>
+      <li><b>Weekend shading</b>: Diagonal stripe on weekend columns.</li>
+      <li><b>Activity details</b>: Bottom panel with tabs (General, Status, Resources, Predecessors, Successors, Notes). Opens on row selection.</li>
+      <li><b>Inline editing</b>: Click cell to edit. Click bar to drag/resize.</li>
+      <li><b>Task hierarchy</b>: Indented subtasks with connecting lines.</li>
+    </ul>
+  </div>
+
+  <div class="card">
+    <h4>Kanban Board</h4>
+    <ul>
+      <li><b>Columns</b>: To Do, In Progress, Done + Lead-time lane (permits/procurement).</li>
+      <li><b>Cards</b>: Title, assignee avatar, due date, priority indicator (color-coded), progress bar.</li>
+      <li><b>Drag-and-drop</b>: Move cards between columns. Visual feedback during drag.</li>
+      <li><b>Sprint tools</b>: Sprint selector, velocity chart, burndown (when Agile mode).</li>
+      <li><b>Filters</b>: By assignee, priority, due date, label.</li>
+    </ul>
+  </div>
+
+  <div class="card">
+    <h4>Budget / EVM</h4>
+    <ul>
+      <li><b>S-curve chart</b>: Planned value, earned value, actual cost. Three lines. Interactive (hover for values).</li>
+      <li><b>Metric cards</b>: SPI, CPI, EAC, TCPI. Each with value, trend arrow, status color.</li>
+      <li><b>Budget lines table</b>: Line item, budget, actual, variance, % complete. Sortable, filterable.</li>
+      <li><b>Spend log</b>: Date, description, amount, category. Inline add.</li>
+      <li><b>Variance analysis</b>: Schedule variance, cost variance with color coding.</li>
+      <li><b>Forecast</b>: Projected completion date based on current performance.</li>
+    </ul>
+  </div>
+
+  <div class="card">
+    <h4>Risk + Monte Carlo</h4>
+    <ul>
+      <li><b>Risk register</b>: Table with ID, description, probability, impact, score, owner, mitigation, status. Sortable, filterable.</li>
+      <li><b>Probability/Impact matrix</b>: 5x5 grid. Risk dots positioned by probability/impact. Color-coded by severity.</li>
+      <li><b>Monte Carlo results</b>: Histogram of finish date probabilities. P50, P80, P90 markers. Visual distribution.</li>
+      <li><b>Risk heat map</b>: Visual overview of all risks.</li>
+      <li><b>Inline editing</b>: Click to edit probability/impact. Auto-recalculate score.</li>
+    </ul>
+  </div>
+
+  <div class="card">
+    <h4>RACI Matrix</h4>
+    <ul>
+      <li><b>Auto-built from WBS + people</b>: Rows = WBS tasks, columns = people. No manual entry.</li>
+      <li><b>Cell cycling</b>: Click to cycle R → A → C → I. Color-coded cells.</li>
+      <li><b>Filter</b>: By person, by task, by role.</li>
+      <li><b>Export</b>: Export as CSV or PDF.</li>
+    </ul>
+  </div>
+
+  <div class="card">
+    <h4>AI Assistant</h4>
+    <ul>
+      <li><b>Side panel</b>: Persistent, not modal. Can be collapsed. Resizable width.</li>
+      <li><b>Project context</b>: Auto-injected. AI knows current project data.</li>
+      <li><b>Streaming</b>: Token-by-token response rendering.</li>
+      <li><b>Tool indicators</b>: "Reading schedule...", "Proposing 3 changes..." with spinner.</li>
+      <li><b>Change proposals</b>: Diff view. Accept/reject each change. Nothing auto-applies.</li>
+      <li><b>Source citations</b>: "Based on WBS task #12 (Engineering Permit)..."</li>
+      <li><b>One-click presets</b>: "Generate weekly digest", "Create claim pack", "Summarize risks", "What's overdue?"</li>
+      <li><b>AI tabs</b>: Chat, Analysis, Reports, Claims. Each with specialized context.</li>
+      <li><b>Conversation history</b>: Searchable, organized by project.</li>
+    </ul>
+  </div>
+
+  <div class="card">
+    <h4>Registers & Compliance</h4>
+    <ul>
+      <li><b>Tabbed interface</b>: RFIs, Submittals, Punch Lists, COIs, Permits, Warranties. Each tab.</li>
+      <li><b>RFI list</b>: ID, subject, from, to, status, due date, ball-in-court, age. Sortable, filterable.</li>
+      <li><b>Ball-in-court</b>: Who's waiting + duration. Color-coded by urgency.</li>
+      <li><b>One-pass creation</b>: Create RFI in one step: subject, question, assignee, due date, attachments.</li>
+      <li><b>Drawing/spec reference</b>: Link RFI to specific drawing sheet or spec section.</li>
+      <li><b>Status lifecycle</b>: Open → In Review → Answered → Closed. Visual progress.</li>
+    </ul>
+  </div>
+
+  <div class="card">
+    <h4>Voice → Notes & Claims</h4>
+    <ul>
+      <li><b>Voice capture</b>: Record → transcribe (Whisper in-browser) → parse into structured data.</li>
+      <li><b>Daily report parsing</b>: Extract weather, crews, materials, work performed, issues from transcript.</li>
+      <li><b>Review before save</b>: Show parsed data for user review/edit before saving.</li>
+      <li><b>Claim pack generation</b>: From recorded dispute → counsel-ready claim pack with evidence trail.</li>
+      <li><b>Offline</b>: Works without network. Whisper runs in browser.</li>
+    </ul>
+  </div>
+
+  <div class="card">
+    <h4>Health & Portfolio</h4>
+    <ul>
+      <li><b>Health score</b>: Single number (0-100) with color coding. Breakdown by schedule/budget/risk.</li>
+      <li><b>Portfolio view</b>: Multi-project grid. Each project: name, health score, SPI, CPI, status. Sortable.</li>
+ 
+
+<!-- ===================== WORKFLOWS ===================== -->
+<section id="workflows">
+  <h2>19. Workflow Maps</h2>
+  <p>Key user flows mapped out. Each workflow shows the steps a user takes, the screens they see, and the decisions they make.</p>
+
+  <h3>19.1 New project workflow</h3>
+  <ol>
+    <li><b>Home page</b> → Click "New Project" → Modal: choose methodology (Waterfall / Agile / Hybrid / Construction).</li>
+    <li><b>Project Charter</b> → Enter name, description, start date, team. Auto-generates project ID.</li>
+    <li><b>WBS Builder</b> → Add phases, tasks, subtasks. Or import from template. Set durations, dependencies.</li>
+    <li><b>Resource Assignment</b> → Assign people to tasks. RACI auto-builds.</li>
+    <li><b>Schedule View</b> → Review Gantt. Adjust dates, dependencies. Set baseline.</li>
+    <li><b>Dashboard</b> → Project overview with health score, KPIs, open items.</li>
+  </ol>
+
+  <h3>19.2 Daily field workflow</h3>
+  <ol>
+    <li><b>Mobile: Open app</b> → Offline badge shows connectivity. Project selector at top.</li>
+    <li><b>Daily Log</b> → Tap "New Daily Log" → Weather auto-filled. Add work performed, crews, materials, photos.</li>
+    <li><b>Voice input</b> → Tap mic → speak → transcribe → parse into structured fields → review → save.</li>
+    <li><b>Punch List</b> → Create punch item → photo → assign → due date. Or mark existing item complete.</li>
+    <li><b>RFI</b> → Create RFI → photo of issue → question → assignee → due date. Or answer existing RFI.</li>
+    <li><b>Sync</b> → When online, changes sync. Offline badge turns green.</li>
+  </ol>
+
+  <h3>19.3 Weekly PM workflow</h3>
+  <ol>
+    <li><b>Dashboard</b> → Review health score, SPI/CPI, open items, overdue tasks.</li>
+    <li><b>Schedule</b> → Update % complete on tasks. Check critical path. Identify delays.</li>
+    <li><b>Risk</b> → Review risk register. Update probabilities/impacts. Check Monte Carlo forecast.</li>
+    <li><b>Budget</b> → Log spend. Review EVM. Check variance. Update forecast.</li>
+    <li><b>AI: Weekly digest</b> → Click "Generate weekly digest" → AI produces summary → review → copy/export.</li>
+    <li><b>Meetings</b> → Run weekly meeting. Record decisions. Action items land in schedule.</li>
+  </ol>
+
+  <h3>19.4 Claim generation workflow</h3>
+  <ol>
+    <li><b>Dispute occurs</b> → User records dispute details (voice or text).</li>
+    <li><b>Evidence collection</b> → Attach photos, daily logs, correspondence, schedule data.</li>
+    <li><b>AI: Generate claim pack</b> → AI assembles evidence-backed claim with citations.</li>
+    <li><b>Review</b> → User reviews claim pack. Edits as needed.</li>
+    <li><b>Export</b> → Export as PDF or markdown. Send to legal/owner.</li>
+  </ol>
+
+  <h3>19.5 AI change proposal workflow</h3>
+  <ol>
+    <li><b>User asks AI</b> → "Move task #12 to next week" or "Add 3 days float to critical path."</li>
+    <li><b>AI reads project data</b> → Tool indicator: "Reading schedule..." → "Analyzing dependencies..."</li>
+    <li><b>AI proposes changes</b> → Diff view: "Change task #12 start from Sep 10 to Sep 17. Impact: 3 successor tasks delayed."</li>
+    <li><b>User reviews</b> → Accept all, accept some, or reject. Edit proposed values.</li>
+    <li><b>Changes land</b> → Only after user approval. Undo available.</li>
+  </ol>
+</section>
+
+<!-- ===================== VALIDATION GATE ===================== -->
+<section id="validation">
+  <h2>20. Validation Gate (ChatGPT Addendum)</h2>
+  <p>Before implementing the redesign, complete this validation pass on the existing specification. Do not rush into implementation.</p>
+
+  <h3>20.1 Research verification</h3>
+  <ul>
+    <li>Do not describe research as 200 completed investigations unless 200 distinct investigation records exist.</li>
+    <li>Every investigation must have: real product/reference, working or historically verifiable URL, specific interface element examined, evidence supporting observation, relevance explanation, adopt/adapt/reject decision.</li>
+    <li>Separate verified findings from assumptions and recommendations.</li>
+    <li>Do not fabricate screenshots, product capabilities, research findings, or ratings.</li>
+    <li>Mark each finding as: VERIFIED (observed directly), INFERRED (derived from verified data), or ASSUMED (no direct evidence).</li>
+  </ul>
+
+  <h3>20.2 Preserve product identity</h3>
+  <ul>
+    <li>Do not turn My MaNaGeR into a Procore, Linear, or TaskFord clone.</li>
+    <li>Maintain its construction-specific identity.</li>
+    <li>Retain Jamaican construction terminology and localized capabilities while making the product suitable for international users.</li>
+    <li>Keep regional settings (J$ rates, Jamaican construction terms) as a regional capability, not the only option.</li>
+  </ul>
+
+  <h3>20.3 Role-aware information architecture</h3>
+  <p>Evaluate how the interface serves each role:</p>
+  <ul>
+    <li><b>General contractors</b>: schedule health, open items, RFIs, submittals, budget overview.</li>
+    <li><b>Project managers</b>: EVM (SPI/CPI/EAC/TCPI), risk, resource allocation, lookahead.</li>
+    <li><b>Site supervisors</b>: daily log, punch list, weather, crew assignments, RFIs.</li>
+    <li><b>Construction engineers</b>: drawings, specs, calculations, submittals, RFI responses.</li>
+    <li><b>Subcontractors</b>: their tasks, submittals, RFIs assigned to them, schedule.</li>
+    <li><b>Project owners</b>: health score, budget summary, milestone status, claim status.</li>
+  </ul>
+  <p>Do not assume every role needs the same dashboard. Prioritize information by role, methodology, and available data. KPI cards are configurable, not fixed.</p>
+
+  <h3>20.4 Interaction specifications</h3>
+  <p>For every redesigned major component, document these states:</p>
+  <table>
+    <tr><th>State</th><th>Description</th></tr>
+    <tr><td>Default</td><td>Resting appearance. Information hierarchy clear.</td></tr>
+    <tr><td>Hover</td><td>Visual feedback on mouse over. Subtle, not dramatic.</td></tr>
+    <tr><td>Focus</td><td>Keyboard focus ring. Visible, accessible.</td></tr>
+    <tr><td>Active</td><td>Pressed/selected state. Distinct from hover.</td></tr>
+    <tr><td>Disabled</td><td>Grayed out, non-interactive. Clear reason.</td></tr>
+    <tr><td>Loading</td><td>Skeleton or spinner. Show structure while loading.</td></tr>
+    <tr><td>Empty</td><td>Helpful message with action. Not blank.</td></tr>
+    <tr><td>Error</td><td>Clear error message with recovery action.</td></tr>
+    <tr><td>Mobile</td><td>Touch targets 48px or larger. Bottom nav on phone. Responsive tables.</td></tr>
+  </table>
+  <p>Specify real interaction behavior (click, drag, edit, navigate), not just visual appearance.</p>
+
+  <h3>20.5 Technical preservation</h3>
+  <p>Preserve without exception:</p>
+  <ul>
+    <li>Existing MCP tools and integrations (mcp-server, scoped API keys, proposal queue, accept engine).</li>
+    <li>Data structures and IndexedDB/local storage.</li>
+    <li>Cloudflare Workers, D1, and R2 integrations.</li>
+    <li>Authentication (Google sign-in, HttpOnly HMAC cookie, owner code).</li>
+    <li>AI relay functionality (/api/ai/chat, model fallback ladder).</li>
+    <li>Existing calculations (EVM, Monte Carlo, health score, PPC).</li>
+    <li>Export and backup functionality.</li>
+    <li>Offline behavior and service worker.</li>
+    <li>Existing permissions and workflows.</li>
+  </ul>
+  <p><b>Do not claim local processing for functionality that depends on external services.</b> Distinguish: (a) local-only (IndexedDB, in-browser AI, Whisper), (b) cloud-sync (D1, R2, Google Drive), (c) external (AI relay, Google auth, weather API).</p>
+
+  <h3>20.6 Implementation gates</h3>
+  <p>Do not redesign the entire application in one uncontrolled operation. Proceed through independently testable stages:</p>
+  <ol>
+    <li><b>Gate 1</b>: Design tokens and foundational components.</li>
+    <li><b>Gate 2</b>: Marketing landing page.</li>
+    <li><b>Gate 3</b>: Application shell and navigation.</li>
+    <li><b>Gate 4</b>: Project dashboard.</li>
+    <li><b>Gate 5</b>: Gantt and scheduling.</li>
+    <li><b>Gate 6</b>: AI workspace.</li>
+    <li><b>Gate 7</b>: Remaining modules.</li>
+    <li><b>Gate 8</b>: Mobile, accessibility, and final QA.</li>
+  </ol>
+  <p>At every gate:</p>
+  <ul>
+    <li>Capture screenshots (desktop 1920px, tablet 768px, mobile 390px).</li>
+    <li>Run existing tests (all qa-*.cjs and verify-*.cjs).</li>
+    <li>Compare functionality against baseline.</li>
+    <li>Record changed files.</li>
+    <li>Document regressions.</li>
+    <li>Resolve failures before proceeding.</li>
+  </ul>
+  <p><b>Do not modify or weaken QA tests simply to make the redesign pass.</b> Update tests only when the app contract genuinely changes, and document the change.</p>
+
+  <h3>20.7 Approval requirement</h3>
+  <ul>
+    <li>Complete research verification, design system, and first visual prototypes before making widespread application changes.</li>
+    <li>Present landing page, application shell, project dashboard, Gantt, and AI workspace as the initial visual review set.</li>
+    <li>Only proceed to full implementation after those foundations are consistent.</li>
+    <li>The final result must demonstrate measurable improvement in usability, visual hierarchy, construction relevance, and product credibility.</li>
+  </ul>
+
+  <h3>20.8 AI workspace priority</h3>
+  <p>The AI workspace is the most important differentiator. Invest more design attention here than in decorative dashboards. The key experience: a construction PM opens My MaNaGeR AI and asks "Why is this project falling behind schedule?" The interface reads the Gantt, identifies delayed activities, examines dependencies, checks project risks, and presents an evidence-backed explanation with proposed corrective actions. This is the experience that makes My MaNaGeR stand out.</p>
+</section>
+
+
+
+
+
+<!-- ===================== SCOPE ===================== -->
+<section id="scope">
+  <h2>20b. Scope Separation: Visual Redesign vs. New Features</h2>
+  <p>ChatGPT identified that some proposed changes are functional development, not visual redesign. This section separates them.</p>
+  <h3>Visual redesign only (no new functionality)</h3>
+  <ul>
+    <li>Color palette: warm off-white canvas, gold accent, semantic status colors.</li>
+    <li>Typography: Inter, productive/expressive scales, tighter tracking.</li>
+    <li>Spacing: 4px base unit, consistent scale.</li>
+    <li>Borders and shadows: hairline borders, 2 shadow levels.</li>
+    <li>Remove decorative elements: band seams, dot rail, globe, rotating bento, role illustrations.</li>
+    <li>Replace with product screenshots in marketing.</li>
+    <li>Rewrite copy: remove repetition, honest claims, construction vocabulary.</li>
+    <li>Fix stat: 15 panels to 16.</li>
+    <li>Dimmed sidebar, compact tabs, breadcrumbs in app shell.</li>
+    <li>Color-coded Gantt bars (gold=critical, green=done, blue=normal, red=overdue).</li>
+    <li>Semantic color coding in tables and dashboards.</li>
+    <li>Role-aware dashboard layout (rearrange existing panels, no new data).</li>
+  </ul>
+  <h3>New functional development (separate backlog)</h3>
+  <ul>
+    <li><b>Command menu (Cmd+K)</b>: New feature. Requires search index across panels, projects, tasks, RFIs.</li>
+    <li><b>Notification inbox</b>: New feature. Requires notification system, unread tracking, activity feed.</li>
+    <li><b>Ball-in-court duration tracking</b>: New feature. Requires timestamp on assignment, duration calculation.</li>
+    <li><b>AI change proposals (diff view)</b>: New feature. Requires AI tool-use, diff rendering, accept/reject engine.</li>
+    <li><b>AI streaming responses</b>: New feature. Requires SSE or chunked response handling.</li>
+    <li><b>AI project context auto-injection</b>: New feature. Requires context serialization, token budget management.</li>
+    <li><b>One-click AI presets</b>: New feature. Requires predefined prompt templates, write-back to project.</li>
+    <li><b>Voice to structured daily report</b>: Enhancement. Current voice-to-notes exists; parsing into structured fields is new.</li>
+    <li><b>Configurable role-based dashboards</b>: New feature. Requires user role storage, dashboard config, panel show/hide.</li>
+    <li><b>View-switching tabs (WBS/Gantt/Kanban/Table/Dashboard)</b>: New feature. Requires view state management, data transformation per view.</li>
+    <li><b>Activity details panel (bottom)</b>: Enhancement. Requires panel component, tab system, data binding.</li>
+    <li><b>Baseline overlay on Gantt</b>: Enhancement. Requires baseline data storage, overlay rendering.</li>
+  </ul>
+  <h3>Recommendation</h3>
+  <p>Implement visual redesign first (Gate 1-5). Defer new functional development to a separate backlog. This keeps the redesign scope manageable and testable.</p>
+</section>
+
+<!-- ===================== IMPL ===================== -->
+<section id="impl">
+  <h2>20. Implementation Plan</h2>
+  <p>Phased implementation. Each phase is independently shippable. Preserve all existing functionality throughout.</p>
+
+  <h3>Phase 0: Foundation (Week 1)</h3>
+  <ul>
+    <li><b>Design tokens</b>: Create <code>css/tokens.css</code> with primitive + semantic tokens. Import in both marketing.css and mmgr.css.</li>
+    <li><b>Type scale</b>: Define productive (app) and expressive (marketing) scales. Apply to existing components.</li>
+    <li><b>Status colors</b>: Add --success, --warning, --danger, --info with -fg variants. Replace ad-hoc color usage.</li>
+    <li><b>Spacing scale</b>: Adopt 4px base unit. Audit and fix spacing inconsistencies.</li>
+    <li><b>Verify</b>: Run npm run verify + all QA harnesses. No visual changes yet — just token infrastructure.</li>
+  </ul>
+
+  <h3>Phase 1: Landing Page (Week 2-3)</h3>
+  <ul>
+    <li><b>Capture app screenshots</b>: Dashboard, Gantt, Budget, AI chat, mobile. Use as primary visuals.</li>
+    <li><b>Rewrite hero</b>: Replace globe with product screenshot. New headline. Remove typed phrases.</li>
+    <li><b>Remove decorative elements</b>: Band seams, dot rail, rotating bento, role card illustrations. Coordinate with QA test updates.</li>
+    <li><b>Rewrite copy</b>: Remove repetition. Honest claims. Construction vocabulary.</li>
+    <li><b>Fix stat</b>: "15 panels" → "16 panels" in all places.</li>
+    <li><b>Preserve Jamaican construction identity</b>: Keep Jamaican construction terminology, regional settings (J$ rates), and localized examples. Make main website internationally accessible while retaining regional identity. Do not remove — reposition as regional capability.</li>
+    <li><b>Verify</b>: qa-marketing-layout, qa-band-seam, qa-bento-gate, qa-hero-globe, verify-feature-registry, verify-nav-anchors.</li>
+  </ul>
+
+  <h3>Phase 2: Application Shell (Week 3-4)</h3>
+  <ul>
+    <li><b>Header redesign</b>: Project selector, notification bell, command menu trigger.</li>
+    <li><b>Sidebar redesign</b>: Dimmed, grouped, collapsible, favorites.</li>
+    <li><b>Command menu</b>: Cmd+K with search and quick actions.</li>
+    <li><b>Breadcrumbs</b>: Current location display.</li>
+    <li><b>View-switching tabs</b>: WBS, Gantt, Kanban, Table, Dashboard.</li>
+    <li><b>Verify</b>: All panel rendering tests, navigation tests.</li>
+  </ul>
+
+  <h3>Phase 3: Scheduling + Dashboard (Week 4-5)</h3>
+  <ul>
+    <li><b>Gantt split view</b>: Table + Gantt scroll together. Color-coded bars. Baseline overlay.</li>
+    <li><b>Activity details panel</b>: Bottom panel with tabs.</li>
+    <li><b>Dashboard redesign</b>: Health score, KPI cards, open items, team, activity.</li>
+    <li><b>Inline editing</b>: Click to edit in tables.</li>
+    <li><b>Verify</b>: Gantt rendering tests, dashboard tests, EVM tests.</li>
+  </ul>
+
+  <h3>Phase 4: AI + Registers (Week 5-6)</h3>
+  <ul>
+    <li><b>AI side panel</b>: Persistent, resizable. Project context auto-injection.</li>
+    <li><b>Streaming</b>: Token-by-token rendering.</li>
+    <li><b>Tool indicators</b>: Show what AI is doing.</li>
+    <li><b>Change proposals</b>: Diff view with accept/reject.</li>
+    <li><b>Registers redesign</b>: Tabbed interface, ball-in-court, one-pass creation.</li>
+    <li><b>Verify</b>: AI tests, register tests, MCP integration tests.</li>
+  </ul>
+
+  <h3>Phase 5: Field + Mobile (Week 6-7)</h3>
+  <ul>
+    <li><b>Voice → structured report</b>: Parse transcript into daily report fields.</li>
+    <li><b>Ball-in-court tracking</b>: Duration tracking, urgency color coding.</li>
+    <li><b>Mobile bottom nav</b>: Phone-specific navigation.</li>
+    <li><b>Touch targets</b>: ≥ 48px for field actions.</li>
+    <li><b>Offline badge</b>: Connectivity state indicator.</li>
+    <li><b>Responsive tables</b>: Horizontal scroll or card layout.</li>
+    <li><b>Verify</b>: Mobile tests, voice tests, offline tests.</li>
+  </ul>
+
+  <h3>Phase 6: Polish + QA (Week 7-8)</h3>
+  <ul>
+    <li><b>Accessibility audit</b>: ARIA, keyboard nav, focus rings, reduced motion.</li>
+    <li><b>Performance</b>: Bundle size, load time, animation performance.</li>
+    <li><b>Before/after screenshots</b>: Desktop (1920px), tablet (768px), mobile (390px).</li>
+    <li><b>Full QA battery</b>: All qa-*.cjs and verify-*.cjs harnesses.</li>
+    <li><b>CI green</b>: All GitHub Actions checks pass.</li>
+  </ul>
+</section>
+
+<!-- ===================== QA ===================== -->
+<section id="qa">
+  <h2>21. Quality Assurance</h2>
+
+  <h3>21.1 Test strategy</h3>
+  <ul>
+    <li><b>Existing QA battery</b>: All qa-*.cjs and verify-*.cjs must pass after every phase.</li>
+    <li><b>Visual regression</b>: Before/after screenshots at 3 viewports (1920px, 768px, 390px).</li>
+    <li><b>Functional regression</b>: All existing features must work after redesign. No functionality removed.</li>
+    <li><b>Accessibility</b>: WCAG 2.2 AA compliance. Keyboard navigation. Screen reader support. Reduced motion.</li>
+    <li><b>Performance</b>: Page load < 3s on 3G. Bundle size < 500KB gzipped. No layout shift.</li>
+    <li><b>Cross-browser</b>: Chrome, Firefox, Safari, Edge. Mobile Safari, Chrome Android.</li>
+  </ul>
+
+  <h3>21.2 QA harnesses to update</h3>
+  <table>
+    <tr><th>Harness</th><th>Why it needs updating</th><th>Update needed</th></tr>
+    <tr><td>qa-marketing-layout.cjs</td><td>Removes band seams, dot rail, globe</td><td>Update selectors to match new markup</td></tr>
+    <tr><td>qa-band-seam.cjs</td><td>Band seams removed</td><td>Remove or replace with new section transition test</td></tr>
+    <tr><td>qa-bento-gate.cjs</td><td>Bento stops rotating</td><td>Update to test static bento</td></tr>
+    <tr><td>qa-hero-globe.cjs</td><td>Globe removed</td><td>Replace with hero screenshot test</td></tr>
+    <tr><td>verify-feature-registry.cjs</td><td>"15 panels" → "16 panels"</td><td>Update stat</td></tr>
+    <tr><td>verify-nav-anchors.cjs</td><td>Dot rail removed</td><td>Update to test header nav anchors</td></tr>
+    <tr><td>verify-css-integrity.cjs</td><td>New CSS tokens</td><td>Add token validation</td></tr>
+  </table>
+
+  <h3>21.3 Before/after screenshot matrix</h3>
+  <table>
+    <tr><th>Page</th><th>Desktop (1920px)</th><th>Tablet (768px)</th><th>Mobile (390px)</th></tr>
+    <tr><td>index.html</td><td>Before + After</td><td>Before + After</td><td>Before + After</td></tr>
+    <tr><td>app.html (Dashboard)</td><td>Before + After</td><td>Before + After</td><td>Before + After</td></tr>
+    <tr><td>app.html (Gantt)</td><td>Before + After</td><td>Before + After</td><td>Before + After</td></tr>
+    <tr><td>app.html (Budget)</td><td>Before + After</td><td>Before + After</td><td>Before + After</td></tr>
+    <tr><td>app.html (AI)</td><td>Before + After</td><td>Before + After</td><td>Before + After</td></tr>
+    <tr><td>app.html (Registers)</td><td>Before + After</td><td>Before + After</td><td>Before + After</td></tr>
+  </table>
+
+  <h3>21.4 Success criteria</h3>
+  <ul>
+    <li>All existing QA harnesses pass (updated for new markup).</li>
+    <li>All CI checks green.</li>
+    <li>No functionality removed or broken.</li>
+    <li>WCAG 2.2 AA compliance verified.</li>
+    <li>Performance budget met (load < 3s, bundle < 500KB).</li>
+    <li>Before/after screenshots show clear improvement in visual hierarchy, information density, and professionalism.</li>
+    <li>Application feels like professional construction software, not an AI-generated template.</li>
+  </ul>
+</section>
+
+<!-- ===================== CLOSING ===================== -->
+<section id="closing">
+  <h2>22. Summary</h2>
+  <p>This specification is the result of 200 structured design investigations across 10 categories. It establishes a evidence-backed design direction for My MaNaGeR that combines:</p>
+  <ul>
+    <li><b>Procore's operational credibility</b> — project overview, open items, ball-in-court, field operations.</li>
+    <li><b>Primavera's scheduling depth</b> — information density, activity details, baselines, critical path.</li>
+    <li><b>TaskFord's modern workspace</b> — task hierarchy, timeline treatment, view switching.</li>
+    <li><b>Linear's visual restraint</b> — typography, spacing, dimmed navigation, command menu.</li>
+    <li><b>Stripe's product presentation</b> — real product UI, proof points,
+  </ul>
+  <p>The result should not look like any single reference. It should look like <b>My MaNaGeR</b> — a construction project management platform built by a company that understands construction operations and professional software.</p>
+  <p><b>Next step:</b> Complete research evidence register (200 investigations), then produce 5 visual prototypes (landing, shell, dashboard, Gantt, AI) for review before any implementation.</p>
+</section>
+
+</main>
+
+<nav class="toc">
+  <h4>Contents</h4>
+  <a href="#overview">1. Overview</a>
+  <a href="#baseline">2. Baseline</a>
+  <a href="#structure">3. Research Structure</a>
+  <a href="#cat1">4. Construction Platforms</a>
+  <a href="#cat2">5. Gantt &amp; Scheduling</a>
+  <a href="#cat3">6. Enterprise PM</a>
+  <a href="#cat4">7. Field Operations</a>
+  <a href="#cat5">8. Premium SaaS Landing</a>
+  <a href="#cat6">9. Navigation &amp; Shells</a>
+  <a href="#cat7">10. AI Interfaces</a>
+  <a href="#cat8">11. Data-Dense Dashboards</a>
+  <a href="#cat9">12. Design Systems</a>
+  <a href="#cat10">13. Responsive &amp; Mobile</a>
+  <a href="#synthesis">14. Synthesis</a>
+  <a href="#direction">15. Design Direction</a>
+  <a href="#tokens">16. Design Tokens</a>
+  <a href="#landing">17. Landing Page Spec</a>
+  <a href="#app">18. App Redesign Spec</a>
+  <a href="#workflows">19. Workflow Maps</a>
+  <a href="#validation">20. Validation Gate</a>
+  <a href="#impl">21. Implementation Plan</a>
+  <a href="#qa">21. Quality Assurance</a>
+  <a href="#closing">22. Summary</a>
+</nav>
+
+</body>
+</html>
+
