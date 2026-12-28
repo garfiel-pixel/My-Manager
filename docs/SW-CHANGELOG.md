@@ -1802,3 +1802,7 @@ clients must refetch. No inline script changed - CSP hashes stay.
 ## v739
 
 Cache the skin helper offline and refresh the four workspace palettes, appearance controls and preference migration.
+
+## v740
+
+Refresh launcher project cards, status filtering, ordering, layout and pagination.

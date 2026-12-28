@@ -551,22 +551,25 @@ html[data-perf='on'] body.db-page .sidebar-icons{transition:none;}
        #btn-drive-backup / ...) are unchanged so js/mmgr-google-auth.js
        wiring keeps working as-is. -->
 
-  <!-- SECTION HEADER (visual-analysis fix 2026-08-14): the local/published
-       grid and the cloud section below are explicitly labeled so the two
-       project lists can never be confused (Cloud vs Local). -->
-  <!-- T10-A (owner 2026-10-10): the aria-label here had no role and the div is
-       an empty layout spacer (its title row was removed 2026-09-05), so the
-       label announced a region that does not exist. The label is gone; the
-       local grid and the cloud section below are labelled where they render. -->
-  <div class="db-sec" style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px;">
-    <!-- Section-title row removed (owner 2026-09-05): the hero title now
-         carries the identity; the redundant "Projects / New Project" pill
-         row between it and the grid is gone. -->
+  <div id="project-tools" role="group" aria-label="Local and published projects" hidden>
+    <span id="project-count" role="status"></span>
+    <select id="project-filter" aria-label="Filter local and published projects by status">
+      <option value="">All statuses</option>
+      <option value="active">Active</option>
+      <option value="planning">Planning</option>
+      <option value="on-hold">On hold</option>
+      <option value="completed">Completed</option>
+    </select>
+    <select id="project-sort" aria-label="Sort local and published projects">
+      <option value="">Local first</option>
+      <option value="az">Name A to Z</option>
+      <option value="za">Name Z to A</option>
+    </select>
+    <div role="group" aria-label="Project layout" class="project-layout">
+      <button type="button" aria-pressed="true" value="cards">Cards</button>
+      <button type="button" aria-pressed="false" value="list">List</button>
+    </div>
   </div>
-  <!-- T10-B (owner 2026-10-10): the label the emptied section header used to
-       carry now lives where the projects actually render, with a role that
-       makes it a landmark - "Projects" (this grid) vs "My Cloud Projects"
-       (the section below), which is what the 2026-08-14 note was for. -->
   <div class="grid view-deck" id="grid" role="region" aria-label="Projects"><!-- user project cards render here --></div>
 
   <!-- DEMO PROJECTS SECTION - REVISED (owner 2026-09-15, second pass): the
@@ -911,6 +914,44 @@ function syncChipFor(p){
   return '<span class="pc-sync g"><span class="sdot g"></span>Synced' + (when ? ' ' + when : '') + '</span>';
 }
 
+// Keep filters session-only. A saved filter could conceal new work on return.
+const projectTools = document.getElementById('project-tools');
+const projectFilter = document.getElementById('project-filter');
+const projectSort = document.getElementById('project-sort');
+function projectLayout(mode){
+  document.getElementById('grid').classList.toggle('project-list', mode === 'list');
+  projectTools.querySelectorAll('button').forEach(function(btn){
+    btn.setAttribute('aria-pressed', String(btn.value === mode));
+  });
+}
+function refreshProjectGrid(){
+  projectTools.dispatchEvent(new CustomEvent('project-order-change'));
+  renderCards();
+}
+projectTools.addEventListener('change', refreshProjectGrid);
+projectTools.querySelectorAll('button').forEach(function(btn){
+  btn.addEventListener('click', function(){
+    projectLayout(btn.value);
+    try { localStorage.setItem('mmgr_launcher_layout', btn.value); } catch(e) {}
+  });
+});
+try { if(localStorage.getItem('mmgr_launcher_layout') === 'list') projectLayout('list'); } catch(e) {}
+
+function visibleProjects(items){
+  projectTools.hidden = !items.length;
+  const matches = items.filter(function(p){
+    return !projectFilter.value || (p.status || 'active').toLowerCase() === projectFilter.value;
+  });
+  const count = projectFilter.value ? matches.length + ' of ' + items.length : String(items.length);
+  document.getElementById('project-count').textContent = count + (items.length === 1 ? ' project' : ' projects');
+  if(projectSort.value){
+    const direction = projectSort.value === 'az' ? 1 : -1;
+    const names = new Intl.Collator('en-JM', { numeric: true, sensitivity: 'base' });
+    matches.sort(function(a,b){ return direction * names.compare(a.title, b.title); });
+  }
+  return matches;
+}
+
 function renderCards(){
   const grid = document.getElementById('grid');
   const demoGrid = document.getElementById('demo-grid');
@@ -923,6 +964,7 @@ function renderCards(){
   // Check if demos are hidden by the user
   var demosHidden = false;
   try { demosHidden = localStorage.getItem('mmgr_demos_hidden') === '1'; } catch(e) {}
+  const visible = visibleProjects(userProjects);
   // Render user projects
   if(!userProjects.length){
     grid.innerHTML =
@@ -936,7 +978,14 @@ function renderCards(){
     if (hint) hint.hidden = false;
   } else {
     if (hint) hint.hidden = true;
-    grid.innerHTML = userProjects.map(p => {
+    if (!visible.length) {
+      grid.innerHTML = '<div class="project-none">No projects match this status. <button type="button">Clear filter</button></div>';
+      grid.querySelector('button').addEventListener('click', function(){
+        projectFilter.value = '';
+        refreshProjectGrid();
+        projectFilter.focus();
+      });
+    } else grid.innerHTML = visible.map(p => {
       const unlocked = isUnlocked(p.id);
       const local = isLocalProject(p.id);
       const published = isPublishedProject(p.id);

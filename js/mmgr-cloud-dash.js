@@ -1568,7 +1568,10 @@
       dotsEl.innerHTML = html;
     }
 
-    if (!nav) {
+    if (nav) {
+      nav.remove();
+    }
+    function createPager() {
       nav = document.createElement('div');
       nav.id = 'pg-nav';
       nav.className = 'pg-nav';
@@ -1596,11 +1599,18 @@
         }
       });
     }
+    createPager();
     buildDots();
     showPage(pgCurrent);
   }
 
   function initGridPager() {
+    const controls = document.getElementById('project-tools');
+    if (controls) {
+      controls.addEventListener('project-order-change', function () {
+        pgCurrent = 0;
+      });
+    }
     const grid = document.getElementById('grid');
     if (grid && window.MutationObserver) {
       new MutationObserver(function () {

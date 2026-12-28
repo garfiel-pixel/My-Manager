@@ -61,6 +61,32 @@ const CLOUD = [
   }
 ];
 
+async function checkPortfolio(page, check) {
+  await page.keyboard.press('Escape');
+  await page.evaluate(() => {
+    const projects = Array.from({ length: 10 }, (_, i) => ({
+      id: 'lot-' + i,
+      title: 'Lot ' + (10 - i),
+      status: i < 6 ? 'active' : 'planning'
+    }));
+    localStorage.setItem('mmgr_admin_projects', JSON.stringify(projects));
+    window.renderCards();
+  });
+  await page.click('#pg-next');
+  await page.selectOption('#project-filter', 'active');
+  const visible = page.locator('#grid .pcard:visible');
+  check('P-13', 'filtering resets to page one', (await page.innerText('#pg-count')) === '1 of 2');
+  await page.click('#pg-next');
+  check('P-13', 'next uses the filtered cards', (await visible.count()) === 2);
+  await page.selectOption('#project-sort', 'az');
+  check('P-14', 'names sort numerically', (await visible.first().innerText()).includes('Lot 5'));
+  await page.click('#project-tools [value=list]');
+  check('P-14', 'list keeps pagination', (await visible.count()) === 4);
+  await page.selectOption('#project-filter', 'completed');
+  await page.click('.project-none button');
+  check('P-15', 'clearing restores every page', (await page.innerText('#pg-count')) === '1 of 3');
+}
+
 (async () => {
   const browser = await chromium.launch({
     channel: process.env.QA_CHANNEL || 'chrome',
@@ -332,6 +358,7 @@ const CLOUD = [
     loadHits
   );
 
+  await checkPortfolio(page, check);
   check('P-00', 'no uncaught page errors', errs.length === 0, errs.join(' | '));
 
   await ctx.close();

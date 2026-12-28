@@ -27329,3 +27329,167 @@ body.db-page[data-skin]:not(.dark-mode) .db-side .plan-pop {
   --gold-text: var(--gold-ink);
   color: var(--text);
 }
+
+/* Launcher. Keep the directional bands and native card hit areas intact. */
+body.db-page[data-skin] #top.top:has(.db-hero-row) {
+  background: transparent;
+  border: 0;
+  border-bottom: 1px solid var(--border);
+  box-shadow: none;
+  border-radius: 0;
+  padding-inline: 0;
+}
+body.db-page[data-skin] .top .db-hero-title {
+  font-size: clamp(1.45rem, 2.6vw, 2rem);
+  letter-spacing: -0.035em;
+}
+#project-tools:not([hidden]),
+.project-layout {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+#project-tools {
+  flex-wrap: wrap;
+  margin: 22px 0 16px;
+}
+#project-count {
+  font-size: 0.9rem;
+  font-weight: 700;
+  margin-right: auto;
+  font-variant-numeric: tabular-nums;
+}
+#project-tools select,
+#project-tools button,
+.project-none button {
+  width: auto;
+  min-height: 38px;
+  margin: 0;
+  padding: 6px 11px;
+  border-radius: var(--radius-control);
+  font-weight: 600;
+  font-family: inherit;
+  font-size: 0.82rem;
+  color: var(--text);
+  background-color: var(--card);
+  border: 1px solid var(--border);
+  cursor: pointer;
+}
+.project-layout {
+  gap: 2px;
+}
+#project-tools button[aria-pressed='true'] {
+  background: var(--brand);
+  color: var(--brand-on);
+  border-color: var(--brand);
+}
+#project-tools :is(button, select):focus-visible,
+.project-none button:focus-visible {
+  outline: 2px solid var(--focus-edge);
+  outline-offset: 3px;
+}
+.project-none {
+  grid-column: 1 / -1;
+  padding-block: 26px;
+}
+body.db-page[data-skin] :is(#grid, #demo-grid, .cd-list) {
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 300px), 1fr));
+  gap: 16px;
+}
+body.db-page[data-skin] .pcard {
+  min-width: 0;
+  gap: 10px;
+  padding: 22px 20px 16px;
+  background: var(--card);
+  color: var(--text);
+  overflow-wrap: anywhere;
+  box-shadow:
+    var(--pc-band),
+    0 2px 4px rgb(0 0 0 / 4%);
+}
+body.db-page[data-skin] .pcard.unlocked {
+  box-shadow:
+    var(--pc-band-strong),
+    0 2px 4px rgb(0 0 0 / 4%);
+}
+body.db-page[data-skin] .pcard:hover {
+  border-color: var(--text-muted);
+  transform: translateY(-1px);
+}
+body.db-page[data-skin] .pcard .pc-title {
+  font-size: 1.09rem;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  color: var(--text-heading);
+}
+body.db-page[data-skin] .pc-desc {
+  color: var(--text-muted);
+  font-size: 0.85rem;
+  line-height: 1.55;
+}
+body.db-page[data-skin] .pc-foot {
+  border-top: 1px solid var(--border);
+  padding-top: 13px;
+  margin-top: auto;
+  font-variant-numeric: tabular-nums;
+}
+body.db-page[data-skin] .pc-status {
+  text-transform: capitalize;
+  font-size: 0.79rem;
+}
+body.db-page[data-skin] .pcard .pc-cta {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  margin-left: auto;
+  font-size: 0.8rem;
+  font-weight: 700;
+  color: var(--text-heading);
+}
+body.db-page[data-skin] #grid.project-list {
+  grid-template-columns: 1fr;
+  gap: 8px;
+}
+#grid.project-list .pcard {
+  padding: 14px 16px;
+}
+#grid.project-list .pc-desc {
+  display: none;
+}
+@media (min-width: 900px) {
+  #grid.project-list .pcard:not(.pg-off) {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(250px, 48%);
+    gap: 20px;
+    align-items: center;
+  }
+  #grid.project-list .pc-foot {
+    margin: 0;
+    padding: 0;
+    border: 0;
+  }
+}
+@media (max-width: 660px) {
+  #project-count {
+    flex-basis: 100%;
+  }
+  #project-tools select {
+    flex: 1;
+    min-width: 0;
+  }
+  #project-tools :is(select, button) {
+    min-height: 44px;
+  }
+  .project-layout {
+    flex-basis: 100%;
+  }
+  .project-layout button {
+    flex: 1;
+  }
+}
+
+/* Four records per page. Avoid stranding the fourth in a row by itself. */
+body.db-page[data-skin] #grid:not(.project-list),
+body.db-page[data-skin] #demo-grid {
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, max(286px, calc(50% - 8px))), 1fr));
+}
