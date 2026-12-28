@@ -206,7 +206,8 @@ var MMGR = window.MMGR || {};
     if (handle) {
       handle.addEventListener('pointerenter', () => {
         clearPeekTimer();
-        _peekTimer = setTimeout(openPeek, 160);
+        // Give a deliberate click time to pin the rail before the handle moves.
+        _peekTimer = setTimeout(openPeek, 420);
       });
       handle.addEventListener('pointerleave', closePeekSoon);
     }

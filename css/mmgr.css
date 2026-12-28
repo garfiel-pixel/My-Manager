@@ -27287,7 +27287,7 @@ body.db-page[data-skin] #app-sidebar {
   --gold-ink: var(--precision-gold);
 }
 body.db-page[data-skin] #app-sidebar .sec-btn:not(.active):not(:hover),
-body.db-page[data-skin] #app-sidebar .sb-close {
+body.db-page[data-skin] #app-sidebar .sb-close:not(:hover) {
   background: transparent;
   border-color: transparent;
   color: var(--precision-fog);
@@ -27704,7 +27704,6 @@ body.db-page[data-skin] #demo-grid {
     position: fixed;
     left: 0;
     top: calc(var(--hdr-h, 64px) + 6px);
-    background: transparent;
     color: var(--text-heading);
     border-radius: 0;
     width: 36px;
