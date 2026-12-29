@@ -23,34 +23,23 @@
 
 /* ── gate screens (password setup / login) ── */
 .gatewrap{min-height:100vh;display:flex;align-items:center;justify-content:center;padding:20px;}
-.gbox{width:380px;max-width:100%;background:var(--glass-fill-dark-hover);
-  backdrop-filter:blur(var(--glass-blur)) saturate(var(--glass-saturate));
-  -webkit-backdrop-filter:blur(var(--glass-blur)) saturate(var(--glass-saturate));
-  border:var(--glass-border);border-radius:var(--squircle-lg);
-  box-shadow:var(--glass-rim),var(--glass-shadow);
-  padding:30px 26px;text-align:center;}
-.gbox .icon{font-size:2rem;margin-bottom:12px;color:var(--gold);}
-.gbox h1{font-size:1.1rem;margin-bottom:6px;font-weight:700;}
-.gbox p{font-size:.8rem;color:var(--slate);margin-bottom:18px;line-height:1.55;}
-.gbox input{width:100%;background:var(--glass-fill-dark);border:1px solid var(--border);border-radius:var(--radius);color:var(--text);
-  font-size:.9rem;padding:11px 12px;font-family:inherit;outline:none;margin-bottom:10px;transition:border-color .15s,box-shadow .15s;}
+.gbox{width:460px;max-width:100%;min-width:0;background:var(--card);
+  border:1px solid var(--border);border-radius:var(--squircle-lg);
+  padding:clamp(18px,4vw,34px);text-align:left;overflow-wrap:anywhere;}
+.gbox .icon{font-size:1.65rem;margin-bottom:16px;color:var(--gold);}
+.gbox h1{font-size:1.42rem;line-height:1.25;margin-bottom:8px;font-weight:700;}
+.gbox p{font-size:.94rem;color:var(--text-muted);margin-bottom:20px;line-height:1.55;}
+.gbox .gate-label{display:block;font-size:.9rem;font-weight:600;margin:6px 0 7px;}
+.gbox input{width:100%;background:var(--tile-bg);border:1px solid var(--border);border-radius:var(--radius);color:var(--text);
+  font-size:1rem;padding:12px;font-family:inherit;outline:none;margin-bottom:10px;transition:border-color .15s,box-shadow .15s;}
 .gbox input:focus{border-color:var(--gold);box-shadow:0 0 0 3px rgba(245,158,11,.14);}
 body.dark-mode .gbox input{background:rgba(0,0,0,.3);}
 /* UI-DECLUTTER (gates): the primary CTA is a full-width pill, matching the
    AI window's Send button treatment; the focus ring mirrors the ONE app-wide
    focus treatment (DIR-3). */
 .gbox .btn{border-radius:100px;padding:11px 22px;}
-/* B-1: reduced transparency / no backdrop-filter , flatten .gbox to solid like
-   the shared mmgr.css fallback (this inline rule must come after the .gbox
-   rules above to win at equal specificity). */
-@supports not (backdrop-filter:blur(1px)){
-  .gbox{background:var(--card);}
-}
-@media (prefers-reduced-transparency:reduce){
-  .gbox{background:var(--card);backdrop-filter:none!important;-webkit-backdrop-filter:none!important;}
-}
-.gerr{min-height:16px;font-size:.72rem;color:var(--danger);margin-bottom:6px;}
-/* D2 login polish: sr-only labels, per-field show/hide eye toggle (i-eye /
+.gerr{min-height:16px;font-size:.88rem;color:var(--danger);margin-bottom:6px;}
+/* D2 login polish: persistent labels, per-field show/hide eye toggle (i-eye /
    i-eye-off sprite swap), and the Unlock/Create busy spinner state. */
 .sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;border:0;}
 .pw-wrap{display:block;position:relative;}
@@ -73,10 +62,10 @@ body.dark-mode .gbox input{background:rgba(0,0,0,.3);}
 .rc-code + .mbody-actions{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:14px;}
 .rc-cb{display:flex;align-items:flex-start;gap:8px;font-size:.78rem;color:var(--slate);line-height:1.45;cursor:pointer;text-align:left;}
 .rc-cb input{margin-top:2px;}
-.rc-divider{display:flex;align-items:center;gap:12px;color:var(--slate);font-size:.7rem;margin:16px 0;}
+.rc-divider{display:flex;align-items:center;gap:12px;color:var(--slate);font-size:.875rem;margin:16px 0;}
 .rc-divider[hidden]{display:none;}
 .rc-divider::before,.rc-divider::after{content:'';flex:1;height:1px;background:var(--border);}
-.forgot-link{background:none;border:none;padding:0;margin-top:14px;font-size:.78rem;color:var(--gold-text);cursor:pointer;text-decoration:underline;text-underline-offset:3px;font-family:inherit;}
+.forgot-link{background:none;border:none;padding:0;margin-top:14px;font-size:.88rem;color:var(--gold-text);cursor:pointer;text-decoration:underline;text-underline-offset:3px;font-family:inherit;}
 .forgot-link:hover{color:var(--text);}
 #forgot-screen .gbox{text-align:left;}
 #forgot-screen h1{text-align:center;}
@@ -226,13 +215,19 @@ header h1 .mark{color:var(--gold);}
 .pw-box{width:420px;max-width:100%;}
 
 /* ── form fields (admin-only component set) ── */
-.field{margin-bottom:14px;}
-.field label{display:block;font-size:.72rem;color:var(--slate);margin-bottom:5px;font-weight:600;}
+.field{margin-bottom:20px;}
+.field label{display:block;font-size:.9rem;color:var(--text);margin-bottom:7px;font-weight:600;}
 .field input,.field select,.field textarea{width:100%;background:var(--tile-bg);border:1px solid var(--border);
-  border-radius:6px;color:var(--text);font-size:.82rem;padding:9px 10px;font-family:inherit;outline:none;transition:border-color .15s;}
+  border-radius:6px;color:var(--text);font-size:1rem;padding:11px 10px;font-family:inherit;outline:none;transition:border-color .15s;}
 .field input:focus,.field select:focus,.field textarea:focus{border-color:var(--gold);box-shadow:0 0 0 3px rgba(245,158,11,.1);}
 .field textarea{resize:vertical;min-height:60px;}
-.field .hint{font-size:.68rem;color:var(--slate);margin-top:4px;}
+.field .hint{font-size:.875rem;color:var(--text-muted);margin-top:7px;line-height:1.5;overflow-wrap:anywhere;}
+#om .mbody .sub-head{font-size:1rem;margin:24px 0 14px;border-top:1px solid var(--border);padding-top:18px;}
+@media(max-width:560px){
+  #om .code-row{flex-wrap:wrap;}
+  #om .code-row input{flex:1 0 100%;}
+  #om .code-row .btn{flex:1;white-space:normal;}
+}
 .code-row{display:flex;gap:8px;}
 .code-row input{font-family:ui-monospace,monospace;letter-spacing:.1em;}
 /* "Where does it live?" choice (owner 2026-11-10): two bordered radio cards,
@@ -242,8 +237,8 @@ header h1 .mark{color:var(--gold);}
   border:1px solid var(--border);border-radius:10px;background:var(--tile-bg);cursor:pointer;
   font-weight:400;color:var(--text);transition:border-color var(--tr),box-shadow var(--tr);}
 .field .where-opt input{width:auto;margin:3px 0 0;flex:0 0 auto;accent-color:var(--gold);}
-.where-opt b{display:block;font-size:.8rem;font-weight:700;color:var(--text);}
-.where-opt .t-mut{display:block;font-size:.68rem;line-height:1.4;margin-top:2px;color:var(--slate);}
+.where-opt b{display:block;font-size:.94rem;font-weight:700;color:var(--text);}
+.where-opt .t-mut{display:block;font-size:.875rem;line-height:1.4;margin-top:2px;color:var(--slate);}
 .where-opt:has(input:checked){border-color:var(--gold);box-shadow:0 0 0 3px rgba(245,158,11,.12);}
 .where-opt:focus-within{border-color:var(--gold);}
 @media(max-width:560px){.where-row{grid-template-columns:1fr;}}
@@ -293,15 +288,15 @@ pre.snippet{background:var(--tile-bg);border:1px solid var(--border);border-radi
   <form class="gbox" id="setup-form" novalidate>
     <div class="icon"><svg class="ico" aria-hidden="true"><use href="css/mmgr-icons.svg#i-tool"></use></svg></div>
     <h1>Set Up Admin Access</h1>
-    <p>Choose an admin password. It stays on this device.</p>
-    <label class="sr-only" for="setup-pass1">New admin password</label>
+    <p>Choose a password for Settings on this device. Each project has its own access controls.</p>
+    <label class="gate-label" for="setup-pass1">New admin password</label>
     <span class="pw-wrap">
-      <input id="setup-pass1" type="password" placeholder="New admin password (min 8 characters)" autocomplete="new-password">
+      <input id="setup-pass1" type="password" placeholder="At least 8 characters" autocomplete="new-password">
       <button type="button" class="pw-eye" data-action="tglPwVis" data-target="setup-pass1" aria-pressed="false" aria-controls="setup-pass1"><svg class="ico" aria-hidden="true"><use href="css/mmgr-icons.svg#i-eye"></use></svg><span class="sr-only">Show password</span></button>
     </span>
-    <label class="sr-only" for="setup-pass2">Confirm password</label>
+    <label class="gate-label" for="setup-pass2">Confirm password</label>
     <span class="pw-wrap">
-      <input id="setup-pass2" type="password" placeholder="Confirm password" autocomplete="new-password">
+      <input id="setup-pass2" type="password" autocomplete="new-password">
       <button type="button" class="pw-eye" data-action="tglPwVis" data-target="setup-pass2" aria-pressed="false" aria-controls="setup-pass2"><svg class="ico" aria-hidden="true"><use href="css/mmgr-icons.svg#i-eye"></use></svg><span class="sr-only">Show password</span></button>
     </span>
     <div class="gerr" id="setup-err" role="alert"></div>
@@ -311,7 +306,7 @@ pre.snippet{background:var(--tile-bg);border:1px solid var(--border);border-radi
          the session restore reports signed-in (initGate + mmgr:user-changed). -->
     <div class="rc-divider" id="setup-restore-divider" hidden>or restore access</div>
     <div id="setup-restore" hidden>
-      <label class="sr-only" for="setup-restore-code">Admin panel code</label>
+      <label class="gate-label" for="setup-restore-code">Admin panel code</label>
       <span class="pw-wrap">
         <input id="setup-restore-code" type="password" placeholder="Enter my Admin panel code" autocomplete="off">
         <button type="button" class="pw-eye" data-action="tglPwVis" data-target="setup-restore-code" aria-pressed="false" aria-controls="setup-restore-code"><svg class="ico" aria-hidden="true"><use href="css/mmgr-icons.svg#i-eye"></use></svg><span class="sr-only">Show password</span></button>
@@ -334,9 +329,9 @@ pre.snippet{background:var(--tile-bg);border:1px solid var(--border);border-radi
     <div class="icon"><svg class="ico" aria-hidden="true"><use href="css/mmgr-icons.svg#i-lock"></use></svg> </div>
     <h1>Settings</h1>
     <p>Enter this device's settings password to open your projects and backup.</p>
-    <label class="sr-only" for="login-pass">Admin password</label>
+    <label class="gate-label" for="login-pass">Admin password</label>
     <span class="pw-wrap">
-      <input id="login-pass" type="password" placeholder="Admin password" autocomplete="current-password">
+      <input id="login-pass" type="password" autocomplete="current-password">
       <button type="button" class="pw-eye" data-action="tglPwVis" data-target="login-pass" aria-pressed="false" aria-controls="login-pass"><svg class="ico" aria-hidden="true"><use href="css/mmgr-icons.svg#i-eye"></use></svg><span class="sr-only">Show password</span></button>
     </span>
     <div class="gerr" id="login-err" role="alert"></div>
@@ -356,7 +351,7 @@ pre.snippet{background:var(--tile-bg);border:1px solid var(--border);border-radi
       <div class="rec-lock-note" id="rec-lock-note" hidden><svg class="ico" aria-hidden="true" style="width:15px;height:15px;flex:none;margin-top:1px"><use href="css/mmgr-icons.svg#i-alert-triangle"></use></svg><span id="rec-lock-text"></span></div>
       <div class="field">
         <label for="rec-code">Recovery code</label>
-        <input id="rec-code" type="text" autocomplete="off" spellcheck="false" autocapitalize="characters" placeholder="Enter your 24-character recovery code">
+        <input id="rec-code" type="text" autocomplete="off" spellcheck="false" autocapitalize="characters" placeholder="24-character code">
         <p class="gbox-sub" style="margin:6px 0 0">Enter the code you saved when you set up the admin password. A successful recovery sets a new password and shows a fresh code.</p>
       </div>
       <div class="gerr" id="rec-err" role="alert"></div>
@@ -387,16 +382,16 @@ pre.snippet{background:var(--tile-bg);border:1px solid var(--border);border-radi
     <div id="forgot-step-set" class="hidden">
       <div class="gbox-sub" id="rec-set-copy" style="margin-top:2px"></div>
       <div class="field">
-        <label class="sr-only" for="rec-new1">New admin password</label>
+        <label class="gate-label" for="rec-new1">New admin password</label>
         <span class="pw-wrap">
-          <input id="rec-new1" type="password" placeholder="New admin password (min 8 characters)" autocomplete="new-password">
+          <input id="rec-new1" type="password" placeholder="At least 8 characters" autocomplete="new-password">
           <button type="button" class="pw-eye" data-action="tglPwVis" data-target="rec-new1" aria-pressed="false" aria-controls="rec-new1"><svg class="ico" aria-hidden="true"><use href="css/mmgr-icons.svg#i-eye"></use></svg><span class="sr-only">Show password</span></button>
         </span>
       </div>
       <div class="field">
-        <label class="sr-only" for="rec-new2">Confirm new admin password</label>
+        <label class="gate-label" for="rec-new2">Confirm new admin password</label>
         <span class="pw-wrap">
-          <input id="rec-new2" type="password" placeholder="Confirm password" autocomplete="new-password">
+          <input id="rec-new2" type="password" autocomplete="new-password">
           <button type="button" class="pw-eye" data-action="tglPwVis" data-target="rec-new2" aria-pressed="false" aria-controls="rec-new2"><svg class="ico" aria-hidden="true"><use href="css/mmgr-icons.svg#i-eye"></use></svg><span class="sr-only">Show password</span></button>
         </span>
       </div>

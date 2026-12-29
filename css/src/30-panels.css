@@ -4874,16 +4874,13 @@ body.dark-mode #team-access-banner {
   display: flex;
   flex-direction: column;
   gap: 8px;
-  padding: 12px;
+  padding: clamp(10px, 3vw, 18px);
   overflow: auto;
   background: var(--card);
-  border: var(--glass-border);
+  border: 1px solid var(--border);
   border-radius: var(--squircle-md);
-  box-shadow:
-    var(--glass-rim),
-    0 12px 32px rgba(0, 0, 0, 0.22);
-  backdrop-filter: blur(var(--glass-blur)) saturate(var(--glass-saturate));
-  -webkit-backdrop-filter: blur(var(--glass-blur)) saturate(var(--glass-saturate));
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.22);
+  overflow-wrap: anywhere;
 }
 .team-pop[hidden] {
   display: none;
@@ -4899,8 +4896,9 @@ body.dark-mode #team-access-banner {
   white-space: nowrap;
 }
 .team-pop .btn-s {
+  min-height: 40px;
   padding: 6px 12px;
-  font-size: 0.78rem;
+  font-size: 0.875rem;
 }
 .team-pop-head {
   display: flex;
@@ -4917,12 +4915,15 @@ body.dark-mode #team-access-banner {
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  padding: 5px 10px;
+  padding: 6px;
+  min-height: 42px;
+  justify-content: center;
+  flex: 1;
   border: 1px solid var(--border);
   border-radius: 100px;
   background: transparent;
   color: var(--slate);
-  font-size: 0.72rem;
+  font-size: 0.875rem;
   font-weight: 700;
   cursor: pointer;
   white-space: nowrap;
@@ -4944,7 +4945,7 @@ body.dark-mode #team-access-banner {
   border-radius: 100px;
   background: var(--gold);
   color: #111;
-  font-size: 0.6rem;
+  font-size: 0.875rem;
   line-height: 16px;
   text-align: center;
 }
@@ -4952,8 +4953,8 @@ body.dark-mode #team-access-banner {
   display: flex;
   align-items: center;
   justify-content: center;
-  width: 28px;
-  height: 28px;
+  flex: 0 0 36px;
+  height: 40px;
   border: none;
   background: none;
   color: var(--slate);
@@ -4968,26 +4969,27 @@ body.dark-mode #team-access-banner {
   gap: 8px;
 }
 .team-card {
-  padding: 10px;
+  padding: 16px;
   border: 1px solid var(--border);
   border-radius: var(--radius);
   background: var(--tile-bg);
 }
 .team-card-top {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
   gap: 8px;
 }
 .team-card-top b {
-  font-size: 0.82rem;
+  font-size: 1rem;
   color: var(--text-heading);
   overflow-wrap: anywhere;
 }
 .team-card-sub,
 .team-card-scope {
-  margin: 4px 0 0;
-  font-size: 0.7rem;
+  margin: 8px 0 0;
+  font-size: 0.875rem;
   color: var(--slate);
   line-height: 1.45;
 }
@@ -4998,11 +5000,11 @@ body.dark-mode #team-access-banner {
   display: flex;
   align-items: center;
   gap: 8px;
-  margin-top: 8px;
+  margin-top: 14px;
   flex-wrap: wrap;
 }
 .team-ok {
-  font-size: 0.72rem;
+  font-size: 0.875rem;
   font-weight: 700;
   color: var(--green);
 }
@@ -5014,7 +5016,7 @@ body.dark-mode .team-ok {
   padding: 2px 8px;
   border: 1px solid var(--border);
   border-radius: 100px;
-  font-size: 0.62rem;
+  font-size: 0.875rem;
   font-weight: 800;
   letter-spacing: 0.4px;
   text-transform: uppercase;
@@ -5047,12 +5049,12 @@ body.dark-mode .team-role-client {
 }
 .team-empty p {
   margin: 6px 0 0;
-  font-size: 0.78rem;
+  font-size: 0.875rem;
   color: var(--text-heading);
 }
 .team-empty-sub {
   margin: 6px 0 0;
-  font-size: 0.7rem;
+  font-size: 0.875rem;
   color: var(--slate);
   line-height: 1.45;
 }
@@ -5063,7 +5065,7 @@ body.dark-mode .team-role-client {
 }
 .team-block h4 {
   margin: 0 0 6px;
-  font-size: 0.68rem;
+  font-size: 0.875rem;
   letter-spacing: 0.5px;
   text-transform: uppercase;
   color: var(--slate);
@@ -5091,7 +5093,7 @@ body.dark-mode .team-role-client {
 }
 .team-person-sub {
   display: block;
-  font-size: 0.7rem;
+  font-size: 0.875rem;
   color: var(--slate);
   line-height: 1.4;
 }
@@ -5120,14 +5122,14 @@ body.dark-mode .team-role-client {
   border-radius: var(--radius);
   background: var(--tile-bg);
   color: var(--text);
-  font-size: 0.7rem;
+  font-size: 0.875rem;
 }
 .team-approver {
   display: inline-flex;
   align-items: center;
   gap: 5px;
   color: var(--text-secondary);
-  font-size: 0.7rem;
+  font-size: 0.875rem;
   white-space: nowrap;
 }
 .team-approver input {
@@ -5143,7 +5145,7 @@ body.dark-mode .team-role-client {
   border: none;
   background: none;
   color: var(--gold-ink);
-  font-size: 0.7rem;
+  font-size: 0.875rem;
   font-weight: 700;
   cursor: pointer;
   text-decoration: underline;
@@ -5157,6 +5159,24 @@ body.dark-mode .team-link-danger {
 }
 .team-people {
   padding: 2px 0 8px;
+}
+@media (max-width: 400px) {
+  .team-pop-head {
+    align-items: flex-start;
+  }
+  .team-tabs {
+    flex-wrap: wrap;
+  }
+  .team-tab {
+    flex-basis: 100%;
+  }
+  .team-person,
+  .team-project-row {
+    flex-wrap: wrap;
+  }
+  .team-person-id {
+    flex-basis: 100%;
+  }
 }
 .team-people[hidden] {
   display: none;

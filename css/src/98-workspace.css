@@ -1515,3 +1515,43 @@ body.db-page[data-skin] :is(#panel-gantt, #panel-kan, #panel-risk, #panel-wbs) >
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
+body.db-page .mb .btn.btn-g:not(.is-busy),
+body.admin-page .gatewrap .gbox .btn-g:not(.is-busy),
+body.db-page .team-pop .team-card-actions .btn-g {
+  color: var(--canvas);
+  background: var(--text-heading);
+  border-color: var(--text-heading);
+  box-shadow: none;
+}
+body.admin-page .gatewrap .gbox .btn {
+  min-height: 44px;
+  font-size: 0.9rem;
+  white-space: normal;
+}
+#shared-dash .pc-desc {
+  font-size: 0.9rem;
+  line-height: 1.55;
+  overflow-wrap: anywhere;
+}
+#shared-dash .pc-desc strong {
+  color: var(--text-heading);
+}
+.team-pop .team-card-scope {
+  padding-block: 10px;
+  border-block: 1px solid var(--border);
+  color: var(--text);
+}
+body.db-page .mb {
+  background: var(--card);
+  backdrop-filter: none;
+  box-shadow: none;
+}
+body.db-page .mb .btn {
+  min-height: 42px;
+  font-size: 0.875rem;
+}
+body.db-page .mb .mbody :is(.hint, .modal-txt) {
+  line-height: 1.55;
+  font-size: 0.875rem;
+  overflow-wrap: anywhere;
+}

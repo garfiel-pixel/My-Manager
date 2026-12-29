@@ -627,6 +627,11 @@ var MMGR = window.MMGR || {};
     els.pop.style.top = top + 'px';
     els.pop.style.maxHeight = Math.max(200, vh - top - 12) + 'px';
   }
+  window.addEventListener('resize', function () {
+    if (!state.open) return;
+    var bell = document.querySelector('[data-team-bell]');
+    if (bell) placePanel(bell);
+  });
   function closePanel() {
     if (!els.pop) {
       return;
@@ -794,7 +799,7 @@ var MMGR = window.MMGR || {};
               : '<button type="button" class="btn btn-g btn-s" data-team-accept="' +
                 esc(inv.id) +
                 '">Accept</button>' +
-                '<button type="button" class="btn btn-o btn-s" data-team-decline="' +
+                '<button type="button" class="btn btn-n btn-s" data-team-decline="' +
                 esc(inv.id) +
                 '">' +
                 (state.pendingDecline === inv.id ? 'Confirm decline' : 'Decline') +
@@ -1996,12 +2001,16 @@ var MMGR = window.MMGR || {};
           esc(m.projectId) +
           '" aria-label="Open ' +
           esc(m.projectName) +
+          ', ' +
+          esc(roleLabel(m.role)) +
           '"></button>' +
           '<div class="pc-head"><div class="pc-title">' +
           esc(m.projectName) +
           chip +
           '</div></div>' +
-          '<div class="pc-desc">Owner: ' +
+          '<div class="pc-desc"><strong>' +
+          esc(roleLabel(m.role)) +
+          '</strong> &middot; Owner: ' +
           esc(m.ownerName) +
           '. ' +
           esc(when) +
