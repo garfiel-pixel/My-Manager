@@ -2064,7 +2064,7 @@ function paintSurveyRibbon(field, time) {
   const { ctx, w, h, index } = field;
   ctx.clearRect(0, 0, w, h);
   const count = Math.ceil((w + h) / 13);
-  const rows = [9, 6, 6, 4][index];
+  const rows = [9, 6, 6, 4, 5][index];
   for (let i = 0; i < count; i++) {
     const a = (i * 2 * Math.PI) / count;
     const x = Math.cos(a),
@@ -2081,7 +2081,7 @@ function paintSurveyRibbon(field, time) {
       ctx.globalAlpha =
         (0.07 + 0.64 * depth ** 3) *
         Math.sin((Math.PI * (j + 0.5)) / rows) *
-        [1, 0.58, 0.56, 0.45][index];
+        [1, 0.58, 0.56, 0.45, 0.48][index];
       ctx.fillRect(px, py, size, size);
     }
   }
@@ -2139,7 +2139,7 @@ function paintSurveyRibbon(field, time) {
       refresh();
     }).observe(canvas);
   }
-  ['#top.hero', '#workspace', '#features', '.site-footer'].forEach(mount);
+  ['#top.hero', '#workspace', '#features', '.site-footer', '#why'].forEach(mount);
   const buttons = Array.from(document.querySelectorAll('.btn-gold[href="/app"]')).filter(
     b => b.textContent.trim() === 'Get Started'
   );

@@ -57,7 +57,7 @@ The owner's AI Studio reference establishes a matte finish. Use opaque charcoal
 cards, bright headings and cool grey supporting text. Remove glossy rims, haze,
 reflections and tinted gradients from content cards. Keep the brand mark, gold
 hero action and navigation underline. The sticky top rail alone uses glass on
-hover, keyboard focus or scroll. Get Started uses the same gold as the hero, with a small magnetic pull for mouse users. Animated survey points frame the dashboard, workspace tour, feature cards and footer only. Leave the roles and photo bands clear. Keep the four feature slots and rotate one card every five seconds in motion previews. Reduced motion keeps them still. Settings keeps its shell, with roomier controls and separate cloud creation, opening and recovery steps.
+hover, keyboard focus or scroll. Get Started uses the same gold as the hero, with a small magnetic pull for mouse users. Animated survey points frame the dashboard, workspace tour, feature cards, Who we are through Why My MaNaGeR, and footer only. Stop before Master every panel and leave Quick answers clear. Leave the roles and photo bands clear. Keep the four feature slots and rotate one card every five seconds in motion previews. Reduced motion keeps them still. Settings keeps its shell, with roomier controls and separate cloud creation, opening and recovery steps.
 
 Lead with the real dashboard. Keep the five-view tour manual, with a single
 white selection pill, centered arrows and swipe support. Use compact text for
@@ -158,3 +158,12 @@ permission, accessibility and workflow checks plus CI before closing the item.
   unknown locations, manual overrides and cached responses. Keep project
   currency, regional tools, permissions and saved data independent of the
   public page a visitor sees.
+
+## GitHub README backlog
+
+- [ ] Refresh README.md to reflect the redesigned product and current workflows.
+  Replace the legacy images in images/readme/ with fresh captures from the
+  updated app in its default Obsidian skin. Include the hero, dashboard, work
+  breakdown, Gantt, budget and MCP views. Use a consistent sample project,
+  check for private data, update captions and alt text, and verify all images
+  render legibly on GitHub at desktop and phone widths.
