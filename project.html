@@ -89,16 +89,9 @@
 <script src="js/mmgr-skin.js" data-sync="1"></script>
 <script src="js/mmgr-perf-boot.js" data-sync="1"></script>
 
-<!-- Boot loading skeleton (hidden by App.init after first paint): mirrors
-     the real dashboard above the fold at desktop, tablet and phone widths -
-     top bar (Projects back link, menu, brand title, status chip, mode pills,
-     Not-backed-up + utility icons), view caption (.vl), Ask bar, Attention
-     and This Week cards, the three-column row (Completion ring, Health
-     score + status rows, Next 3 Priority Actions), Today's Decision card and
-     the two floating buttons (calculator + AI). The .bs-skel-rail stays in
-     the DOM for the B12 parity gate but is hidden like the real off-canvas
-     #app-sidebar. Static markup, token-driven sheen (.skel-box in
-     css/mmgr.css), reduced-motion renders static boxes. -->
+<!-- Boot loading skeleton mirrors the responsive dashboard until App.init.
+     Keep .bs-skel-rail hidden like #app-sidebar for B12 parity.
+     Reduced motion disables the .skel-box sheen. -->
 <div id="boot-splash" role="status" aria-live="polite" aria-busy="true" aria-label="Loading project">
   <div class="bs-skel">
     <!-- top bar: mirrors #app-header -->
