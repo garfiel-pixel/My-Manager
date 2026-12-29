@@ -1438,6 +1438,11 @@ var MMGR = window.MMGR || {};
 
   // Per-preset structured builders for the local tier. Each returns
   // { text, trace } where trace lists the state fields consumed.
+  // Schedule dates are ISO strings. Undated tasks cannot show an ordering issue.
+  function laterThan(left, right) {
+    return Boolean(left && right && left > right);
+  }
+
   const LOCAL_BUILDERS = {
     digest: function (s) {
       TRACE.fields = [];
@@ -1632,21 +1637,21 @@ var MMGR = window.MMGR || {};
       const tasks = s.tasks || [];
       const issues = [];
       tasks.forEach(t => {
-        if (t.startDate && t.endDate && t.startDate > t.endDate) {
+        if (laterThan(t.startDate, t.endDate)) {
           issues.push('Task ' + t.id + ' (' + t.name + '): end before start.');
         }
         if (t.parentId) {
           const p = tasks.find(x => x.id === t.parentId);
-          if (p && p.startDate && t.startDate && p.startDate > t.startDate) {
+          if (laterThan(p?.startDate, t.startDate)) {
             issues.push('Task ' + t.id + ' starts before parent ' + p.id + '.');
           }
-          if (p && p.endDate && t.endDate && t.endDate > p.endDate) {
+          if (laterThan(t.endDate, p?.endDate)) {
             issues.push('Task ' + t.id + ' ends after parent ' + p.id + '.');
           }
         }
         (t.predecessors || []).forEach(pid => {
           const pred = tasks.find(x => x.id === pid);
-          if (pred && pred.endDate && t.startDate && pred.endDate > t.startDate) {
+          if (laterThan(pred?.endDate, t.startDate)) {
             issues.push('Task ' + t.id + ' starts before predecessor ' + pid + ' finishes.');
           }
         });

@@ -82,3 +82,25 @@ test('inactive offers, errors, disabled AI and view-only projects cannot authori
   app.aiViewOnly = () => ({ demo: true });
   assert.equal((await ai.submit('show agenda', '', { tier: 'local' })).error, 'view-only');
 });
+
+test('schedule audit retains each date check and ignores missing dates', async () => {
+  const { ai, state } = assistant();
+  state.tasks = [
+    { id: 'parent', startDate: '2027-02-02', endDate: '2027-02-05' },
+    {
+      id: 'child',
+      startDate: '2027-02-01',
+      endDate: '2027-02-06',
+      parentId: 'parent',
+      predecessors: ['parent']
+    },
+    { id: 'reverse', name: 'Setup', startDate: '2027-02-02', endDate: '2027-02-01' },
+    { id: 'undated', parentId: 'missing', predecessors: ['missing'] }
+  ];
+  const result = await ai.submit('Audit', '', { tier: 'local', type: 'audit' });
+  assert.match(result.text, /starts before parent parent/);
+  assert.match(result.text, /ends after parent parent/);
+  assert.match(result.text, /starts before predecessor parent finishes/);
+  assert.match(result.text, /end before start/);
+  assert.doesNotMatch(result.text, /undated/);
+});
