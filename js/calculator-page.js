@@ -12741,7 +12741,7 @@
 
   // ---- Actions (same data-action dispatch convention as the app) ----
   // Confirm against the records the user saw, even if a sync finishes meanwhile.
-  function reviewRemoval(title, detail, label, read, remove, fallback) {
+  function reviewRemoval(title, detail, label, read, remove) {
     if (document.querySelector('dialog.calc-review')) {
       return;
     }
@@ -12768,9 +12768,6 @@
       dialog.close();
       dialog.remove();
       remove();
-      if (fallback) {
-        $(fallback)?.focus();
-      }
     });
     document.body.appendChild(dialog);
     dialog.showModal();
@@ -13194,8 +13191,8 @@
             })
           );
           renderEstimates();
-        },
-        'calc-saved-tab-named'
+          $('calc-saved-tab-named')?.focus();
+        }
       );
     },
     // ---- W1 bill of quantities ----
@@ -13966,8 +13963,8 @@
             })
           );
           renderSheets();
-        },
-        'calc-sheet-name'
+          $('calc-sheet-name')?.focus();
+        }
       );
     },
     // ---- D1 (owner review 2026-09-29): rate-sheet transfer ----------------
