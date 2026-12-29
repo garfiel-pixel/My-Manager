@@ -145,7 +145,9 @@ nested screens and capture the current state before changing it. Work in order.
    Progress: /app cloud menus now support arrow keys and Escape. /admin
    separates project links from codes and previews listing imports before
    saving. Drive restore explains which data changes and attempts rollback
-   on failed writes. Review team sharing, assistant settings and remaining
+   on failed writes. Team sharing now shows the current role and selected
+   client sections inside the editor. Revoking membership or cancelling an
+   invitation requires confirmation. Review assistant settings and other
    confirmation dialogs next.
 4. [ ] Check calculator preferences, rate editors, saved estimates and bill
    dialogs against the same standard. Keep local currency, calculation logic

@@ -214,6 +214,36 @@ header h1 .mark{color:var(--gold);}
 #om .mb,#snip-om .mb,#adm-cfm .mb,#pw-om .mb,#adm-conflict .mb,#codes-om .mb,#rc-om .mb{width:520px;max-width:100%;max-height:88vh;animation:mIn .25s cubic-bezier(.25,1,.5,1);}
 @keyframes mIn{from{opacity:0;transform:translateY(10px) scale(.98)}to{opacity:1;transform:none}}
 @media (prefers-reduced-motion:reduce){.mb{animation:none!important;}}
+#team-section{padding-top:22px!important;}
+#team-section .sub-head,.team-heading,#team-title{font-size:1.08rem;line-height:1.35;color:var(--text);}
+.team-heading{margin:26px 0 8px;}
+.team-note,#team-list,#team-person,#team-upsell,#team-error:not(:empty){font-size:.94rem;line-height:1.5;overflow-wrap:anywhere;color:var(--text-muted);margin:6px 0 14px;}
+#team-editor{margin:auto;width:min(500px,calc(100% - 28px));max-height:90dvh;background:var(--card);color:var(--text);border:1px solid var(--border);border-radius:20px;padding:22px;}
+#team-editor[open]{display:flex;flex-direction:column;}
+#team-editor .team-form{overflow-y:auto;min-height:0;padding:4px;scroll-padding:8px;}
+#team-editor .team-footer{flex-shrink:0;}
+@media(max-height:460px){#team-editor{padding:14px;}#team-editor #team-person{margin:2px 0;}#team-editor .team-footer{margin-top:6px;}}
+#team-editor #team-person{flex-shrink:0;max-height:12vh;overflow:auto;}
+#team-error:not(:empty){color:var(--text);border-left:3px solid var(--dot-red);padding-left:10px;}
+#codes-om .owner-note{font-size:.94rem;line-height:1.5;color:var(--text-muted);margin:14px 0;overflow-wrap:anywhere;}
+#codes-om .mbody select{max-width:100%;}
+#team-editor::backdrop{background:rgba(0,0,0,.68);}
+.team-form>label{display:block;color:var(--text);font-size:.94rem;font-weight:600;margin:14px 0 6px;}
+.team-form input[type=email],.team-form select{display:block;width:100%;min-height:44px;font:inherit;font-size:1rem;border:1px solid var(--border);border-radius:10px;background:var(--tile-bg);padding:10px 12px;color:var(--text);}
+.team-options:not([hidden]){display:grid;grid-template-columns:repeat(auto-fit,minmax(min(165px,100%),1fr));margin:8px 0 16px;gap:4px;}
+.team-options label{display:flex;align-items:center;gap:10px;padding:8px;min-height:42px;background:var(--tile-bg);border-radius:8px;font-size:.94rem;color:var(--text);cursor:pointer;}
+.team-options input{width:17px;height:17px;accent-color:var(--text);}
+.team-person-row{padding:16px 0;border-top:1px solid var(--border);}
+.team-person-row strong{display:block;color:var(--text);}
+.team-actions,.team-footer{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px;}
+.team-footer{justify-content:flex-end;}
+#team-section .btn,#team-editor .btn{min-height:42px;font-size:.92rem;}
+#team-section .btn-g,#team-editor .btn-g{background:var(--text-heading);color:var(--canvas);border-color:transparent;}
+#team-editor :focus-visible,#team-section :focus-visible{outline:2px solid var(--text);outline-offset:2px;}
+#team-error:empty{display:none;}
+#adm-cfm{z-index:2200;}
+#adm-cfm-msg{overflow-wrap:anywhere;line-height:1.55;font-size:1rem;color:var(--text);}
+#adm-cfm .mf{flex-wrap:wrap;}
 #snip-text{display:block;box-sizing:border-box;width:100%;padding:12px;font:inherit;font-size:1rem;line-height:1.5;color:var(--text);background:var(--tile-bg);resize:vertical;margin-top:8px;}
 #link-result:not(:empty){margin-top:12px;}
 #link-project,#import-list li{overflow-wrap:anywhere;font-weight:600;}
@@ -851,11 +881,12 @@ pre.snippet{background:var(--tile-bg);border:1px solid var(--border);border-radi
      codes without leaving the admin panel. The project's stored owner
      code (cloudOwnerCode) authenticates , the same credential
      updateCloudSnapshot uses. A created code is shown EXACTLY ONCE. -->
-<div id="codes-om">
+<div id="codes-om" role="dialog" aria-labelledby="codes-om-title">
   <div class="mb">
     <div class="mh"><span class="mt"><svg class="ico" aria-hidden="true"><use href="css/mmgr-icons.svg#i-lock"></use></svg> <span id="codes-om-title">Codes</span></span><button class="dc" data-action="closeCodesModal" aria-label="Close codes dialog"><svg class="ico" aria-hidden="true"><use href="css/mmgr-icons.svg#i-x"></use></svg> </button></div>
     <div class="mbody">
-      <p style="font-size:.76rem;color:var(--slate);margin:0 0 10px;line-height:1.5">Owner code: <code class="code-box" id="codes-om-owner"></code>. Anyone with it opens the project as owner on any device.</p>
+      <button type="button" class="btn btn-n" data-action="jumpToTeam">Manage team</button>
+      <p class="owner-note">Owner code: <code class="code-box" id="codes-om-owner"></code>. Anyone with it opens the project as owner on any device.</p>
       <div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:8px">
         <input id="codes-label" type="text" maxlength="60" placeholder="Label, e.g. Site Super , Riverside" aria-label="Code label" style="flex:1;min-width:180px" autocomplete="off">
         <select id="codes-role" aria-label="Code role" style="width:auto"><option value="editor">Editor (can edit the sections below)</option><option value="view">Viewer (read-only, can see them)</option></select>
@@ -887,17 +918,19 @@ pre.snippet{background:var(--tile-bg);border:1px solid var(--border);border-radi
            sub-section reacts to the 402 member_limit upsell. -->
       <div style="border-top:1px solid var(--border);margin-top:12px;padding-top:12px" id="team-section">
         <div class="sub-head"><svg class="ico" aria-hidden="true" style="width:14px;height:14px"><use href="css/mmgr-icons.svg#i-users"></use></svg> Named Team Members</div>
-        <p class="t-note">Invite any email address and give it a role. The invitation appears in that person's notifications when they sign in, so no account has to exist first and email is optional. Code sharing above keeps working alongside these roles.</p>
-        <div id="team-upsell" hidden role="status" style="border:1px solid var(--gold);background:rgba(var(--gold-rgb),.1);border-radius:var(--radius);padding:8px 10px;margin:0 0 10px;font-size:.76rem"></div>
-        <div id="team-invite-row" style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:8px">
-          <input id="team-invite-email" type="email" maxlength="160" placeholder="name@example.com" style="flex:1;min-width:180px" autocomplete="off" aria-label="Team member email address">
-          <select id="team-invite-role" style="width:auto" aria-label="Team member role"><option value="manager">Manager</option><option value="supervisor">Supervisor</option><option value="contractor">Contractor</option><option value="client">Client</option></select>
-          <button class="btn btn-g btn-s" data-action="teamInvite"><svg class="ico" aria-hidden="true"><use href="css/mmgr-icons.svg#i-plus"></use></svg> Invite</button>
-          <select id="team-update-role" style="width:auto;display:none" aria-label="Update role"><option value="manager">Manager</option><option value="supervisor">Supervisor</option><option value="contractor">Contractor</option><option value="client">Client</option></select>
+        <p class="team-note">Invitations appear in the recipient’s notifications when they sign in. Project codes still work separately.</p>
+        <div id="team-upsell" hidden role="status"></div>
+        <div id="team-invite-row" class="team-form">
+          <label for="team-invite-email">Email address</label>
+          <input id="team-invite-email" type="email" maxlength="160" placeholder="name@example.com" autocomplete="off">
+          <label for="team-invite-role">Project role</label>
+          <select id="team-invite-role" aria-describedby="team-invite-note"><option value="manager">Manager</option><option value="supervisor">Supervisor</option><option value="contractor">Contractor</option><option value="client">Client</option></select>
+          <p class="team-note" id="team-invite-note"></p>
+          <div id="team-scope" class="team-options" hidden></div>
+          <button class="btn btn-g" data-action="teamInvite">Send invitation</button>
         </div>
-        <div class="t-xs lh18 mb8" id="team-scope" hidden></div>
-        <div class="t-xs" id="team-list">Loading team…</div>
-        <div id="team-update-scope" hidden style="margin-top:6px"></div>
+        <h3 class="team-heading">People and invitations</h3>
+        <div id="team-list" aria-live="polite">Loading team…</div>
       </div>
       <!-- C23: Shared Resource Pool (Phase 6) -->
       <div style="border-top:1px solid var(--border);margin-top:12px;padding-top:12px">
@@ -914,6 +947,22 @@ pre.snippet{background:var(--tile-bg);border:1px solid var(--border);border-radi
     </div>
   </div>
 </div>
+
+<dialog id="team-editor" aria-labelledby="team-title">
+  <h2 id="team-title">Edit team member</h2>
+  <p id="team-person"></p>
+  <div class="team-form">
+    <label for="team-update-role">Project role</label>
+    <select id="team-update-role" aria-describedby="team-update-note"><option value="manager">Manager</option><option value="supervisor">Supervisor</option><option value="contractor">Contractor</option><option value="client">Client</option></select>
+    <p class="team-note" id="team-update-note"></p>
+    <div id="team-update-scope" class="team-options" hidden></div>
+    <p id="team-error" role="alert"></p>
+  </div>
+  <div class="team-footer">
+    <button class="btn btn-n" type="button" id="team-cancel">Cancel</button>
+    <button class="btn btn-g" type="button" id="team-save">Save changes</button>
+  </div>
+</dialog>
 
 <dialog id="import-review" aria-labelledby="import-title">
   <form method="dialog">
@@ -947,7 +996,7 @@ pre.snippet{background:var(--tile-bg);border:1px solid var(--border);border-radi
 </div>
 
 <!-- ═══ Confirm modal (replaces native confirm() , same standard as the project viewer) ═══ -->
-<div id="adm-cfm">
+<div id="adm-cfm" role="alertdialog" aria-labelledby="adm-cfm-title" aria-describedby="adm-cfm-msg" aria-modal="true">
   <div class="mb">
     <div class="mh"><span class="mt" id="adm-cfm-title">Confirm</span><button class="dc" data-action="admCfmCancel" aria-label="Close confirm dialog"><svg class="ico" aria-hidden="true"><use href="css/mmgr-icons.svg#i-x"></use></svg> </button></div>
     <div class="mbody">
@@ -1825,7 +1874,9 @@ document.addEventListener('mmgr:google-signed-out', function(){
 /* Replace the native prompt()/confirm() calls with the same custom-modal
    standard the project viewer uses. */
 let _admCfmCb = null;
+let confirmOpener, confirmParent;
 function admConfirm(opts){
+  confirmOpener = document.activeElement;
   _admCfmCb = (opts && opts.onOk) || null;
   document.getElementById('adm-cfm-title').textContent = (opts && opts.title) || 'Confirm';
   document.getElementById('adm-cfm-msg').textContent = (opts && opts.message) || '';
@@ -1835,26 +1886,23 @@ function admConfirm(opts){
   ok.classList.toggle('btn-g', !(opts && opts.danger));
   document.getElementById('adm-cfm-cancel').textContent = (opts && opts.cancelLabel) || 'Cancel';
   document.getElementById('adm-cfm').classList.add('show');
+  confirmParent = confirmOpener && confirmOpener.closest('#codes-om, #admin-app');
+  if (confirmParent) confirmParent.inert = true;
+  document.getElementById('adm-cfm-cancel').focus();
 }
 function admCfmOk(){
-  document.getElementById('adm-cfm').classList.remove('show');
   const cb = _admCfmCb;
-  _admCfmCb = null;
-  if (cb) cb(function(noAction){
-    if (noAction) return;
-    const roleSel = document.getElementById('team-update-role');
-    if (roleSel) roleSel.style.display = '';
-    const box = document.getElementById('team-update-scope');
-    if (box) box.style.display = '';
-  });
+  admCfmCancel();
+  if (cb) cb();
 }
 function admCfmCancel(){
+  if (!document.getElementById('adm-cfm').classList.contains('show')) return;
   document.getElementById('adm-cfm').classList.remove('show');
   _admCfmCb = null;
-  const roleSel = document.getElementById('team-update-role');
-  if (roleSel) roleSel.style.display = '';
-  const box = document.getElementById('team-update-scope');
-  if (box) box.style.display = '';
+  if (confirmParent) confirmParent.inert = false;
+  confirmParent = null;
+  if (confirmOpener && confirmOpener.isConnected) confirmOpener.focus();
+  confirmOpener = null;
 }
 
 let passwordOpener;
@@ -3310,6 +3358,9 @@ function openCodesManager(i){
   document.getElementById('codes-list').textContent = 'Loading codes…';
   document.getElementById('codes-om').classList.add('show');
   initClientSections();
+  document.getElementById('team-invite-email').value = '';
+  document.getElementById('team-invite-role').selectedIndex = 0;
+  document.querySelector('#codes-om .mbody').scrollTop = 0;
   initTeamSections();
   var _tu = document.getElementById('team-upsell'); if (_tu) _tu.hidden = true;
   document.getElementById('team-list').textContent = 'Loading team…';
@@ -3317,8 +3368,8 @@ function openCodesManager(i){
   listClientCodes();
   codesFetchSections().then(function(secs){
     const box = document.getElementById('codes-scope');
-    const loadEl = document.getElementById('codes-scope-load');
-    if (loadEl) loadEl.remove();
+    if (p !== teamCurrentProject()) return;
+    while (box.childElementCount > 1) box.lastElementChild.remove();
     if (secs && secs.length){
       secs.forEach(function(sec){
         const label = document.createElement('label');
@@ -3381,12 +3432,13 @@ async function teamList(){
       method: 'GET', credentials: 'same-origin', headers: teamHeaders(false)
     });
     const data = await res.json().catch(()=>({}));
+    if (p !== teamCurrentProject()) return;
     if (!res.ok || !data.ok){ wrap.textContent = 'Could not load team members.'; return; }
     const members = data.members || [];
     if (!members.length){ wrap.textContent = 'No named members yet. Invite someone above.'; return; }
     wrap.innerHTML = members.map(function(m){
       const scopeTxt = (m.role === 'client' && Array.isArray(m.scope) && m.scope.length)
-        ? ' · Sections: ' + escapeHtml(m.scope.join(', '))
+        ? ' · Sections: ' + escapeHtml(m.scope.map(key => CLIENT_SECTIONS.find(section => section.key === key)?.label || key).join(', '))
         : '';
       // Pending invitations carry their own deadline; the sender is the person
       // who needs that number, not the invitee (who sees it in the app).
@@ -3397,19 +3449,19 @@ async function teamList(){
       // useful: pending (lost the link), expired, declined. Revoked rows are
       // intentionally dead - a row is never resurrected by accident.
       const canResend = m.status === 'pending' || m.status === 'expired' || m.status === 'declined';
-      const canEdit = m.status !== 'revoked';
+      const canEdit = m.status === 'active' || m.status === 'pending';
       const canRevoke = m.status !== 'revoked';
-      return '<div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:4px 0;border-bottom:1px solid var(--border)">' +
-        '<span style="color:var(--title,var(--text));font-weight:600">' + escapeHtml(m.userSub.replace(/^email:/,'')) + '</span>' +
-        '<span style="color:var(--slate)">' + escapeHtml(teamRoleLabel(m.role)) + ' · ' + escapeHtml(m.status) + when + scopeTxt + '</span>' +
-        '<span style="margin-left:auto;display:flex;gap:4px;flex-wrap:wrap">' +
+      return '<div class="team-person-row">' +
+        '<strong>' + escapeHtml(m.userSub.replace(/^email:/,'')) + '</strong>' +
+        '<span>' + escapeHtml(teamRoleLabel(m.role)) + ' · ' + escapeHtml(m.status) + when + scopeTxt + '</span>' +
+        '<span class="team-actions">' +
         (canResend ? '<button class="btn btn-n btn-s" data-action="teamResend" data-id="' + m.id + '"><svg class="ico" aria-hidden="true"><use href="css/mmgr-icons.svg#i-refresh"></use></svg> Resend</button>' : '') +
         (canRevoke ? '<button class="btn btn-n btn-s" data-action="teamRevoke" data-id="' + m.id + '"><svg class="ico" aria-hidden="true"><use href="css/mmgr-icons.svg#i-x"></use></svg> ' + (m.status === 'pending' ? 'Cancel invite' : 'Revoke') + '</button>' : '') +
         (canEdit ? '<button class="btn btn-n btn-s" data-action="teamUpdate" data-id="' + m.id + '"><svg class="ico" aria-hidden="true"><use href="css/mmgr-icons.svg#i-pencil"></use></svg> Edit</button>' : '') +
         '</span></div>';
     }).join('');
   }catch(e){
-    wrap.textContent = 'Cloud API unreachable on this host.';
+    if (teamCurrentProject() === p) wrap.textContent = 'Cloud API unreachable on this host.';
   }
 }
 // Local-friendly date for the owner's table. The full ISO string is useless
@@ -3431,11 +3483,18 @@ async function teamInvite(){
   const p = teamCurrentProject();
   if (!p || !teamCanAct()){ toast('Open this project signed in as its owner, or enter its owner code.', 'error'); return; }
   const email = (document.getElementById('team-invite-email').value || '').trim().toLowerCase();
-  if (!email || email.indexOf('@') < 0){ toast('Enter the person\u2019s email address first.', 'warn'); return; }    const role = document.getElementById('team-invite-role').value || 'manager';
+  const recipient = document.getElementById('team-invite-email');
+  if (!email || !recipient.checkValidity()){
+    recipient.focus();
+    toast('Enter a valid email address.', 'warn');
+    return;
+  }
+  const role = document.getElementById('team-invite-role').value || 'manager';
   const payload = { email: email, role: role };
   if (role === 'client'){
     const scope = [];
     document.querySelectorAll('#team-scope input[type=checkbox]:checked').forEach(function(cb){ scope.push(cb.value); });
+    if (!scope.length) { toast('Select at least one section for this client.', 'warn'); return; }
     payload.scope = scope;
   }
   try{
@@ -3445,6 +3504,7 @@ async function teamInvite(){
       body: JSON.stringify(payload)
     });
     const data = await res.json().catch(()=>({}));
+    if (teamCurrentProject() !== p) return;
     if (res.status === 402 && data && data.error === 'member_limit'){
       teamShowUpsell(data.upgradeRequired === 'company'
         ? 'Your plan includes one named member. Upgrade to Company to add more.'
@@ -3456,6 +3516,7 @@ async function teamInvite(){
 
     if (!res.ok || !data.ok){ toast((data && data.error) || 'Invite failed.', 'error'); return; }
     document.getElementById('team-invite-email').value = '';
+    initTeamSections();
     // The invitation lives in the app's notification bell whether or not mail
     // is configured, so the confirmation never promises an email.
     toast('Invitation created for ' + email + '. It appears in their notifications when they sign in.');
@@ -3483,43 +3544,83 @@ async function teamUpdate(id){
   if (!p || !teamCanAct() || !id){ toast('No valid project or owner credential for this edit.', 'error'); return; }
   const m = await teamCurrentMemberById(id);
   if (!m){ toast('Member not found.', 'error'); return; }
-  document.getElementById('adm-cfm-title').textContent = 'Edit Team Member';
-  document.getElementById('adm-cfm-msg').textContent = 'Update the role or client sections for ' + escapeHtml(m.userSub.replace(/^email:/,'')) + '.';
-  _teamUpdateScopePending = {
-    currentRole: m.role,
-    currentScope: Array.isArray(m.scope) ? m.scope.slice() : m.scope
-  };
-  initTeamUpdateScopeIfPending();
-  _admCfmCb = function(onOk){
-    const roleSel = document.getElementById('team-update-role');
-    const newRole = roleSel ? roleSel.value : m.role;
-    let newScope = _teamUpdateScopePending.currentScope;
-    if (m.role === 'client'){
-      const scope = [];
-      document.querySelectorAll('#team-update-scope input[type=checkbox]:checked').forEach(function(cb){ scope.push(cb.value); });
-      newScope = scope.length ? scope : null;
+  if (teamCurrentProject() !== p || !['active','pending'].includes(m.status)) return;
+  const dialog = document.getElementById('team-editor');
+  if (dialog.open) return;
+  const role = document.getElementById('team-update-role');
+  const error = document.getElementById('team-error');
+  const save = document.getElementById('team-save');
+  document.getElementById('team-person').textContent = m.userSub.replace(/^email:/,'');
+  error.textContent = '';
+  role.value = m.role;
+  role.disabled = false;
+  configureTeamRole(role, 'team-update-scope', m.scope);
+  save.disabled = false;
+  const cancel = document.getElementById('team-cancel');
+  const saveEdit = async function(){
+    if (p !== teamCurrentProject() || !teamCanAct()) { dialog.close(); return; }
+    const scope = role.value === 'client'
+      ? Array.from(document.querySelectorAll('#team-update-scope input:checked'), cb => cb.value)
+      : null;
+    if (scope && !scope.length) {
+      error.textContent = 'Select at least one section for this client.';
+      error.scrollIntoView({block:'nearest'});
+      return;
     }
-    if (JSON.stringify(newScope) === JSON.stringify(m.scope) && newRole === m.role){
-      onOk(false); return;
+    const original = Array.isArray(m.scope) ? m.scope : [];
+    if (role.value === m.role && (!scope || (scope.length === original.length && scope.every(key => original.includes(key))))) {
+      dialog.close();
+      return;
     }
-    (async function(){
+    save.disabled = cancel.disabled = role.disabled = true;
+    error.textContent = '';
+    try {
       const res = await fetch('/api/cloud/projects/' + encodeURIComponent(p.cloudId) + '/team/' + encodeURIComponent(id), {
-        method: 'PUT', credentials: 'same-origin',
-        headers: teamHeaders(true),
-        body: JSON.stringify({ role: newRole, scope: newScope })
+        method: 'PUT', credentials: 'same-origin', headers: teamHeaders(true),
+        body: JSON.stringify({role:role.value, scope})
       });
       const data = await res.json().catch(()=>({}));
-      if (!res.ok || !data.ok){ toast((data && data.error) || 'Update failed.', 'error'); return; }
+      if (!res.ok || !data.ok) {
+        error.textContent = 'Could not save this role. Check your access and try again.';
+        return;
+      }
+      dialog.close();
+      if (teamCurrentProject() === p) teamList();
       toast('Member updated.');
-      teamList();
-      onOk(true);
-    })();
+    } catch (err) {
+      error.textContent = 'Could not reach the cloud. Try again when connected.';
+    } finally {
+      save.disabled = cancel.disabled = role.disabled = false;
+      if (dialog.open) error.scrollIntoView({block:'nearest'});
+    }
   };
-  document.getElementById('adm-cfm').classList.add('show');
+  save.addEventListener('click', saveEdit);
+  dialog.addEventListener('close', () => save.removeEventListener('click', saveEdit), {once:true});
+  dialog.showModal();
+  role.focus();
+  role.closest('.team-form').scrollTop = 0;
 }
+document.getElementById('team-editor').addEventListener('cancel', e => {
+  if (document.getElementById('team-save').disabled) e.preventDefault();
+});
+document.getElementById('team-cancel').addEventListener('click', () => document.getElementById('team-editor').close());
 async function teamRevoke(id){
   const p = teamCurrentProject();
-  if (!p || !teamCanAct() || !id){ toast('No valid project or owner credential for this revoke.', 'error'); return; }
+  if (!p || !teamCanAct() || !id) return;
+  const member = await teamCurrentMemberById(id);
+  if (!member || p !== teamCurrentProject()) { toast('Member not found.', 'error'); return; }
+  const pending = member.status === 'pending';
+  const name = member.userSub.replace(/^email:/,'');
+  admConfirm({
+    title: pending ? 'Cancel invitation?' : 'Revoke team access?',
+    message: pending ? name + ' will no longer be able to accept this invitation.' :
+      name + ' will lose named access to ' + p.title + '. Separate project codes will still work.',
+    danger:true, cancelLabel:'Keep', confirmLabel:pending ? 'Cancel invite' : 'Revoke',
+    onOk: () => revokeNamedMember(p,id)
+  });
+}
+async function revokeNamedMember(p,id){
+  if (teamCurrentProject() !== p || !teamCanAct()) return;
   try{
     const res = await fetch('/api/cloud/projects/' + encodeURIComponent(p.cloudId) + '/team/' + encodeURIComponent(id), {
       method: 'DELETE', credentials: 'same-origin', headers: teamHeaders(false)
@@ -3740,48 +3841,39 @@ const CLIENT_SECTIONS = [
   {key:'dmaic',label:'DMAIC'}
 ];
 function initTeamSections(){
-  const box = document.getElementById('team-scope');
-  if (!box || box.children.length) return;
-  initTeamUpdateScopeIfPending();
-  box.appendChild(document.createTextNode('Sections this client may see: '));
-  CLIENT_SECTIONS.forEach(function(s){
-    const lbl = document.createElement('label');
-    lbl.style.cssText = 'display:inline-flex;align-items:center;gap:4px;margin:2px 10px 2px 0;font-size:.72rem;color:var(--text)';
-    const cb = document.createElement('input');
-    cb.type = 'checkbox'; cb.value = s.key;
-    lbl.appendChild(cb);
-    lbl.appendChild(document.createTextNode(s.label));
-    box.appendChild(lbl);
-  });
-  const roleSel = document.getElementById('team-invite-role');
-  if (roleSel && !roleSel._teamBound){
-    roleSel._teamBound = true;
-    roleSel.addEventListener('change', function(){
-      box.hidden = roleSel.value !== 'client';
-    });
-  }
+  configureTeamRole(document.getElementById('team-invite-role'), 'team-scope', []);
 }
-let _teamUpdateScopePending = null;
-function initTeamUpdateScopeIfPending(){
-  const payload = _teamUpdateScopePending;
-  _teamUpdateScopePending = null;
-  if (!payload) return;
-  const box = document.getElementById('team-update-scope');
-  if (!box) return;
-  const roleSel = document.getElementById('team-update-role');
-  const showClientScope = roleSel && roleSel.value === 'client';
-  box.hidden = !showClientScope;
-  if (!showClientScope) { box.innerHTML = ''; return; }
-  CLIENT_SECTIONS.forEach(function(s){
-    const lbl = document.createElement('label');
-    lbl.style.cssText = 'display:inline-flex;align-items:center;gap:4px;margin:2px 10px 2px 0;font-size:.72rem;color:var(--text)';
+function configureTeamRole(role, boxId, selected){
+  const box = document.getElementById(boxId);
+  const note = document.getElementById(role.getAttribute('aria-describedby'));
+  const descriptions = {
+    manager:'Can edit all project sections by default.',
+    supervisor:'Can edit work breakdown, resources, risks and meetings by default.',
+    contractor:'Can edit the work breakdown by default.',
+    client:'Choose the sections this client can view. Clients cannot edit.'
+  };
+  box.replaceChildren();
+  const sections = new Map(CLIENT_SECTIONS.map(s => [s.key,s.label]));
+  for (const key of selected || []) {
+    if (!sections.has(key)) sections.set(key,key);
+  }
+  for (const [key,label] of sections) {
+    const row = document.createElement('label');
     const cb = document.createElement('input');
-    cb.type = 'checkbox'; cb.value = s.key;
-    cb.checked = Array.isArray(payload.currentScope) && payload.currentScope.indexOf(s.key) !== -1;
-    lbl.appendChild(cb);
-    lbl.appendChild(document.createTextNode(s.label));
-    box.appendChild(lbl);
-  });
+    cb.type = 'checkbox';
+    cb.value = key;
+    cb.checked = Array.isArray(selected) && selected.includes(key);
+    row.append(cb, document.createTextNode(label));
+    box.appendChild(row);
+  }
+  const syncRole = function(){
+    box.hidden = role.value !== 'client';
+    note.textContent = descriptions[role.value] || '';
+  };
+  if (role._syncRole) role.removeEventListener('change',role._syncRole);
+  role._syncRole = syncRole;
+  role.addEventListener('change',syncRole);
+  syncRole();
 }
 function initClientSections(){
   const box = document.getElementById('client-sections');
@@ -3897,7 +3989,8 @@ document.getElementById('adm-cfm').addEventListener('click', e=>{ if(e.target.id
 document.getElementById('pw-om').addEventListener('click', e=>{ if(e.target.id==='pw-om') closePwModal(); });
 /* Escape closes the admin's custom modals, matching the project viewer. */
 document.addEventListener('keydown', e=>{
-  if(document.getElementById('import-review').open) return;
+  if (document.getElementById('team-editor').open || document.getElementById('import-review').open) return;
+  if (e.key==='Escape' && document.getElementById('adm-cfm').classList.contains('show')) { admCfmCancel(); return; }
   if(e.key==='Escape' && document.getElementById('snip-om').classList.contains('show')) { closeSnippetModal(); return; }
   if(e.key==='Escape' && document.getElementById('pw-om').classList.contains('show')) { closePwModal(); return; }
   if(e.key==='Escape' && document.getElementById('om').classList.contains('show')) { closeProjectModal(); return; }
@@ -4065,6 +4158,10 @@ const ADMIN_ACTION_MAP = {
   },
   'tglAutosave': (el) => { autoSetEnabled(!!el.checked); },
   'codesCopyReveal': (el) => { const c = el.getAttribute('data-code'); if (c && navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(c).then(()=>toast('Code copied.')).catch(()=>toast('Copy manually.','warn')); },
+  'jumpToTeam': () => {
+    document.getElementById('team-section').scrollIntoView({block:'start'});
+    document.getElementById('team-invite-email').focus({preventScroll:true});
+  },
   'teamInvite': () => teamInvite(),
   'teamResend': (el) => teamResend(el.getAttribute('data-id')),
   'teamRevoke': (el) => teamRevoke(el.getAttribute('data-id')),

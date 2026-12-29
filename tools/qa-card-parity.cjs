@@ -538,6 +538,75 @@ const CLOUD = [
     await ap.click('#import-add');
     await ap.waitForFunction(() => document.getElementById('import-review').onclose === null);
     check('P-13', 'approval adds the project only once', (await countQuay()) === 1);
+    const edits = [];
+    const members = [
+      { id: 1, userSub: 'email:supervisor@example.org', role: 'supervisor', status: 'active' },
+      {
+        id: 2,
+        userSub: 'email:client@example.org',
+        role: 'client',
+        status: 'pending',
+        scope: ['dash', 'gantt']
+      },
+      { id: 3, userSub: 'email:former@example.org', role: 'client', status: 'expired' }
+    ];
+    await ap.route('**/api/cloud/**', route => {
+      const req = route.request();
+      if (req.method() !== 'GET') {
+        edits.push({ method: req.method(), body: req.postData() });
+      }
+      return route.fulfill({ json: { ok: true, members, codes: [], sections: [], resources: [] } });
+    });
+    await ap.locator('[data-action=codesManager]').first().click();
+    await ap.click('[data-action=jumpToTeam]');
+    await ap.waitForSelector('[data-action=teamUpdate]');
+    check(
+      'P-14',
+      'expired invitations cannot be edited',
+      (await ap.locator('[data-action=teamUpdate][data-id="3"]').count()) === 0
+    );
+    await ap.click('[data-action=teamUpdate][data-id="1"]');
+    await ap.waitForSelector('#team-editor[open]');
+    check(
+      'P-14',
+      'edit starts with the current role',
+      (await ap.inputValue('#team-update-role')) === 'supervisor'
+    );
+    await ap.selectOption('#team-update-role', 'client');
+    await ap.click('#team-save');
+    check(
+      'P-14',
+      'empty client selection stays in editor',
+      edits.length === 0 && (await ap.isVisible('#team-error'))
+    );
+    await ap.check('#team-update-scope input[value=dash]');
+    await ap.click('#team-save');
+    await ap.waitForSelector('#team-editor', { state: 'hidden' });
+    check(
+      'P-14',
+      'save updates only the selected role and section',
+      edits.length === 1 &&
+        edits[0].method === 'PUT' &&
+        edits[0].body === JSON.stringify({ role: 'client', scope: ['dash'] })
+    );
+    await ap.click('[data-action=teamUpdate][data-id="2"]');
+    await ap.waitForSelector('#team-editor[open]');
+    check(
+      'P-14',
+      'client selection is restored when opening another member',
+      (await ap.locator('#team-update-scope input:checked').count()) === 2
+    );
+    await ap.keyboard.press('Escape');
+    await ap.click('[data-action=teamRevoke][data-id="2"]');
+    await ap.waitForSelector('#adm-cfm.show');
+    await ap.keyboard.press('Escape');
+    check(
+      'P-14',
+      'Escape preserves the invitation and team panel',
+      edits.length === 1 &&
+        (await ap.isVisible('#codes-om.show')) &&
+        !(await ap.isVisible('#adm-cfm'))
+    );
     check('P-11', 'no uncaught admin page errors', aerrs.length === 0, aerrs.join(' | '));
     await actx.close();
   }
