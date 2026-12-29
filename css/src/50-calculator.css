@@ -2689,11 +2689,10 @@ body.dark-mode .ai-hist-when {
   border-radius: var(--radius-control);
   background: transparent;
   color: var(--slate);
-  font-size: 0.7rem;
+  font-size: 0.8rem;
   font-weight: 700;
   padding: 0 8px;
   cursor: pointer;
-  transition: var(--tr-ui);
 }
 #ai-win .ai-tier-badge:hover {
   color: var(--gold-text);

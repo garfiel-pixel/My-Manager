@@ -553,14 +553,13 @@ body.dark-mode .ai-api-pill[data-state='error'] {
   border-radius: 0;
   background: none;
   color: var(--slate);
-  font-size: 0.74rem;
+  font-size: 0.84rem;
   font-weight: 700;
   font-family: inherit;
   cursor: pointer;
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  transition: color var(--tr);
 }
 .ai-seg-btn::after {
   content: '';
@@ -1048,7 +1047,6 @@ body.dark-mode .ai-api-pill[data-state='error'] {
   font-weight: 600;
   color: var(--slate);
   user-select: none;
-  transition: color var(--tr);
 }
 .ai-adv summary .ico {
   width: 13px;
