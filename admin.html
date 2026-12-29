@@ -215,6 +215,11 @@ header h1 .mark{color:var(--gold);}
 @keyframes mIn{from{opacity:0;transform:translateY(10px) scale(.98)}to{opacity:1;transform:none}}
 @media (prefers-reduced-motion:reduce){.mb{animation:none!important;}}
 .pw-box{width:420px;max-width:100%;}
+#pw-om .pw-note{font-size:.94rem;line-height:1.5;color:var(--text-muted);margin:0 0 20px;}
+#pw-om .pw-wrap input{padding-right:46px;}
+#pw-om .pw-eye{bottom:1px;color:var(--text-muted);}
+#pw-om .mf .btn{min-width:90px;}
+#pw-om .field:last-of-type{margin-bottom:0;}
 
 /* ── form fields (admin-only component set) ── */
 .field{margin-bottom:20px;}
@@ -930,27 +935,37 @@ pre.snippet{background:var(--tile-bg);border:1px solid var(--border);border-radi
 </div>
 
 <!-- ═══ Password change modal (replaces native prompt()) ═══ -->
-<div id="pw-om">
+<div id="pw-om" role="dialog" aria-modal="true" aria-labelledby="pw-heading">
   <div class="mb pw-box">
-    <div class="mh"><span class="mt"><svg class="ico" aria-hidden="true"><use href="css/mmgr-icons.svg#i-lock"></use></svg> Change Admin Password</span><button class="dc" data-action="closePwModal" aria-label="Close change-password dialog"><svg class="ico" aria-hidden="true"><use href="css/mmgr-icons.svg#i-x"></use></svg> </button></div>
+    <div class="mh"><span class="mt" id="pw-heading"><svg class="ico" aria-hidden="true"><use href="css/mmgr-icons.svg#i-lock"></use></svg> Change admin password</span><button class="dc" data-action="closePwModal" aria-label="Close change-password dialog"><svg class="ico" aria-hidden="true"><use href="css/mmgr-icons.svg#i-x"></use></svg> </button></div>
     <div class="mbody">
+      <p class="pw-note">This changes how you unlock Settings. Your project access codes stay the same.</p>
       <div class="field">
         <label for="pw-current">Current password</label>
-        <input id="pw-current" type="password" autocomplete="current-password">
+        <span class="pw-wrap">
+          <input id="pw-current" type="password" autocomplete="current-password">
+          <button type="button" class="pw-eye" data-action="tglPwVis" data-target="pw-current" aria-pressed="false" aria-controls="pw-current"><svg class="ico" aria-hidden="true"><use href="css/mmgr-icons.svg#i-eye"></use></svg><span class="sr-only">Show password</span></button>
+        </span>
       </div>
       <div class="field">
-        <label for="pw-new">New password <span class="t-mut">(min 8 characters)</span></label>
-        <input id="pw-new" type="password" autocomplete="new-password">
+        <label for="pw-new">New password</label>
+        <span class="pw-wrap">
+          <input id="pw-new" placeholder="At least 8 characters" type="password" autocomplete="new-password">
+          <button type="button" class="pw-eye" data-action="tglPwVis" data-target="pw-new" aria-pressed="false" aria-controls="pw-new"><svg class="ico" aria-hidden="true"><use href="css/mmgr-icons.svg#i-eye"></use></svg><span class="sr-only">Show password</span></button>
+        </span>
       </div>
       <div class="field">
         <label for="pw-new2">Confirm new password</label>
-        <input id="pw-new2" type="password" autocomplete="new-password">
+        <span class="pw-wrap">
+          <input id="pw-new2" type="password" autocomplete="new-password">
+          <button type="button" class="pw-eye" data-action="tglPwVis" data-target="pw-new2" aria-pressed="false" aria-controls="pw-new2"><svg class="ico" aria-hidden="true"><use href="css/mmgr-icons.svg#i-eye"></use></svg><span class="sr-only">Show password</span></button>
+        </span>
       </div>
-      <div class="gerr" id="pw-err"></div>
+      <div class="pf-error" role="alert" id="pw-err"></div>
     </div>
     <div class="mf">
       <button class="btn btn-n" data-action="closePwModal">Cancel</button>
-      <button class="btn btn-g" data-action="submitPasswordChange">Change Password</button>
+      <button class="btn btn-g" data-action="submitPasswordChange">Save</button>
     </div>
   </div>
 </div>
@@ -1816,7 +1831,10 @@ function admCfmCancel(){
   if (box) box.style.display = '';
 }
 
+let passwordOpener;
 function openPasswordModal(){
+  passwordOpener = document.activeElement;
+  document.getElementById('admin-app').inert = true;
   document.getElementById('pw-current').value = '';
   document.getElementById('pw-new').value = '';
   document.getElementById('pw-new2').value = '';
@@ -1825,17 +1843,30 @@ function openPasswordModal(){
   setTimeout(()=>document.getElementById('pw-current').focus(), 50);
 }
 function closePwModal(){
-  document.getElementById('pw-om').classList.remove('show');
+  const modal = document.getElementById('pw-om');
+  if (!modal.classList.contains('show')) return;
+  modal.classList.remove('show');
+  for (const input of modal.querySelectorAll('input')) input.value = '';
+  for (const button of modal.querySelectorAll('.pw-eye[aria-pressed="true"]')) tglPwVis(button);
+  document.getElementById('admin-app').inert = false;
+  if (passwordOpener && passwordOpener.isConnected) passwordOpener.focus();
+  passwordOpener = null;
 }
 async function submitPasswordChange(){
   const err = document.getElementById('pw-err');
+  function showError(id, text){
+    const field = document.getElementById(id);
+    field.closest('.field').appendChild(err);
+    err.textContent = text;
+    field.focus();
+  }
   const current = document.getElementById('pw-current').value;
   const next = document.getElementById('pw-new').value;
   const next2 = document.getElementById('pw-new2').value;
   const storedHash = localStorage.getItem('mmgr_admin_pass_hash');
-  if(await sha256(current) !== storedHash){ err.textContent = 'Incorrect current password.'; return; }
-  if(next.length < 8){ err.textContent = 'Use at least 8 characters.'; return; }
-  if(next !== next2){ err.textContent = 'New passwords do not match.'; return; }
+  if(await sha256(current) !== storedHash){ showError('pw-current', 'Incorrect current password.'); return; }
+  if(next.length < 8){ showError('pw-new', 'Use at least 8 characters.'); return; }
+  if(next !== next2){ showError('pw-new2', 'New passwords do not match.'); return; }
   localStorage.setItem('mmgr_admin_pass_hash', await sha256(next));
   closePwModal();
   toast('Admin password updated on this device.');
@@ -3781,8 +3812,12 @@ document.getElementById('adm-cfm').addEventListener('click', e=>{ if(e.target.id
 document.getElementById('pw-om').addEventListener('click', e=>{ if(e.target.id==='pw-om') closePwModal(); });
 /* Escape closes the admin's custom modals, matching the project viewer. */
 document.addEventListener('keydown', e=>{
+  if(e.key==='Escape' && document.getElementById('pw-om').classList.contains('show')) { closePwModal(); return; }
   if(e.key==='Escape' && document.getElementById('om').classList.contains('show')) { closeProjectModal(); return; }
   if(e.key==='Escape'){ admCfmCancel(); closePwModal(); closeProjectModal(); closeSnippetModal(); closeAdminNav(); }
+});
+document.getElementById('pw-om').addEventListener('input', function(){
+  document.getElementById('pw-err').textContent = '';
 });
 document.getElementById('pw-new2').addEventListener('keydown', e=>{ if(e.key==='Enter') submitPasswordChange(); });
 /* AREA G recovery wiring: Enter-to-submit per recovery input + the

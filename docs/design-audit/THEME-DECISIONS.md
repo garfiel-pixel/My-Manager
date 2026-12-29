@@ -131,7 +131,9 @@ nested screens and capture the current state before changing it. Work in order.
    the Add Project dialog. Grouped storage and access controls, moved generated
    links into an expandable section and added inline validation. Renames keep
    existing links and duplicate names receive separate generated paths.
-   Remaining checks include other skins and the password change dialog.
+   Checked project form layout in all four skins and both modes. Updated
+   password change with field errors and visibility controls that reset on
+   close. Full cross-skin review of recovery and unlock remains open.
 2. [x] Redesign the existing role-based access UI on /app. Start with the
    Invitations and collaborators bell, then Shared with me, its project cards,
    role labels, invitation states and the handoff into an authorized project.

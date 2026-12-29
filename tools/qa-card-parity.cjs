@@ -417,10 +417,18 @@ const CLOUD = [
     );
 
     await ap.click('[data-action="saveProjectForm"]');
-    check('P-11', 'missing title gets focus', await ap.isVisible('#pf-title:focus[aria-invalid=true]'));
+    check(
+      'P-11',
+      'missing title gets focus',
+      await ap.isVisible('#pf-title:focus[aria-invalid=true]')
+    );
     await ap.fill('#pf-title', 'Cloud Born Project');
     await ap.click('[data-action="saveProjectForm"]');
-    check('P-11', 'missing code gets focus', await ap.isVisible('#pf-code:focus[aria-invalid=true]'));
+    check(
+      'P-11',
+      'missing code gets focus',
+      await ap.isVisible('#pf-code:focus[aria-invalid=true]')
+    );
     await ap.click('[data-action="generateCodeIntoForm"]');
     await ap.evaluate(() => {
       window.MMGR = window.MMGR || {};
@@ -479,7 +487,8 @@ const CLOUD = [
     check(
       'P-12',
       'duplicate titles get separate project links',
-      duplicate.length === 2 && duplicate[0][0] !== duplicate[1][0] &&
+      duplicate.length === 2 &&
+        duplicate[0][0] !== duplicate[1][0] &&
         duplicate.every(([key, path]) => path === 'project.html?id=' + key)
     );
     check('P-11', 'no uncaught admin page errors', aerrs.length === 0, aerrs.join(' | '));
