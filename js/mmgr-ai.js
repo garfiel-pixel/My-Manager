@@ -1093,6 +1093,110 @@ var MMGR = window.MMGR || {};
     return '$' + Number(n || 0).toLocaleString();
   }
 
+  // Resolve only read-only offers in the current thread. A short reply never
+  // authorizes an edit or sends the previous conversation to a provider.
+  function agendaAdvice(s, question) {
+    const grant = ns.Cloud?.getEScope?.();
+    const canRead = section => !grant || grant.sections.includes(section);
+    if (!canRead('agenda') || !ns.Agenda?.build) {
+      return 'Agenda is unavailable here. Ask the project owner about access to the schedule.';
+    }
+    const days = /week|next 7 days/i.test(question) ? 7 : 30;
+    const events = ns.Agenda.build(s, { days }).filter(item => canRead(item.section));
+    const visible = /today/i.test(question)
+      ? events.filter(item => item.overdue || item.date === U.todayStr())
+      : events;
+    const period = /today/i.test(question) ? 'today' : 'in the next ' + days + ' days';
+    _t('Agenda: dated items in accessible sections');
+    if (!visible.length) {
+      return (
+        'I found no overdue items or dated work ' +
+        period +
+        ' in your Agenda. Check the dates on your open tasks. Would you like directions to the meeting notes?'
+      );
+    }
+    return describeAgenda(visible);
+  }
+
+  function describeAgenda(visible) {
+    const first = visible[0];
+    const advice = first.overdue
+      ? 'Check what is holding up “' + first.title + '” and agree on a revised date with its owner.'
+      : 'Check that the team is ready for “' + first.title + '” before ' + first.date + '.';
+    const list = visible
+      .slice(0, 4)
+      .map(
+        item =>
+          (item.overdue ? 'Overdue · ' : '') +
+          item.date +
+          ' · ' +
+          item.title +
+          (item.detail ? ' · ' + item.detail : '')
+      );
+    return [
+      'I would start here, based on your Agenda:',
+      ...list,
+      '',
+      advice,
+      'Open Agenda for the full list.'
+    ].join('\n');
+  }
+
+  function localConversation(text, s) {
+    const reply = text
+      .trim()
+      .toLowerCase()
+      .replace(/[.!?]+$/, '');
+    if (
+      /^(?:what should i (?:do|focus on|prioriti[sz]e)(?: next| today| this week)?|what(?:'s| is) (?:next|on (?:my |the )?agenda)(?: today| this week)?|(?:show |check )?(?:my |the )?agenda(?: today| this week)?|what (?:is |do i have )?due (?:today|this week))$/.test(
+        reply
+      )
+    ) {
+      return agendaAdvice(s, reply);
+    }
+    if (
+      !/^(?:yes|yeah|sure|please|ok|okay|go ahead|no|no thanks|not now)(?:,? please)?$/.test(reply)
+    ) {
+      return '';
+    }
+    return answerOffer(lastOffer(), reply, s);
+  }
+
+  function lastOffer() {
+    const messages = aiFindChat(_activeChat || aiState()?.ui?.aiActiveChat)?.messages || [];
+    const last = messages[messages.length - 1];
+    return last?.role === 'bot' && !last.error
+      ? String(last.text)
+          .trim()
+          .split(/[.\n!]/)
+          .pop()
+          .trim()
+      : '';
+  }
+
+  function answerOffer(offer, reply, s) {
+    if (!offer.endsWith('?')) {
+      return 'Which part of the project should we look at? Try “What should I focus on today?” or “Show my agenda”.';
+    }
+    if (/^(no|not now)/.test(reply)) {
+      return 'I’ll leave that there. Nothing was changed.';
+    }
+    if (/meeting notes/i.test(offer) && /point|show|find|directions/i.test(offer)) {
+      const grant = ns.Cloud?.getEScope?.();
+      return grant && !grant.sections.includes('meet')
+        ? 'Meeting notes are outside your current project access.'
+        : 'Open Meetings in the project sidebar and select the meeting date. Check the notes for decisions, owners and due dates. I haven’t changed anything.';
+    }
+    if (/\bagenda\b/i.test(offer) && /show|review|check|list/i.test(offer)) {
+      return agendaAdvice(s, offer);
+    }
+    return 'What would you like me to help with specifically? I haven’t made any changes.';
+  }
+
+  function safeContext(ctx, key) {
+    return key ? String(ctx).split(key).join('[key removed]') : String(ctx);
+  }
+
   async function localLookup(q, s) {
     TRACE.fields = [];
     const text = String(q || '');
@@ -1271,10 +1375,7 @@ var MMGR = window.MMGR || {};
       // message body).
       const userContent =
         (q || '') +
-        (ctx
-          ? '\n\n==== PROJECT CONTEXT (grounding only) ====\n' +
-            String(ctx).split(key).join('[key removed]')
-          : '');
+        (ctx ? '\n\n==== PROJECT CONTEXT (grounding only) ====\n' + safeContext(ctx, key) : '');
       const messages = [
         { role: 'system', content: assistantSystemPrompt() },
         { role: 'user', content: userContent }
@@ -1916,6 +2017,17 @@ var MMGR = window.MMGR || {};
     if (type) {
       return localUnavailable();
     }
+    TRACE.fields = [];
+    const response = localConversation(String(prompt || ''), s);
+    if (response) {
+      return {
+        ok: true,
+        tier: 'local',
+        model: 'local-state-engine',
+        text: response,
+        trace: TRACE.fields.slice()
+      };
+    }
     return localLookup(prompt, s);
   }
 
@@ -2382,10 +2494,7 @@ var MMGR = window.MMGR || {};
     // though buildContext() only ever reads project state.
     const userContent =
       (prompt || '') +
-      (ctx
-        ? '\n\n==== PROJECT CONTEXT (grounding only) ====\n' +
-          String(ctx).split(key).join('[key removed]')
-        : '');
+      (ctx ? '\n\n==== PROJECT CONTEXT (grounding only) ====\n' + safeContext(ctx, key) : '');
     const messages = [
       { role: 'system', content: assistantSystemPrompt() },
       { role: 'user', content: userContent }
