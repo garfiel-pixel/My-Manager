@@ -17599,7 +17599,7 @@ html.mmgr-tour-active .bcp-tour-nudge {
 }
 /* W3 business details card + document-row inputs. */
 #calc-brand-card {
-  scroll-margin-top: calc(var(--bcp-topbar-h, 88px) + 16px);
+  scroll-margin-top: calc(var(--bcp-topbar-h, 64px) + 72px);
 }
 .bcp-brand-body {
   margin-top: 10px;

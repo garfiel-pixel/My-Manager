@@ -854,6 +854,27 @@ async function main() {
       panel
     );
 
+    // A resize must preserve the open invitation and anchor it to the new viewport.
+    await cdp.send('Emulation.setDeviceMetricsOverride', {
+      width: 320,
+      height: 740,
+      deviceScaleFactor: 1,
+      mobile: true
+    });
+    const fits = await until(
+      cdp,
+      `(function(){
+        var pop = document.getElementById('team-pop');
+        var box = pop.getBoundingClientRect();
+        return innerWidth === 320 && box.width > 0 && box.left >= 0 &&
+          box.right <= innerWidth && pop.scrollWidth <= pop.clientWidth + 1 &&
+          !!pop.querySelector('[data-team-accept]');
+      })()`,
+      5000
+    );
+    check('G5b open invitations fit after resizing to 320px', !!fits, fits);
+    await cdp.send('Emulation.clearDeviceMetricsOverride', {});
+
     // ---- G6: accept ------------------------------------------------------
     await cdp.ev(`document.querySelector('#team-inv-list [data-team-accept]').click()`);
     const accepted = await until(
