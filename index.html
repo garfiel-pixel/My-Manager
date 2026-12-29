@@ -173,8 +173,15 @@
 
   <aside class="project-facts">
     <div class="container">
-      <p class="hero-type" data-type data-phrases="One tool, every trade.|Made for Jamaican construction.">One tool, every trade.</p>
-      <p class="market-note">Estimate quantities and price work in <span class="gold">J$</span>. At J$120 per m², 69 m² costs J$8,280.</p>
+      <p class="hero-type" data-type data-phrases="One tool, every trade.|Plan work in your project currency.">One tool, every trade.</p>
+      <p class="market-note" id="region-example" aria-live="polite">Estimate quantities in your project currency. At USD 12 per m², 69 m² costs USD 828.</p>
+      <label class="market-choice" hidden>Website region
+        <select id="landing-region" aria-describedby="region-example">
+          <option value="auto">Automatic</option>
+          <option value="jm">Jamaica</option>
+          <option value="intl">International</option>
+        </select>
+      </label>
         <div class="hero-stats" aria-label="At a glance">
           <div class="hstat">
             <svg class="ico" aria-hidden="true"><use href="css/mmgr-icons.svg#i-list"></use></svg>

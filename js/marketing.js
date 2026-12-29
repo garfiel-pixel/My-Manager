@@ -2002,6 +2002,82 @@
   mountContactForm();
 })();
 
+// The landing preference is separate from the calculator and project settings.
+(function landingRegion() {
+  const select = document.getElementById('landing-region');
+  if (!select) {
+    return;
+  }
+  const key = 'mmgr_landing_region';
+  const line = document.querySelector('.project-facts [data-type]');
+  const example = document.getElementById('region-example');
+  const international = example.textContent;
+  const phrases = line.dataset.phrases;
+  let detected = 'intl';
+
+  function render() {
+    const region = select.value === 'auto' ? detected : select.value;
+    const jamaica = region === 'jm';
+    select.options[0].textContent =
+      select.value === 'auto' ? 'Automatic · ' + labelForHint() : 'Automatic';
+    line.dataset.phrases = jamaica
+      ? 'One tool, every trade.|Made for Jamaican construction.'
+      : phrases;
+    line.textContent = line.dataset.phrases.split('|')[0];
+    example.textContent = jamaica
+      ? 'Estimate quantities and price work in J$. At J$120 per m², 69 m² costs J$8,280.'
+      : international;
+    document.documentElement.dataset.landingRegion = region;
+  }
+
+  function labelForHint() {
+    return detected === 'jm' ? 'Jamaica' : 'International';
+  }
+
+  async function detect() {
+    try {
+      const response = await fetch('/api/landing-region', {
+        cache: 'no-store',
+        credentials: 'omit'
+      });
+      if (response.ok && (await response.json()).region === 'jm') {
+        detected = 'jm';
+      }
+    } catch (error) {
+      /* Static previews and offline visits keep the international example. */
+    }
+    render();
+  }
+  try {
+    const saved = localStorage.getItem(key);
+    if (saved === 'jm' || saved === 'intl') {
+      select.value = saved;
+    }
+  } catch (error) {
+    /* Storage is optional. */
+  }
+  select.addEventListener('change', () => {
+    try {
+      if (select.value === 'auto') {
+        localStorage.removeItem(key);
+      } else {
+        localStorage.setItem(key, select.value);
+      }
+    } catch (error) {
+      /* Apply to the current page even when storage is disabled. */
+    }
+    render();
+    if (select.value === 'auto') {
+      detect();
+    }
+  });
+  select.parentElement.hidden = false;
+  render();
+  if (select.value === 'auto') {
+    detect();
+  }
+})();
+
 /* I-4e (2026-11): decorative typed-text. The full text is already in the DOM
    (screen readers and search see it unchanged). The effect is a one-time clip
    wipe + blinking caret, plus phrase rotation on the hero. It is disabled
@@ -2051,7 +2127,7 @@
   function rotate() {
     window.setTimeout(function () {
       idx = (idx + 1) % phrases.length;
-      typeEl.textContent = phrases[idx];
+      typeEl.textContent = typeEl.dataset.phrases.split('|')[idx].trim();
       reveal(typeEl);
       rotate();
     }, REVEAL_MS + DWELL_MS);
