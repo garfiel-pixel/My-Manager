@@ -29,13 +29,13 @@
           computed backdrop-filter, no WebGL context is created, and flipping
           the switch off brings the effects back without a reload.
 
-   UI-4  - the calculator bar is the APP bar (body.db-page .top), measured
-          against it in light and dark: same radius, background and shadow,
+   UI-4  - the calculator uses a matte outlined bar in light and dark.
+          It shares the launcher radius and layout, including
           the same 56px control band (the app bar's own reserved top row), the
           same 18px gap, a 1px divider between title and actions, the width cap
           that stops it running as a long band, the rate book button reading
           mark + name wide and mark alone at 390, and Performance Mode taking
-          its blur and lift away.
+          its lift away.
 
    Usage:  node tools/qa-calc-controls.cjs
    Registry: docs/CI-TEST-COVERAGE.md -> CI row.
@@ -1176,10 +1176,7 @@ const CONTRAST_HELPERS = `window.__mmcbContrast = (function () {
     }
 
     // ------------------------------------------------------------------
-    // UI-4: the calculator bar mirrors the app bar - measured, both themes,
-    // on the four properties the directive names (height, radius,
-    // background, shadow) plus the row gap.
-    //
+    // UI-4: match launcher geometry while keeping the calculator opaque.
     // "Height" is the one property that needed an honest reading: the app bar
     // (body.db-page .top) has no fixed height - it is a hero panel with an h1
     // in it. What it does fix is the band its OWN controls sit in: 56px of
@@ -1215,6 +1212,12 @@ const CONTRAST_HELPERS = `window.__mmcbContrast = (function () {
             height: Math.round(r.height),
             width: Math.round(r.width),
             radius: cs.borderRadius,
+            opaque: !cs.backgroundColor.includes('/') && !cs.backgroundColor.startsWith('rgba('),
+            outline:
+              cs.borderTopWidth === '1px' &&
+              cs.borderTopStyle === 'solid' &&
+              cs.borderTopColor !== cs.backgroundColor &&
+              cs.borderTopColor !== 'rgba(0, 0, 0, 0)',
             bgImage: cs.backgroundImage,
             bgColor: cs.backgroundColor,
             shadow: cs.boxShadow,
@@ -1239,24 +1242,22 @@ const CONTRAST_HELPERS = `window.__mmcbContrast = (function () {
           { app: app.errors, calc: calc.errors }
         );
         check(
-          tag + 'same radius, background and shadow as the app bar',
+          tag + 'launcher radius, opaque matte fill and visible outline',
           app.m.radius === calc.m.radius &&
-            (theme === 'light'
-              ? app.m.bgImage === calc.m.bgImage
-              : app.m.bgColor === calc.m.bgColor && app.m.bgColor !== 'rgba(0, 0, 0, 0)') &&
-            app.m.shadow === calc.m.shadow,
+            calc.m.bgImage === 'none' &&
+            calc.m.opaque &&
+            calc.m.outline &&
+            !calc.m.shadow.includes('inset'),
           { app: app.m, calc: calc.m }
         );
         check(
-          tag +
-            'the bar is the app bar\u2019s 56px control band, 18px gap, glass blur on (functional layer)',
+          tag + 'the bar is the app bar\u2019s 56px control band, 18px gap, matte surface',
           calc.m.height === 56 &&
             calc.m.minHeight === '56px' &&
             app.m.paddingTop === '56px' &&
             calc.m.gap === '18px' &&
             app.m.rowGap === '18px' &&
-            calc.m.backdrop &&
-            calc.m.backdrop !== 'none' &&
+            calc.m.backdrop === 'none' &&
             app.m.backdrop &&
             app.m.backdrop !== 'none',
           { calc: calc.m, appBand: app.m.paddingTop }
@@ -1323,7 +1324,7 @@ const CONTRAST_HELPERS = `window.__mmcbContrast = (function () {
         divider
       );
 
-      // Performance Mode takes the blur AND the lift off this bar (UI-4 +
+      // Performance Mode takes the lift off this bar (UI-4 +
       // PERF-1). T-PERF-WIRE above proves no element keeps a backdrop-filter;
       // this pins the bar's own shadow to the flat one Performance Mode sets.
       const perfCtx = await browser.newContext({ viewport: { width: 1280, height: 900 } });
@@ -1349,7 +1350,7 @@ const CONTRAST_HELPERS = `window.__mmcbContrast = (function () {
       });
       await perfCtx.close();
       check(
-        'UI-4 under Performance Mode the bar loses its blur and its lift',
+        'UI-4 under Performance Mode the bar remains matte with reduced lift',
         perf.perf === 'on' &&
           perf.backdrop === 'none' &&
           // Chrome serialises the colour first in a computed box-shadow.

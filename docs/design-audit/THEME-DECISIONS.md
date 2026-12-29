@@ -115,6 +115,8 @@ labour and exchange rate inputs. Do not infer a conversion or replace local
 rates. Keep Calculate as the only dark-mode gold pulse under the existing
 calculator QA contract. Add to bill is a secondary action. Allow the title
 to wrap on phones and keep field labels and hints readable.
+The sticky calculator header uses an opaque matte surface and a fine outline
+in every skin. Keep the launcher geometry without the blur or inset highlight.
 
 ## Interior redesign backlog
 
