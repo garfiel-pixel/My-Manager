@@ -904,6 +904,11 @@ async function main() {
       accepted
     );
 
+    const cachedInvites = await cdp.ev(
+      `(JSON.parse(localStorage.getItem('mmgr_team_cache') || '{}').invitations || []).length`
+    );
+    check('G6b offline fallback drops the accepted invitation', cachedInvites === 0, cachedInvites);
+
     // ---- G7: open the shared project ------------------------------------
     const opened = await cdp.ev(
       `(function(){

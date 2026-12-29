@@ -1302,6 +1302,24 @@ var MMGR = window.MMGR || {};
   }
 
   // ---- actions ------------------------------------------------------------
+  // An inbox read started before a successful decision can finish afterwards.
+  // Retire that read and remove only the decided invitation from the fallback.
+  var inboxRevision = 0;
+  function finishInvitation(id) {
+    inboxRevision++;
+    function keep(invitation) {
+      return Number(invitation.id) !== id;
+    }
+    state.invitations = state.invitations.filter(keep);
+    var saved = readCache();
+    if (state.signedIn && saved && Array.isArray(saved.invitations)) {
+      saved.invitations = saved.invitations.filter(keep);
+      cache(saved);
+    }
+    setBadge(state.invitations.length);
+    renderInvitations();
+  }
+
   async function acceptInvitation(id) {
     if (!online()) {
       setStatus('Needs a connection to accept.', true);
@@ -1318,11 +1336,7 @@ var MMGR = window.MMGR || {};
     if (inv) {
       state.accepted[inv.projectId] = true;
     }
-    state.invitations = state.invitations.filter(function (i) {
-      return i.id !== id;
-    });
-    setBadge(state.invitations.length);
-    renderInvitations();
+    finishInvitation(id);
     setStatus('Invitation accepted.', false);
     toast('Invitation accepted. The project is now in Shared with me.', 'ok');
     loadMemberships();
@@ -1348,11 +1362,7 @@ var MMGR = window.MMGR || {};
       setStatus((r.body && r.body.error) || 'Could not decline the invitation.', true);
       return;
     }
-    state.invitations = state.invitations.filter(function (i) {
-      return i.id !== id;
-    });
-    setBadge(state.invitations.length);
-    renderInvitations();
+    finishInvitation(id);
     setStatus('Invitation declined.', false);
     toast('Invitation declined.', 'ok');
   }
@@ -1844,6 +1854,7 @@ var MMGR = window.MMGR || {};
   }
 
   async function refreshInner() {
+    var revision = inboxRevision;
     var wantsShared = !!$('shared-dash') || state.tab === 'collaborators';
     // The two reads are independent and both are session-gated, so they go out
     // together. Before this, the launcher's Shared-with-me list waited for the
@@ -1860,6 +1871,9 @@ var MMGR = window.MMGR || {};
       setBadge(0);
       state.memberships = [];
       renderShared();
+      return;
+    }
+    if (revision !== inboxRevision) {
       return;
     }
     // The shared list does not depend on the bell: apply it even when the
@@ -2162,7 +2176,9 @@ var MMGR = window.MMGR || {};
       if (!state.open || !els.pop) {
         return;
       }
-      if (els.pop.contains(ev.target) || bell.contains(ev.target)) {
+      // The first Decline click replaces its own button before bubbling here.
+      var path = ev.composedPath();
+      if (path.includes(els.pop) || path.includes(bell)) {
         return;
       }
       closePanel();
