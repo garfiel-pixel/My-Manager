@@ -1108,7 +1108,7 @@ body.dark-mode .ai-api-pill[data-state='error'] {
 .ai-adv .btn {
   min-height: 42px;
   padding: 6px;
-  font-size: .875rem;
+  font-size: 0.875rem;
   white-space: normal;
 }
 .ai-conn-row {
@@ -1199,11 +1199,11 @@ body.dark-mode .ai-api-pill[data-state='error'] {
   background: var(--card);
   box-shadow: 0 12px 24px var(--lit-black-35);
 }
-.ai-byo-pop :is(label,select,input,p) {
+.ai-byo-pop :is(label, select, input, p) {
   grid-column: 1/-1;
-  font-size: .9rem;
+  font-size: 0.9rem;
 }
-.ai-byo-pop :is(input,select) {
+.ai-byo-pop :is(input, select) {
   width: 100%;
   min-width: 0;
   min-height: 42px;
@@ -1264,7 +1264,7 @@ body.dark-mode .ai-api-pill[data-state='error'] {
   background: transparent;
 }
 .ai-adv .ai-note {
-  font-size: .9rem;
+  font-size: 0.9rem;
   color: var(--text-muted);
   margin-top: 10px;
   line-height: 1.5;

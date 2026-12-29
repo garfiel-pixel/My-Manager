@@ -15598,7 +15598,7 @@ body.dark-mode .ai-api-pill[data-state='error'] {
 .ai-adv .btn {
   min-height: 42px;
   padding: 6px;
-  font-size: .875rem;
+  font-size: 0.875rem;
   white-space: normal;
 }
 .ai-conn-row {
@@ -15689,11 +15689,11 @@ body.dark-mode .ai-api-pill[data-state='error'] {
   background: var(--card);
   box-shadow: 0 12px 24px var(--lit-black-35);
 }
-.ai-byo-pop :is(label,select,input,p) {
+.ai-byo-pop :is(label, select, input, p) {
   grid-column: 1/-1;
-  font-size: .9rem;
+  font-size: 0.9rem;
 }
-.ai-byo-pop :is(input,select) {
+.ai-byo-pop :is(input, select) {
   width: 100%;
   min-width: 0;
   min-height: 42px;
@@ -15754,7 +15754,7 @@ body.dark-mode .ai-api-pill[data-state='error'] {
   background: transparent;
 }
 .ai-adv .ai-note {
-  font-size: .9rem;
+  font-size: 0.9rem;
   color: var(--text-muted);
   margin-top: 10px;
   line-height: 1.5;
@@ -27680,7 +27680,10 @@ body.db-page[data-skin]:has(#app-header) .btn:not(#cfm-ok.btn-d, .chat-review .b
   box-shadow: none;
 }
 body.db-page[data-skin]:has(#app-header)
-  .btn:is(.btn-g, .active, [aria-pressed='true'], :enabled:hover):not(#cfm-ok.btn-d, .chat-review .btn-d) {
+  .btn:is(.btn-g, .active, [aria-pressed='true'], :enabled:hover):not(
+    #cfm-ok.btn-d,
+    .chat-review .btn-d
+  ) {
   background: var(--text-heading);
   color: var(--canvas);
   border-color: var(--text-heading);
@@ -28675,7 +28678,7 @@ body.db-page .mb .mbody :is(.hint, .modal-txt) {
   overflow-wrap: anywhere;
 }
 
-dialog:is(.drive-review,.chat-review) {
+dialog:is(.drive-review, .chat-review) {
   margin: auto;
   width: min(420px, calc(100% - 32px));
   padding: clamp(18px, 4vw, 28px);
@@ -28684,26 +28687,26 @@ dialog:is(.drive-review,.chat-review) {
   background: var(--card);
   color: var(--text);
 }
-dialog:is(.drive-review,.chat-review)::backdrop {
+dialog:is(.drive-review, .chat-review)::backdrop {
   background: rgb(0 0 0 / 68%);
 }
-:is(.drive-review,.chat-review) h2 {
+:is(.drive-review, .chat-review) h2 {
   font-size: 1.25rem;
   line-height: 1.3;
 }
-:is(.drive-review,.chat-review) p {
+:is(.drive-review, .chat-review) p {
   overflow-wrap: anywhere;
   margin: 12px 0 24px;
   font-size: 0.96rem;
   line-height: 1.55;
   color: var(--text-muted);
 }
-:is(.drive-review,.chat-review) form > div {
+:is(.drive-review, .chat-review) form > div {
   display: flex;
   gap: 10px;
   justify-content: flex-end;
 }
-:is(.drive-review,.chat-review) .btn {
+:is(.drive-review, .chat-review) .btn {
   min-height: 44px;
   min-width: 96px;
 }
