@@ -145,13 +145,11 @@ permission, accessibility and workflow checks plus CI before closing the item.
 
 ## Regional landing and README delivery
 
-- [x] Use the Worker country hint to select Jamaican language and J$ examples
-  for Jamaica. Show the international example in USD elsewhere and when the
-  hint is unavailable. Both use the same Kingston project and actual product
-  captures. Keep the HTML shared and the region response uncached.
-- [x] Put a website region selector beside the example. Persist explicit
-  choices only, independently of account, permissions and project currency.
-  Return to Automatic to clear the saved choice.
+- [x] Default to the international landing page and neutral Riverside project.
+  Only a confirmed JM country hint from the Worker switches to Jamaican wording
+  and J$ examples. Keep the page international on missing, failed, unknown or
+  timed-out detection. No selector, saved region, language guess or project
+  currency change. Keep the region response uncached.
 - [x] Replace the README artwork with Obsidian product captures including the
   dashboard, work breakdown, Gantt, Kanban, budget, change review, backup and
   assistant. The old illustration generator no longer supplies README images.

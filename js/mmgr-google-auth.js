@@ -2998,8 +2998,8 @@ var MMGR = window.MMGR || {};
     }
   }
 
-  async function runAutoBackupCheck() {
-    if (_autoInterval === 'off' || _driveBusy) {
+  function backupDue() {
+    if (_autoInterval === 'off' || _driveBusy || _autoInterval !== getAutoInterval()) {
       return false;
     }
     const mins = parseInt(_autoInterval, 10);
@@ -3015,20 +3015,30 @@ var MMGR = window.MMGR || {};
     ) {
       return false;
     }
+    return true;
+  }
+
+  async function runAutoBackupCheck() {
+    if (!backupDue()) {
+      return false;
+    }
     // Silent token only , never a consent popup from a background timer.
     const token = await getDriveTokenSilent();
+    // The user may have turned backups off while Google was responding.
+    if (!backupDue()) {
+      return false;
+    }
     if (!token) {
+      setDriveStatus('Auto-backup paused. Choose Backup to connect Google Drive.', 'err');
       return false;
     }
     _driveBusy = true;
     setDriveBusy(true);
     setDriveStatus('Auto-backup…', 'busy');
     try {
-      const r = await backupToDrive(true); // silentOnly , every call stays quiet
+      await backupToDrive(true); // silentOnly , every call stays quiet
       setLastAutoBackup(new Date().toISOString());
-      if (!document.hidden) {
-        setDriveStatus('Auto-backup saved , ' + r.keyCount + ' workspace keys.', 'ok');
-      }
+      setDriveStatus('Saved to Google Drive at ' + new Date().toLocaleTimeString() + '.', 'ok');
       return true;
     } catch (e) {
       if (window.console && window.console.warn) {
@@ -3038,9 +3048,12 @@ var MMGR = window.MMGR || {};
       // missing, the user must act to resume backups , show a persistent hint
       // (only when the tab is visible) instead of going completely silent.
       const noPass = /passphrase/i.test((e && e.message) || '');
-      if (!document.hidden) {
-        setDriveStatus(noPass ? 'Enter your backup passphrase to resume auto-backup.' : '', 'err');
-      }
+      setDriveStatus(
+        noPass
+          ? 'Enter your backup passphrase to resume auto-backup.'
+          : 'Drive backup failed. Check your connection. The app will retry.',
+        'err'
+      );
       return false;
     } finally {
       _driveBusy = false;
@@ -3115,21 +3128,19 @@ var MMGR = window.MMGR || {};
       setDriveStatus('Auto-backup off.', 'ok');
       return;
     }
-    const next = getLastAutoBackup();
-    setDriveStatus(
-      'Auto-backup every ' +
-        v +
-        ' min' +
-        (next
-          ? ' , next ' +
-            new Date(new Date(next).getTime() + parseInt(v, 10) * 60000).toLocaleTimeString([], {
-              hour: '2-digit',
-              minute: '2-digit'
-            })
-          : '') +
-        '.',
-      'ok'
-    );
+    let granted = false;
+    try {
+      granted = localStorage.getItem(DRIVE_GRANT_KEY) === '1';
+    } catch (error) {
+      // Storage may be unavailable.
+    }
+    if (!granted && !restoreDriveToken()) {
+      setDriveStatus('Choose Backup once to connect Google Drive and start auto-backup.', 'err');
+      return;
+    }
+    const last = getLastAutoBackup();
+    const saved = last ? ' Last saved ' + new Date(last).toLocaleString() + '.' : '';
+    setDriveStatus('Every ' + v + ' min while the app is open and connected.' + saved, 'ok');
   }
 
   // data-action entry point for the project.html drawer select: reads the
@@ -3272,7 +3283,20 @@ var MMGR = window.MMGR || {};
         setDrivePassFrom(pp);
       });
     }
+    window.addEventListener('storage', function (event) {
+      if (event.key !== AUTO_KEY && event.key !== null) {
+        return;
+      }
+      startAutoTimer();
+      if (sel) {
+        sel.value = _autoInterval;
+        autoIntervalStatus(_autoInterval);
+      }
+    });
     startAutoTimer();
+    if (_autoInterval !== 'off' && sel) {
+      autoIntervalStatus(_autoInterval);
+    }
   }
 
   // OWNER 2026-08-15: the project.html "Signed in" chip opens the Settings

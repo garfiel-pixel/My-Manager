@@ -13,28 +13,28 @@ projects, shared workspaces and the full assistant.
 These Obsidian screenshots use sample data for Kingston Bank Renovation.
 The dashboard shows progress, work due soon and the next priorities.
 
-![Project dashboard with 26 of 40 tasks complete](images/workspace-dash.webp)
+![Project dashboard with 26 of 40 tasks complete](images/readme/workspace-dash.webp)
 
 ### Work breakdown
 
 Organize tasks into numbered work packages and assign each trade. Parent
 dates span the work beneath them, including tasks that run in parallel.
 
-![Numbered work packages and task dates](images/workspace-wbs.webp)
+![Numbered work packages and task dates](images/readme/workspace-wbs.webp)
 
 ### Schedule and board
 
 Use the Gantt chart to review dependencies and dates, then switch to Kanban
 to see which tasks are waiting, underway or complete.
 
-![Gantt schedule for the renovation](images/workspace-gantt.webp)
+![Gantt schedule for the renovation](images/readme/workspace-gantt.webp)
 
-![The same work organized by status](images/workspace-kan.webp)
+![The same work organized by status](images/readme/workspace-kan.webp)
 
 ### Project costs
 
 Check planned costs, spending and the remaining budget. This example uses
-Jamaican dollars. The public website region selector leaves your saved
+Jamaican dollars. The website’s regional example leaves your saved
 project currency unchanged.
 
 ![Project budget in Jamaican dollars](images/readme/obsidian-budget.png)

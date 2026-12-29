@@ -199,3 +199,52 @@ var MMGR = window.MMGR || {};
     VARIANTS: VARIANTS
   };
 })(MMGR);
+
+// The launcher rebuilds the empty state when its project list changes.
+(function firstProjectMotion() {
+  const grid = document.getElementById('grid');
+  if (!grid || !document.getElementById('db-nav-btn')) {
+    return;
+  }
+  const motion = matchMedia(
+    '(hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference)'
+  );
+  function reset() {
+    const cta = grid.querySelector('.first-project');
+    if (cta) {
+      cta.style.translate = '';
+    }
+  }
+  function pull(event) {
+    if (event.pointerType !== 'mouse' || document.documentElement.dataset.perf === 'on') {
+      reset();
+      return;
+    }
+    const cta = grid.querySelector('.first-project');
+    if (!cta) {
+      return;
+    }
+    const rect = cta.getBoundingClientRect();
+    const x = event.clientX - rect.left - rect.width / 2;
+    const y = event.clientY - rect.top - rect.height / 2;
+    const distance = Math.hypot(
+      Math.max(0, Math.abs(x) - rect.width / 2),
+      Math.max(0, Math.abs(y) - rect.height / 2)
+    );
+    const weight =
+      Math.max(0, 1 - distance / 55) * Math.min(0.12, 6 / Math.max(1, Math.hypot(x, y)));
+    cta.style.translate = weight ? x * weight + 'px ' + y * weight + 'px' : '';
+  }
+  function configure() {
+    grid.removeEventListener('pointermove', pull);
+    reset();
+    if (motion.matches) {
+      grid.addEventListener('pointermove', pull);
+    }
+  }
+  grid.addEventListener('pointerleave', reset);
+  window.addEventListener('blur', reset);
+  window.addEventListener('scroll', reset, { passive: true });
+  motion.addEventListener('change', configure);
+  configure();
+})();

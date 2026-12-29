@@ -6295,25 +6295,6 @@ html body.dark-mode .btn-gold:disabled {
   background: var(--lit-night);
   color: var(--lit-white);
 }
-.market-choice:not([hidden]) {
-  display: inline-flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 12px;
-  margin: 0 0 24px;
-  color: var(--lit-fog);
-  font-size: 0.9rem;
-}
-.market-choice select {
-  color: var(--lit-white);
-  background: var(--lit-night);
-  border: 1px solid var(--lit-fog);
-  border-radius: 10px;
-  min-height: 44px;
-  font: inherit;
-  font-size: 1rem;
-  padding: 6px 10px;
-}
 .project-facts .market-note {
   color: var(--lit-fog);
 }

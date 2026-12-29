@@ -2002,79 +2002,32 @@
   mountContactForm();
 })();
 
-// The landing preference is separate from the calculator and project settings.
-(function landingRegion() {
-  const select = document.getElementById('landing-region');
-  if (!select) {
+// The shared HTML is international. Only a confirmed Jamaican request can
+// change the example. Never infer a location from language or a saved choice.
+(async function landingRegion() {
+  const example = document.getElementById('region-example');
+  if (!example) {
     return;
   }
-  const key = 'mmgr_landing_region';
-  const line = document.querySelector('.project-facts [data-type]');
-  const example = document.getElementById('region-example');
-  const international = example.textContent;
-  const phrases = line.dataset.phrases;
-  let detected = 'intl';
-
-  function render() {
-    const region = select.value === 'auto' ? detected : select.value;
-    const jamaica = region === 'jm';
-    select.options[0].textContent =
-      select.value === 'auto' ? 'Automatic · ' + labelForHint() : 'Automatic';
-    line.dataset.phrases = jamaica
-      ? 'One tool, every trade.|Made for Jamaican construction.'
-      : phrases;
-    line.textContent = line.dataset.phrases.split('|')[0];
-    example.textContent = jamaica
-      ? 'Estimate quantities and price work in J$. At J$120 per m², 69 m² costs J$8,280.'
-      : international;
-    document.documentElement.dataset.landingRegion = region;
-  }
-
-  function labelForHint() {
-    return detected === 'jm' ? 'Jamaica' : 'International';
-  }
-
-  async function detect() {
-    try {
-      const response = await fetch('/api/landing-region', {
-        cache: 'no-store',
-        credentials: 'omit'
-      });
-      if (response.ok && (await response.json()).region === 'jm') {
-        detected = 'jm';
-      }
-    } catch (error) {
-      /* Static previews and offline visits keep the international example. */
-    }
-    render();
-  }
+  const controller = new AbortController();
+  const timeout = setTimeout(() => controller.abort(), 3500);
   try {
-    const saved = localStorage.getItem(key);
-    if (saved === 'jm' || saved === 'intl') {
-      select.value = saved;
+    const response = await fetch('/api/landing-region', {
+      credentials: 'omit',
+      cache: 'no-store',
+      signal: controller.signal
+    });
+    if (response.ok && (await response.json()).region === 'jm') {
+      const line = document.querySelector('.project-facts [data-type]');
+      line.dataset.phrases = 'One tool, every trade.|Made for Jamaican construction.';
+      line.textContent = 'Made for Jamaican construction.';
+      example.textContent =
+        'Estimate quantities and price work in J$. At J$120 per m², 69 m² costs J$8,280.';
     }
   } catch (error) {
-    /* Storage is optional. */
-  }
-  select.addEventListener('change', () => {
-    try {
-      if (select.value === 'auto') {
-        localStorage.removeItem(key);
-      } else {
-        localStorage.setItem(key, select.value);
-      }
-    } catch (error) {
-      /* Apply to the current page even when storage is disabled. */
-    }
-    render();
-    if (select.value === 'auto') {
-      detect();
-    }
-  });
-  select.parentElement.hidden = false;
-  render();
-  if (select.value === 'auto') {
-    detect();
+    // Offline, unrecognized or late responses leave the original example intact.
+  } finally {
+    clearTimeout(timeout);
   }
 })();
 
