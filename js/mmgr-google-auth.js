@@ -2940,19 +2940,43 @@ var MMGR = window.MMGR || {};
     ) {
       throw new Error('That Drive file is not a My MaNaGeR workspace backup.');
     }
-    let written = 0;
-    for (const k of Object.keys(payload.data)) {
-      if (!isWorkspaceKey(k)) {
-        continue;
-      } // never restore device-only slots
-      try {
-        localStorage.setItem(k, String(payload.data[k]));
-        written++;
-      } catch (e) {
-        /* skip */
-      }
+    const written = restoreWorkspaceEntries(payload.data);
+    return { written, exportedAt: payload.exportedAt };
+  }
+
+  function restoreWorkspaceEntries(data) {
+    const keys = Object.keys(data).filter(isWorkspaceKey);
+    if (!keys.length || keys.some(key => typeof data[key] !== 'string')) {
+      throw new Error('No valid workspace to restore. Nothing changed.');
     }
-    return { written: written, exportedAt: payload.exportedAt };
+    const previous = new Map(keys.map(key => [key, localStorage.getItem(key)]));
+    const written = [];
+    try {
+      for (const key of keys) {
+        localStorage.setItem(key, data[key]);
+        written.push(key);
+      }
+    } catch (error) {
+      const reverted = written.reverse().map(key => revertDriveWrite(key, previous.get(key)));
+      if (reverted.includes(false)) {
+        throw new Error('Restore incomplete. Check local projects before backing up again.');
+      }
+      throw new Error('Restore failed. Check available device storage. Previous data kept.');
+    }
+    return written.length;
+  }
+
+  function revertDriveWrite(key, value) {
+    try {
+      if (value === null) {
+        localStorage.removeItem(key);
+      } else {
+        localStorage.setItem(key, value);
+      }
+      return true;
+    } catch (error) {
+      return false;
+    }
   }
 
   // ---- Auto-backup engine -------------------------------------------------
@@ -3219,24 +3243,49 @@ var MMGR = window.MMGR || {};
     }
   }
 
+  async function confirmDriveRestore() {
+    const warning =
+      'Matching project data on this device will be overwritten. Projects missing from the backup stay on this device.';
+    const dialog = document.createElement('dialog');
+    if (!dialog.showModal) {
+      return window.confirm('Restore from Google Drive? ' + warning);
+    }
+    dialog.className = 'drive-review';
+    dialog.setAttribute('aria-labelledby', 'drive-review-title');
+    dialog.setAttribute('aria-describedby', 'drive-review-note');
+    dialog.innerHTML =
+      '<form method="dialog"><h2 id="drive-review-title">Restore from Google Drive?</h2>' +
+      '<p id="drive-review-note">' +
+      warning +
+      '</p>' +
+      '<div><button class="btn btn-n" value="cancel" autofocus>Cancel</button>' +
+      '<button class="btn btn-d" value="restore">Restore</button></div></form>';
+    document.body.appendChild(dialog);
+    try {
+      const closed = new Promise(resolve =>
+        dialog.addEventListener('close', resolve, { once: true })
+      );
+      dialog.showModal();
+      await closed;
+      return dialog.returnValue === 'restore';
+    } finally {
+      dialog.remove();
+    }
+  }
+
   async function triggerRestore() {
-    if (_driveBusy) {
+    if (_driveBusy || document.querySelector('dialog.drive-review')) {
       return;
     }
-    // Restoring overwrites this device's local workspace , confirm first.
-    if (
-      !window.confirm(
-        'Replace this device\u2019s workspace with the backup from Google Drive? Current local data will be overwritten.'
-      )
-    ) {
+    if (!(await confirmDriveRestore()) || _driveBusy) {
       return;
     }
     _driveBusy = true;
     setDriveBusy(true);
     setDriveStatus('Restoring…', 'busy');
     try {
-      const r = await restoreFromDrive();
-      setDriveStatus('Restored ' + r.written + ' workspace keys , reloading.', 'ok');
+      await restoreFromDrive();
+      setDriveStatus('Workspace restored. Reloading…', 'ok');
       setTimeout(function () {
         window.location.reload();
       }, 1200);

@@ -214,6 +214,19 @@ header h1 .mark{color:var(--gold);}
 #om .mb,#snip-om .mb,#adm-cfm .mb,#pw-om .mb,#adm-conflict .mb,#codes-om .mb,#rc-om .mb{width:520px;max-width:100%;max-height:88vh;animation:mIn .25s cubic-bezier(.25,1,.5,1);}
 @keyframes mIn{from{opacity:0;transform:translateY(10px) scale(.98)}to{opacity:1;transform:none}}
 @media (prefers-reduced-motion:reduce){.mb{animation:none!important;}}
+#snip-text{display:block;box-sizing:border-box;width:100%;padding:12px;font:inherit;font-size:1rem;line-height:1.5;color:var(--text);background:var(--tile-bg);resize:vertical;margin-top:8px;}
+#link-result:not(:empty){margin-top:12px;}
+#link-project,#import-list li{overflow-wrap:anywhere;font-weight:600;}
+#import-review{margin:auto;width:min(450px,calc(100% - 32px));max-height:90dvh;padding:22px;border-radius:18px;border:1px solid var(--border);background:var(--card);color:var(--text);}
+#import-review::backdrop{background:rgba(0,0,0,.68);}
+#import-title,#link-project{font-size:1.14rem;}
+#import-list{list-style:none;padding:0;max-height:32vh;overflow:auto;}
+#import-list li{border-top:1px solid var(--border);padding:12px 0;}
+.share-note{font-size:.96rem;line-height:1.55;color:var(--text-muted);overflow-wrap:anywhere;margin:10px 0 18px;}
+.import-buttons{display:flex;gap:10px;justify-content:flex-end;}
+.import-buttons .btn{min-height:44px;}
+#import-add{background:var(--text-heading);color:var(--canvas);border-color:transparent;}
+#import-add[hidden]{display:none;}
 .pw-box{width:420px;max-width:100%;}
 #pw-om .pw-note{font-size:.94rem;line-height:1.5;color:var(--text-muted);margin:0 0 20px;}
 #pw-om .pw-wrap input{padding-right:46px;}
@@ -902,20 +915,33 @@ pre.snippet{background:var(--tile-bg);border:1px solid var(--border);border-radi
   </div>
 </div>
 
+<dialog id="import-review" aria-labelledby="import-title">
+  <form method="dialog">
+    <h2 id="import-title">Review import</h2>
+    <p class="share-note" id="import-source"></p>
+    <ul id="import-list"></ul>
+    <p class="share-note" id="import-summary"></p>
+    <div class="import-buttons">
+      <button class="btn btn-n" value="cancel" autofocus>Cancel</button>
+      <button class="btn btn-g" value="add" id="import-add">Import</button>
+    </div>
+  </form>
+</dialog>
+
 <!-- ═══ Access URL modal ═══ -->
-<div id="snip-om">
+<div id="snip-om" role="dialog" aria-labelledby="link-title" aria-modal="true">
   <div class="mb">
-    <div class="mh"><span class="mt"><svg class="ico" aria-hidden="true"><use href="css/mmgr-icons.svg#i-clipboard"></use></svg> Access URL</span><button class="dc" data-action="closeSnippetModal" aria-label="Close access URL dialog"><svg class="ico" aria-hidden="true"><use href="css/mmgr-icons.svg#i-x"></use></svg> </button></div>
+    <div class="mh"><span class="mt"><svg class="ico" aria-hidden="true"><use href="css/mmgr-icons.svg#i-clipboard"></use></svg> <span id="link-title">Project link</span></span><button class="dc" data-action="closeSnippetModal" aria-label="Close access URL dialog"><svg class="ico" aria-hidden="true"><use href="css/mmgr-icons.svg#i-x"></use></svg> </button></div>
     <div class="mbody">
-      <p class="t-body mb12 lh15">
-        This is the direct URL for this project. Share it with the project team.<br>
-        The access code is the project's short code.
-      </p>
-      <pre class="snippet" id="snip-text"></pre>
+      <h3 id="link-project"></h3>
+      <p class="share-note">Share this link with your team. Send access codes separately and keep your owner code private.</p>
+      <label for="snip-text">Project link</label>
+      <textarea readonly class="snippet" id="snip-text" rows="3"></textarea>
+      <p id="link-result" role="status"></p>
     </div>
     <div class="mf">
       <button class="btn btn-n" data-action="closeSnippetModal">Close</button>
-      <button class="btn btn-g" data-action="copySnippet"><svg class="ico" aria-hidden="true"><use href="css/mmgr-icons.svg#i-clipboard"></use></svg> Copy to Clipboard</button>
+      <button class="btn btn-g" data-action="copySnippet"><svg class="ico" aria-hidden="true"><use href="css/mmgr-icons.svg#i-clipboard"></use></svg> Copy link</button>
     </div>
   </div>
 </div>
@@ -2653,7 +2679,9 @@ async function saveProjectForm(){
 /* ============================================================
    SETUP SNIPPET modal
    ============================================================ */
+let linkOpener;
 function openSnippetModal(i){
+  linkOpener = document.activeElement;
   const p = projects[i];
   // Resolve the project's stored `file` field (e.g. project.html?id=foo)
   // against this page so the shared URL always matches the dashboard link.
@@ -2661,14 +2689,32 @@ function openSnippetModal(i){
   let url;
   try { url = new URL(rel, window.location.href).href; }
   catch(e){ url = rel; }
-  document.getElementById('snip-text').textContent = url;
+  document.getElementById('link-project').textContent = p.title;
+  document.getElementById('link-result').textContent = '';
+  document.getElementById('snip-text').value = url;
+  document.getElementById('admin-app').inert = true;
   document.getElementById('snip-om').classList.add('show');
+  document.querySelector('#snip-om [data-action=copySnippet]').focus();
 }
-function closeSnippetModal(){ document.getElementById('snip-om').classList.remove('show'); }
-function copySnippet(){
-  navigator.clipboard.writeText(document.getElementById('snip-text').textContent)
-    .then(()=>toast('URL copied to clipboard.'))
-    .catch(()=>toast('Could not access clipboard. Select and copy manually.','error'));
+function closeSnippetModal(){
+  const modal = document.getElementById('snip-om');
+  if (!modal.classList.contains('show')) return;
+  modal.classList.remove('show');
+  document.getElementById('admin-app').inert = false;
+  if (linkOpener && linkOpener.isConnected) linkOpener.focus();
+  linkOpener = null;
+}
+async function copySnippet(){
+  const text = document.getElementById('snip-text');
+  const result = document.getElementById('link-result');
+  try {
+    await navigator.clipboard.writeText(text.value);
+    result.textContent = 'Link copied.';
+  } catch (error) {
+    text.focus();
+    text.select();
+    result.textContent = 'Link selected. Use Copy on your device.';
+  }
 }
 
 /* ============================================================
@@ -2742,8 +2788,8 @@ function importProjectParse(text, fileName){
     data = [data];
   }
   if (!Array.isArray(data) || !data.length){ toast('No project records found in that file.', 'error'); return; }
-  let added = 0;
-  const seen = {};
+  const incoming = [];
+  const seen = new Set();
   data.forEach(function(raw){
     if (!raw || typeof raw !== 'object') return;
     const isStateExport = raw.projectId && !raw.id;
@@ -2756,13 +2802,13 @@ function importProjectParse(text, fileName){
     const rawId = isStateExport ? String(raw.projectId) : String(raw.id || '');
     const id = slugify(rawId);
     const title = (isStateExport ? raw.projectName : raw.title) || '';
-    if (!id || !title){ return; }
+    if (!rawId.trim() || typeof title !== 'string' || !title.trim()){ return; }
     // Never duplicate an existing id , skip silently (keeps re-imports safe).
-    if (projects.some(function(p){ return p.id === id; }) || seen[id]) return;
-    seen[id] = true;
+    if (projects.some(function(p){ return p.id === id; }) || seen.has(id)) return;
+    seen.add(id);
     let code = raw.code || '';
     if (!code) code = generateCode(10);
-    projects.push({
+    incoming.push({
       id: id,
       title: title,
       description: raw.description || '',
@@ -2773,12 +2819,51 @@ function importProjectParse(text, fileName){
       roCode: raw.roCode || '',
       roCodeHash: raw.roCodeHash || null
     });
-    added++;
   });
-  if (!added){ toast('Nothing to import. Every record in that file already exists here.', 'warn'); return; }
-  saveProjects();
-  renderProjects();
-  toast('Imported ' + added + ' project(s). New codes were generated for records that had none.');
+  if (!incoming.length) {
+    toast('No new projects found. Check for duplicate IDs or missing names.', 'warn');
+    return;
+  }
+  const dialog = document.getElementById('import-review');
+  const list = document.getElementById('import-list');
+  list.replaceChildren();
+  const slots = Math.max(0, 8 - projects.length);
+  const fits = incoming.length <= slots;
+  document.getElementById('import-source').textContent = fileName + ' · ' + incoming.length + (incoming.length === 1 ? ' new project' : ' new projects');
+  for (const record of incoming.slice(0, 8)) {
+    const item = document.createElement('li');
+    item.textContent = record.title;
+    list.appendChild(item);
+  }
+  const skipped = data.length - incoming.length;
+  document.getElementById('import-summary').textContent = fits
+    ? (skipped ? skipped + (skipped === 1 ? ' duplicate or incomplete record skipped. ' : ' duplicate or incomplete records skipped. ') : '') +
+      'Adds project listings to this device. Existing projects stay unchanged. This does not restore workspace data.'
+    : 'Only ' + slots + ' of 8 slots available. Choose a smaller file or free space first.';
+  document.getElementById('import-add').hidden = !fits;
+  dialog.returnValue = 'cancel';
+  dialog.onclose = function(){
+    dialog.onclose = null;
+    if (!fits || dialog.returnValue !== 'add') return;
+    if (projects.length + incoming.length > 8 || projects.some(p => seen.has(p.id))) {
+      toast('The project list changed. Review the file again.', 'warn');
+      return;
+    }
+    const next = projects.concat(incoming);
+    const serialized = JSON.stringify(next);
+    try {
+      localStorage.setItem('mmgr_admin_projects', serialized);
+    } catch (error) {
+      toast('Import failed. Check available device storage. No projects added.', 'error');
+      return;
+    }
+    _admLastWritten = serialized;
+    projects.push(...incoming);
+    renderProjects();
+    repairCodeHashes();
+    toast(incoming.length === 1 ? 'Project imported.' : incoming.length + ' projects imported.');
+  };
+  dialog.showModal();
 }
 
 /* ============================================================
@@ -3812,6 +3897,8 @@ document.getElementById('adm-cfm').addEventListener('click', e=>{ if(e.target.id
 document.getElementById('pw-om').addEventListener('click', e=>{ if(e.target.id==='pw-om') closePwModal(); });
 /* Escape closes the admin's custom modals, matching the project viewer. */
 document.addEventListener('keydown', e=>{
+  if(document.getElementById('import-review').open) return;
+  if(e.key==='Escape' && document.getElementById('snip-om').classList.contains('show')) { closeSnippetModal(); return; }
   if(e.key==='Escape' && document.getElementById('pw-om').classList.contains('show')) { closePwModal(); return; }
   if(e.key==='Escape' && document.getElementById('om').classList.contains('show')) { closeProjectModal(); return; }
   if(e.key==='Escape'){ admCfmCancel(); closePwModal(); closeProjectModal(); closeSnippetModal(); closeAdminNav(); }
@@ -4040,7 +4127,7 @@ document.getElementById('import-project-file').addEventListener('change', functi
     importProjectParse(reader.result, file.name);
     e.target.value = ''; // allow re-importing the same file next time
   };
-  reader.onerror = function(){ toast('Could not read that file.', 'error'); };
+  reader.onerror = function(){ e.target.value = ''; toast('Could not read that file.', 'error'); };
   reader.readAsText(file);
 });
 

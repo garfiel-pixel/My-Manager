@@ -57,6 +57,9 @@ function fixture() {
     async fetch(url, options) {
       if (url.startsWith('https://www.googleapis.com/drive/v3/files?'))
         return Response.json({ files: mock.existing ? [{ id: 'sample' }] : [] });
+      if (url.endsWith('/sample?alt=media')) {
+        return Response.json({ app: 'mymanager', kind: 'workspace-backup', data: mock.data });
+      }
       assert.match(url, /^https:\/\/www.googleapis.com\/upload\/drive\/v3\/files/);
       uploads.push({
         url,
@@ -123,4 +126,38 @@ test('Drive cannot report success without authorization or a confirmed file ID',
   assert.match(f.status.textContent, /retry/);
   f.mock.ok = true;
   assert.equal(await f.api.runAutoBackupCheck(), true);
+});
+
+test('Drive restore rolls back overwritten and newly added keys on storage failure', async () => {
+  const f = fixture();
+  f.connect();
+  f.mock.existing = true;
+  f.mock.data = {
+    mmgr_state_sample: 'updated',
+    mmgr_state_new: 'new',
+    mmgr_state_full: 'over quota'
+  };
+  const write = f.localStorage.setItem;
+  f.localStorage.setItem = (key, value) => {
+    if (key === 'mmgr_state_full') {
+      throw new Error('storage full');
+    }
+    write(key, value);
+  };
+  await assert.rejects(f.api.restoreFromDrive(), /Previous data kept/);
+  assert.equal(f.localStorage.getItem('mmgr_state_sample'), 'sample workspace');
+  assert.equal(f.localStorage.getItem('mmgr_state_new'), null);
+});
+
+test('Drive restore validates all entries before writing and ignores device preferences', async () => {
+  const f = fixture();
+  f.connect();
+  f.mock.existing = true;
+  f.mock.data = { mmgr_state_sample: 'updated', mmgr_state_bad: {} };
+  await assert.rejects(f.api.restoreFromDrive(), /Nothing changed/);
+  assert.equal(f.localStorage.getItem('mmgr_state_sample'), 'sample workspace');
+  f.mock.data = { mmgr_state_sample: 'updated', mmgr_theme: 'dark' };
+  assert.equal((await f.api.restoreFromDrive()).written, 1);
+  assert.equal(f.localStorage.getItem('mmgr_state_sample'), 'updated');
+  assert.equal(f.localStorage.getItem('mmgr_theme'), null);
 });

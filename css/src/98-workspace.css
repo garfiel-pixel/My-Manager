@@ -1555,3 +1555,35 @@ body.db-page .mb .mbody :is(.hint, .modal-txt) {
   font-size: 0.875rem;
   overflow-wrap: anywhere;
 }
+
+dialog.drive-review {
+  margin: auto;
+  width: min(420px, calc(100% - 32px));
+  padding: clamp(18px, 4vw, 28px);
+  border-radius: 18px;
+  border: 1px solid var(--border);
+  background: var(--card);
+  color: var(--text);
+}
+dialog.drive-review::backdrop {
+  background: rgb(0 0 0 / 68%);
+}
+.drive-review h2 {
+  font-size: 1.25rem;
+  line-height: 1.3;
+}
+.drive-review p {
+  margin: 12px 0 24px;
+  font-size: 0.96rem;
+  line-height: 1.55;
+  color: var(--text-muted);
+}
+.drive-review form > div {
+  display: flex;
+  gap: 10px;
+  justify-content: flex-end;
+}
+.drive-review .btn {
+  min-height: 44px;
+  min-width: 96px;
+}

@@ -142,6 +142,11 @@ nested screens and capture the current state before changing it. Work in order.
 3. [ ] Walk remaining launcher and project surfaces including project card
    menus, shared and cloud lists, import, restore, sharing, assistant settings
    and confirmation dialogs. Record any legacy treatments by route and state.
+   Progress: /app cloud menus now support arrow keys and Escape. /admin
+   separates project links from codes and previews listing imports before
+   saving. Drive restore explains which data changes and attempts rollback
+   on failed writes. Review team sharing, assistant settings and remaining
+   confirmation dialogs next.
 4. [ ] Check calculator preferences, rate editors, saved estimates and bill
    dialogs against the same standard. Keep local currency, calculation logic
    and offline behaviour intact.

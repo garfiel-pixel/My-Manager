@@ -333,6 +333,23 @@ const CLOUD = [
     loadHits
   );
 
+  const menu = page.locator('#cloud-dash-list .cd-card .cd-menu').first();
+  await menu.press('ArrowDown');
+  check('P-09', 'keyboard enters the options list', await page.isVisible('[data-cd-copy]:focus'));
+  await page.keyboard.press('ArrowDown');
+  check(
+    'P-09',
+    'keyboard moves to delete without activating it',
+    await page.isVisible('[data-cd-del]:focus')
+  );
+  await page.keyboard.press('Escape');
+  check(
+    'P-09',
+    'Escape restores menu focus',
+    await menu.evaluate(
+      el => el === document.activeElement && el.getAttribute('aria-expanded') === 'false'
+    )
+  );
   check('P-00', 'no uncaught page errors', errs.length === 0, errs.join(' | '));
 
   await ctx.close();
@@ -491,6 +508,36 @@ const CLOUD = [
         duplicate[0][0] !== duplicate[1][0] &&
         duplicate.every(([key, path]) => path === 'project.html?id=' + key)
     );
+    const sample = [
+      { id: 'quay', title: 'Quay repairs' },
+      { id: 'quay', title: 'Repeat listing' }
+    ];
+    const importFile = () =>
+      ap.setInputFiles('#import-project-file', {
+        name: 'test.json',
+        mimeType: 'application/json',
+        buffer: Buffer.from(JSON.stringify(sample))
+      });
+    const countQuay = () =>
+      ap.evaluate(
+        () =>
+          JSON.parse(localStorage.getItem('mmgr_admin_projects')).filter(p => p.id === 'quay')
+            .length
+      );
+    await importFile();
+    await ap.waitForSelector('#import-review[open]');
+    check(
+      'P-13',
+      'file preview skips repeated IDs',
+      (await ap.locator('#import-list li').count()) === 1
+    );
+    await ap.keyboard.press('Escape');
+    await ap.waitForSelector('#import-review', { state: 'hidden' });
+    check('P-13', 'cancelling import leaves storage unchanged', (await countQuay()) === 0);
+    await importFile();
+    await ap.click('#import-add');
+    await ap.waitForFunction(() => document.getElementById('import-review').onclose === null);
+    check('P-13', 'approval adds the project only once', (await countQuay()) === 1);
     check('P-11', 'no uncaught admin page errors', aerrs.length === 0, aerrs.join(' | '));
     await actx.close();
   }

@@ -642,7 +642,7 @@
               escapeHtml(p.projectId) +
               '">' +
               '<svg class="ico" aria-hidden="true"><use href="css/mmgr-icons.svg#i-download"></use></svg> Save offline copy</button>' +
-              '<button type="button" class="cd-menu-item" role="menuitem" data-cd-del="' +
+              '<button type="button" class="cd-menu-item cd-menu-danger" role="menuitem" data-cd-del="' +
               escapeHtml(p.projectId) +
               '" data-cd-del-name="' +
               escapeHtml(title) +
@@ -1261,6 +1261,48 @@
       }
     }
   }
+
+  function navigateCardMenu(event) {
+    const button = event.target.closest('[data-cd-menu]');
+    const menu = event.target.closest('.cd-menu-pop');
+    if (button && ['ArrowDown', 'ArrowUp'].includes(event.key)) {
+      event.preventDefault();
+      if (button.getAttribute('aria-expanded') !== 'true') {
+        toggleMenu(button.dataset.cdMenu, button);
+      }
+      const items = button.nextElementSibling.querySelectorAll('[role="menuitem"]');
+      items[event.key === 'ArrowUp' ? items.length - 1 : 0].focus();
+    } else if (menu) {
+      moveMenuFocus(event, menu);
+    }
+  }
+
+  function moveMenuFocus(event, menu) {
+    const items = Array.from(menu.querySelectorAll('[role="menuitem"]'));
+    const index = items.indexOf(event.target);
+    const positions = {
+      Home: 0,
+      End: items.length - 1,
+      ArrowDown: (index + 1) % items.length,
+      ArrowUp: (index + items.length - 1) % items.length
+    };
+    if (event.key === 'Escape') {
+      menu.previousElementSibling.focus();
+    } else if (Object.hasOwn(positions, event.key)) {
+      event.preventDefault();
+      items[positions[event.key]].focus();
+    }
+  }
+
+  document.addEventListener('keydown', navigateCardMenu);
+  document.addEventListener('focusin', event => {
+    if (
+      event.relatedTarget?.closest?.('.cd-menu-pop, [data-cd-menu]') &&
+      !event.target.closest('.cd-menu-pop, [data-cd-menu]')
+    ) {
+      closeMenus();
+    }
+  });
 
   // ---- toast (delegates to shared MMGR.Components.showToast from
   //      js/app/components.js, which loads before this file) ----
