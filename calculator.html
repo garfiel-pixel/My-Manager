@@ -638,7 +638,7 @@
       <div class="bcp-sheets-bar">
         <label class="bcp-entry">Rate sheet name<input type="text" id="calc-sheet-name" maxlength="40" placeholder="e.g. low-bid, sustain"></label>
         <button type="button" class="btn btn-n btn-s" data-action="calcSheetSave"><svg class="ico" aria-hidden="true"><use href="css/mmgr-icons.svg#i-receipt"></use></svg> Save rate sheet</button>
-        <select id="calc-sheet-select" data-action="calcSheetPick" aria-label="Apply a saved rate sheet"></select>
+        <label class="bcp-entry">Saved rate sheet<select id="calc-sheet-select" data-action="calcSheetPick"></select></label>
         <button type="button" class="btn btn-n btn-s" data-action="calcSheetExport" title="Download your saved rate sheets as a JSON file"><svg class="ico" aria-hidden="true"><use href="css/mmgr-icons.svg#i-download"></use></svg> Export</button>
         <button type="button" class="btn btn-n btn-s" data-action="calcSheetImport" title="Load rate sheets from a My MaNaGeR JSON export"><svg class="ico" aria-hidden="true"><use href="css/mmgr-icons.svg#i-upload"></use></svg> Import</button>
         <input type="file" id="calc-sheet-file" accept="application/json,.json" hidden>
@@ -647,13 +647,13 @@
            optional material-rate index and a benchmark note, per location,
            all on-device (the offline answer to a server-side rate book). -->
       <div class="bcp-sheets-bar">
-        <select id="calc-pack-select" data-action="calcPackApply" aria-label="Apply a location pack"></select>
+        <label class="bcp-entry">Location defaults<select id="calc-pack-select" data-action="calcPackApply"></select></label>
         <button type="button" class="btn btn-n btn-s" data-action="calcPackExport" title="Download your location packs as a JSON file"><svg class="ico" aria-hidden="true"><use href="css/mmgr-icons.svg#i-download"></use></svg> Export</button>
         <button type="button" class="btn btn-n btn-s" data-action="calcPackImport" title="Load location packs from a My MaNaGeR JSON export"><svg class="ico" aria-hidden="true"><use href="css/mmgr-icons.svg#i-upload"></use></svg> Import</button>
         <input type="file" id="calc-pack-file" accept="application/json,.json" hidden>
       </div>
       <p class="bcp-jm-note" id="calc-pack-note" hidden></p>
-      <div class="bcp-piece-hint" id="calc-sheet-msg" hidden></div>
+      <div class="bcp-piece-hint" id="calc-sheet-msg" role="status" hidden></div>
       <div id="calc-sheets" class="calc-hist bcp-sheets"></div>
 
       <!-- E1 (plan v2 Phase 1) exchange rates: the user supplies the rate
@@ -677,7 +677,7 @@
            and switches as one object. The structure ships EMPTY - import
            the rate book you own (licensing-safe route, plan section 4). -->
       <div class="bcp-sheets-bar">
-        <select id="calc-book-select" data-action="calcBookPick" aria-label="Apply an imported rate book"></select>
+        <label class="bcp-entry">Imported rate book<select id="calc-book-select" data-action="calcBookPick"></select></label>
         <button type="button" class="btn btn-n btn-s" data-action="calcBookExport" title="Download your rate books as a JSON file"><svg class="ico" aria-hidden="true"><use href="css/mmgr-icons.svg#i-download"></use></svg> Export</button>
         <button type="button" class="btn btn-n btn-s" data-action="calcBookImport" title="Load a rate book from a My MaNaGeR JSON export"><svg class="ico" aria-hidden="true"><use href="css/mmgr-icons.svg#i-upload"></use></svg> Import</button>
         <!-- Owner 2026-10-02: the Jamaica book ships with the app, built from
@@ -690,7 +690,7 @@
              own group in the rate picker, so a line names the exact rate it
              used. The JSON Import above stays for My MaNaGeR exports. -->
         <button type="button" class="btn btn-n btn-s" data-action="calcBookUpload" title="Upload your own rate book - spreadsheet, PDF, Word, CSV or text"><svg class="ico" aria-hidden="true"><use href="css/mmgr-icons.svg#i-upload"></use></svg> Upload my rate book</button>
-        <select id="calc-ubook-select" data-action="calcUbookPick" aria-label="Apply one of your own uploaded rate books"></select>
+        <label class="bcp-entry">Your rate book<select id="calc-ubook-select" data-action="calcUbookPick"></select></label>
         <button type="button" class="btn btn-n btn-s" id="calc-ubook-remove" data-action="calcUbookRemove" title="Remove the active uploaded rate book from this device" hidden>Remove my book</button>
         <input type="file" id="calc-book-file" accept=".json,.xlsx,.docx,.pdf,.csv,.txt,.md,application/json,application/pdf,text/csv,text/plain" hidden>
       </div>

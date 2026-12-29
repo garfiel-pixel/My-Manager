@@ -1951,21 +1951,32 @@ body.dark-mode.db-page .cd-menu-danger:hover {
 }
 /* ---- LAUNCHER DELETE confirm sheet (#cdm) - mirror of the #siom pattern ---- */
 #cdm {
-  display: none;
-  position: fixed;
-  inset: 0;
-  background: var(--lit-black-75);
-  z-index: 2000;
-  align-items: center;
-  justify-content: center;
+  margin: auto;
+  width: min(440px, calc(100% - 32px));
+  max-height: 90dvh;
+  background: var(--card);
+  color: var(--text);
+  border: 1px solid var(--border);
+  border-radius: 18px;
+  padding: 0;
 }
-#cdm.open {
-  display: flex;
+#cdm::backdrop {
+  background: var(--lit-black-75);
 }
 #cdm .mb {
-  width: 440px;
+  width: 100%;
   max-width: 100%;
-  max-height: 82vh;
+  max-height: none;
+  background: var(--card);
+  backdrop-filter: none;
+  box-shadow: none;
+  border: 0;
+}
+#cdm .btn {
+  min-height: 44px;
+}
+#cdm .gerr:empty {
+  display: none;
 }
 #cdm .mbody {
   padding: 18px 22px;
@@ -1975,11 +1986,13 @@ body.dark-mode.db-page .cd-menu-danger:hover {
 }
 #cdm .mbody p {
   margin: 0;
-  font-size: 0.78rem;
+  font-size: 0.96rem;
+  overflow-wrap: anywhere;
   line-height: 1.55;
   color: var(--text);
 }
 #cdm .mf {
+  flex-wrap: wrap;
   display: flex;
   justify-content: flex-end;
   gap: 10px;

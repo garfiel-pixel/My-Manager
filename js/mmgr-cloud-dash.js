@@ -1160,9 +1160,9 @@
     const d = document.getElementById('cdm-desc');
     if (d) {
       d.textContent =
-        'Deleting "' +
+        'Deleting “' +
         (name || projectId) +
-        '" removes it from the cloud backend. Every shared copy stops working (discontinued) and it disappears from your launcher. You can undo this for a few seconds after confirming. After that, you have 5 days to recover it from the Recover Deleted Projects section.';
+        '” removes it from Projects. Everyone you shared it with will lose access.';
     }
     const err = document.getElementById('cdm-err');
     if (err) {
@@ -1170,14 +1170,15 @@
     }
     const m = document.getElementById('cdm');
     if (m) {
-      m.classList.add('open');
+      m.showModal();
+      m.oncancel = closeDeleteConfirm;
     }
   }
   function closeDeleteConfirm() {
     _pendingDelete = null;
     const m = document.getElementById('cdm');
     if (m) {
-      m.classList.remove('open');
+      m.close();
     }
   }
   async function deleteProject(projectId, name) {
@@ -1191,11 +1192,9 @@
         return {};
       });
       if (!res.ok || !data.ok) {
-        closeDeleteConfirm();
         setStatus((data && data.error) || 'Could not delete the project.', true);
         return;
       }
-      closeDeleteConfirm();
       notify('"' + (name || projectId) + '" deleted. You have 5 days to recover it.', 'ok', {
         label: 'Undo',
         fn: function () {
@@ -1205,7 +1204,6 @@
       setStatus('');
       loadList();
     } catch (e) {
-      closeDeleteConfirm();
       setStatus('Could not reach the cloud service.', true);
     }
   }
@@ -1337,6 +1335,7 @@
     const del = e.target && e.target.closest ? e.target.closest('[data-cd-del]') : null;
     if (del) {
       e.preventDefault();
+      del.closest('.cd-menu-pop')?.previousElementSibling?.focus();
       closeMenus();
       const id = del.getAttribute('data-cd-del');
       if (id) {
@@ -1383,6 +1382,7 @@
       e.preventDefault();
       const p = _pendingDelete;
       if (p) {
+        closeDeleteConfirm();
         deleteProject(p.id, p.name);
       }
       return;
@@ -1404,7 +1404,9 @@
   document.addEventListener('keydown', function (e) {
     if (e.key === 'Escape') {
       closeMenus();
-      closeDeleteConfirm();
+      if (document.getElementById('cdm')?.open) {
+        closeDeleteConfirm();
+      }
     }
     // HAVE A CODE?: Enter in the code box opens, like every other form here.
     if (e.key === 'Enter') {

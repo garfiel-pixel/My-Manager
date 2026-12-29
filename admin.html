@@ -40,7 +40,7 @@ body.dark-mode .gbox input{background:rgba(0,0,0,.3);}
 /* UI-DECLUTTER (gates): the primary CTA is a full-width pill, matching the
    AI window's Send button treatment; the focus ring mirrors the ONE app-wide
    focus treatment (DIR-3). */
-.gbox .btn{border-radius:100px;padding:11px 22px;}
+.gbox .btn{border-radius:var(--radius-control);padding:11px 22px;}
 .gerr{min-height:16px;font-size:.88rem;color:var(--danger);margin-bottom:6px;}
 /* D2 login polish: persistent labels, per-field show/hide eye toggle (i-eye /
    i-eye-off sprite swap), and the Unlock/Create busy spinner state. */
@@ -63,22 +63,27 @@ body.dark-mode .gbox input{background:rgba(0,0,0,.3);}
   background:rgba(var(--gold-rgb),.08);border:1px dashed rgba(var(--gold-rgb),.35);color:var(--text);
   border-radius:var(--radius);padding:12px;margin:6px 0 12px;user-select:all;word-break:break-all;text-align:center;}
 .rc-code + .mbody-actions{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:14px;}
-.rc-cb{display:flex;align-items:flex-start;gap:8px;font-size:.78rem;color:var(--slate);line-height:1.45;cursor:pointer;text-align:left;}
+.rc-cb{display:flex;align-items:flex-start;gap:8px;min-height:44px;font-size:.94rem;color:var(--slate);line-height:1.45;cursor:pointer;text-align:left;}
 .rc-cb input{margin-top:2px;}
 .rc-divider{display:flex;align-items:center;gap:12px;color:var(--slate);font-size:.875rem;margin:16px 0;}
 .rc-divider[hidden]{display:none;}
 .rc-divider::before,.rc-divider::after{content:'';flex:1;height:1px;background:var(--border);}
-.forgot-link{background:none;border:none;padding:0;margin-top:14px;font-size:.88rem;color:var(--gold-text);cursor:pointer;text-decoration:underline;text-underline-offset:3px;font-family:inherit;}
+.forgot-link{background:none;border:none;min-height:44px;padding:6px 0;margin-top:6px;font-size:.88rem;color:var(--gold-text);cursor:pointer;text-decoration:underline;text-underline-offset:3px;font-family:inherit;}
 .forgot-link:hover{color:var(--text);}
 #forgot-screen .gbox{text-align:left;}
 #forgot-screen .gbox .btn{margin-top:4px;}
 .gbox-sub{font-size:.76rem;color:var(--slate);margin-bottom:12px;line-height:1.5;}
-#tierA-zone{font-size:.76rem;}
+#tierA-zone{font-size:.94rem;}
 #tierA-zone .btn{margin-top:6px;}
 .rec-lock-note{display:flex;gap:8px;align-items:flex-start;font-size:.76rem;color:var(--danger);background:rgba(239,68,68,.07);border:1px solid rgba(239,68,68,.28);border-radius:var(--radius);padding:9px 11px;margin-bottom:10px;line-height:1.5;}
 .rec-lock-note[hidden]{display:none;}
-.rec-lost summary{cursor:pointer;font-size:.76rem;color:var(--slate);margin:8px 0 4px;}
-.rec-lost{font-size:.74rem;color:var(--slate);line-height:1.5;}
+.rec-lost summary{cursor:pointer;font-size:.94rem;font-weight:600;color:var(--text);padding:12px 0;min-height:44px;}
+.rec-lost{margin-top:16px;padding:0 14px;background:var(--tile-bg);border:1px solid var(--border);border-radius:var(--radius-control);font-size:.94rem;color:var(--text-muted);line-height:1.5;}
+.rec-lost[open]{padding-bottom:14px;}
+.rec-lost .btn{white-space:normal;width:100%;}
+body:not(.dark-mode) #forgot-screen .rec-lost .btn-d{color:#981b2d;background:var(--card);border-color:currentColor;}
+.gbox .gerr:empty{min-height:0;margin:0;}
+.gbox .gerr:not(:empty){margin:8px 0;}
 .rec-lost p{margin:6px 0 10px;}
 
 /* ── bottom dock (owner D3/D6/D11): the old gate-prefs pill below was      promoted into the shared .dock in css/mmgr.css - one canonical

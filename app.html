@@ -722,25 +722,21 @@ html[data-perf='on'] body.db-page .sidebar-icons{transition:none;}
   </div>
 </div>
 
-<!-- LAUNCHER DELETE (owner 2026-08-17): confirm sheet for deleting a cloud
-     project from the My Cloud Projects launcher. Owner-only action (the
-     session-gated POST /api/cloud/projects/:id/delete enforces it server-
-     side); driven entirely by js/mmgr-cloud-dash.js , zero inline handlers,
-     so the CSP hashes are untouched. Mirror of the #om sheet pattern; the
-     card's 3-dot menu opens it with the project name filled in. -->
-<div id="cdm" role="dialog" aria-modal="true" aria-label="Delete cloud project">
+<!-- Owner-only cloud deletion. The server enforces ownership. -->
+<dialog id="cdm" aria-describedby="cdm-desc cdm-recovery" role="dialog" aria-modal="true" aria-label="Delete cloud project">
   <div class="mb" id="cdm-mb">
     <div class="mh"><span class="mt"><svg class="ico" aria-hidden="true"><use href="css/mmgr-icons.svg#i-trash"></use></svg> Delete cloud project?</span><button type="button" class="dc" data-cdm-close aria-label="Close delete project dialog"><svg class="ico" aria-hidden="true"><use href="css/mmgr-icons.svg#i-x"></use></svg></button></div>
     <div class="mbody">
       <p id="cdm-desc"></p>
+      <p id="cdm-recovery">You can undo this for a few seconds or restore the project from Recover Deleted Projects within 5 days.</p>
       <div class="gerr" id="cdm-err" aria-live="polite"></div>
     </div>
     <div class="mf">
-      <button type="button" class="btn btn-n" data-cdm-close>Cancel</button>
+      <button type="button" class="btn btn-n" data-cdm-close autofocus>Cancel</button>
       <button type="button" class="btn btn-d" id="cdm-confirm" data-cdm-confirm>Delete project</button>
     </div>
   </div>
-</div>
+</dialog>
 
 <!-- ACCOUNT DELETION CONFIRM (owner 2026-09-15): a real popup before the
      point of no return. Says exactly what disappears with the account, and

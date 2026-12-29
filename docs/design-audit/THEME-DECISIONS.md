@@ -135,7 +135,9 @@ nested screens and capture the current state before changing it. Work in order.
    existing links and duplicate names receive separate generated paths.
    Checked project form layout in all four skins and both modes. Updated
    password change with field errors and visibility controls that reset on
-   close. Full cross-skin review of recovery and unlock remains open.
+   close. Checked unlock, code entry and lost-code disclosure across all four skins
+   in light and dark at 320, 390, 768 and 1440 pixels. Enlarged recovery
+   controls and corrected the reset button contrast.
 2. [x] Redesign the existing role-based access UI on /app. Start with the
    Invitations and collaborators bell, then Shared with me, its project cards,
    role labels, invitation states and the handoff into an authorized project.
@@ -152,12 +154,17 @@ nested screens and capture the current state before changing it. Work in order.
    invitation requires confirmation. Assistant provider setup and project
    context now have readable labels and larger controls. Deleting one or all
    conversations requires explicit confirmation. Escape preserves the chat.
+   Cloud project deletion now focuses Cancel, explains shared access and the
+   five-day recovery window, and returns focus to the project menu on Escape.
 4. [ ] Check calculator preferences, rate editors, saved estimates and bill
    dialogs against the same standard. Keep local currency, calculation logic
    and offline behaviour intact.
    Progress: Rate sheet, exchange rate and billing fields retain visible labels
    after entry. Saved estimate tabs and bill project selection have larger
    targets. Checked page width at 320, 390, 768 and 1440 pixels.
+   Location defaults, saved sheets and both book selectors have persistent
+   labels. Bill and history clears, estimate deletion and sheet deletion
+   default to Cancel and check for changed records before removal.
 
 For each item, review empty, populated, loading, denied and error states where
 applicable. Check every skin, keyboard navigation, readable contrast and phone
@@ -194,3 +201,13 @@ and deployment.
   and distinguish suggestions from completed actions. Test offline use,
   role restrictions, switching projects and declining an offer. Preserve
   confirmation and review requirements for changes. Defer backend keys.
+
+
+## Release checks for PR 120
+
+Drive interval tests use a simulated provider. Before release, use a connected
+test account and disposable project to verify the scheduled file in Drive,
+then edit a cloud project in one signed-in session and reopen it in a second
+session. Confirm changes survive reload and offline reconnection. Never use
+a customer project for this check. Record the result before calling live sync
+verified. Owner approval is still required for merge and deployment.

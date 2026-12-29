@@ -491,6 +491,7 @@ async function withChrome(fn) {
     // C8: clear history.
     const c8 = await ev(`(function(){
       document.querySelector('[data-action="calcClearHistory"]').click();
+      document.querySelector('dialog.calc-review[open] .btn-d').click();
       return { stored: !!localStorage.getItem('mmgr_calc_history'), empty: !!document.querySelector('.calc-hist .calc-empty') };
     })()`);
     check('C8 Clear history empties storage + list', c8 && !c8.stored && c8.empty, c8);
@@ -922,11 +923,21 @@ async function withChrome(fn) {
       bq4 && bq4.work === 'slab' && bq4.d1 === '10' && bq4.same,
       bq4
     );
+    const preserved = await ev(`(function(){
+      const before = localStorage.getItem('mmgr_calc_boq');
+      document.querySelector('[data-action="calcBoqClear"]').click();
+      const cancel = document.querySelector('dialog.calc-review[open] .btn-n');
+      const focused = document.activeElement === cancel;
+      cancel.click();
+      return focused && !!before && before === localStorage.getItem('mmgr_calc_boq');
+    })()`);
+    check('Clear bill defaults to Cancel and preserves all lines', preserved, preserved);
     const bq5 = await ev(`(function(){
       document.querySelector('[data-action="calcBoqRemove"][data-idx="1"]').click();
       var list = JSON.parse(localStorage.getItem('mmgr_calc_boq') || '[]');
       var afterRemove = list.length;
       document.querySelector('[data-action="calcBoqClear"]').click();
+      document.querySelector('dialog.calc-review[open] .btn-d').click();
       var body = document.getElementById('calc-boq-body');
       return { afterRemove: afterRemove,
                cleared: body ? body.querySelectorAll('.bcp-boq-line').length === 0 : true,
@@ -5158,6 +5169,7 @@ async function withChrome(fn) {
     // S3: Delete removes the named estimate.
     const s3 = await ev(`(function(){
       document.querySelector('[data-action="calcDeleteEst"]').click();
+      document.querySelector('dialog.calc-review[open] .btn-d').click();
       var raw = localStorage.getItem('mmgr_calc_estimates');
       return { left: raw ? JSON.parse(raw).length : 0, empty: !!document.querySelector('#calc-estimates .calc-empty') };
     })()`);
@@ -5767,6 +5779,7 @@ async function withChrome(fn) {
       var guard = 0;
       while (document.querySelector('[data-action=calcDeleteEst]') && guard++ < 40) {
         document.querySelector('[data-action=calcDeleteEst]').click();
+        document.querySelector('dialog.calc-review[open] .btn-d').click();
       }
     })()`);
 
@@ -5972,6 +5985,7 @@ async function withChrome(fn) {
 
     const rs4 = await ev(`(function(){
       document.querySelector('[data-action=calcSheetDelete]').click();
+      document.querySelector('dialog.calc-review[open] .btn-d').click();
       var raw = JSON.parse(localStorage.getItem('mmgr_calc_rate_sheets')||'[]');
       return { left: raw.length, empty: !!document.querySelector('#calc-sheets .calc-empty') };
     })()`);
