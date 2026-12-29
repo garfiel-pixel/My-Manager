@@ -142,3 +142,19 @@ For each item, review empty, populated, loading, denied and error states where
 applicable. Check every skin, keyboard navigation, readable contrast and phone
 through desktop layouts. Attach before and after captures and run the relevant
 permission, accessibility and workflow checks plus CI before closing the item.
+
+## Landing page backlog
+
+- [ ] Restore the intended Jamaica and international experiences. The current
+  homepage includes Jamaican construction copy in the shared heading rotation.
+  No visitor-country selection was found in the landing code. Check hosting
+  rules and any existing region preferences before choosing an implementation.
+- [ ] For a first visit from Jamaica, show the Jamaican version with local
+  language, project examples and J$ amounts. Elsewhere, show the international
+  version. Review the fallback for unknown locations and provide a visible
+  region switch that remembers an explicit choice across visits.
+- [ ] Keep both versions on the same dashboard-first design. Verify the product
+  previews, links and claims for each region. Test Jamaican, non-Jamaican and
+  unknown locations, manual overrides and cached responses. Keep project
+  currency, regional tools, permissions and saved data independent of the
+  public page a visitor sees.
