@@ -115,3 +115,30 @@ labour and exchange rate inputs. Do not infer a conversion or replace local
 rates. Keep Calculate as the only dark-mode gold pulse under the existing
 calculator QA contract. Add to bill is a secondary action. Allow the title
 to wrap on phones and keep field labels and hints readable.
+
+## Interior redesign backlog
+
+Keep the approved launcher and project shell. Follow each entry point into its
+nested screens and capture the current state before changing it. Work in order.
+
+1. [ ] Follow Settings from both the /app sidebar and menu into /admin. Review
+   setup, unlock, recovery, project preferences and the dialogs opened within
+   each. Use the active skin, consistent headings, readable hints, grouped
+   inputs and clear actions. Preserve the distinction between recovering
+   panel access and restoring a project.
+2. [ ] Redesign the existing role-based access UI on /app. Start with the
+   Invitations and collaborators bell, then Shared with me, its project cards,
+   role labels, invitation states and the handoff into an authorized project.
+   Keep current project visibility and permissions unchanged. Check that the
+   corresponding project opens with the existing allowed actions.
+3. [ ] Walk remaining launcher and project surfaces including project card
+   menus, shared and cloud lists, import, restore, sharing, assistant settings
+   and confirmation dialogs. Record any legacy treatments by route and state.
+4. [ ] Check calculator preferences, rate editors, saved estimates and bill
+   dialogs against the same standard. Keep local currency, calculation logic
+   and offline behaviour intact.
+
+For each item, review empty, populated, loading, denied and error states where
+applicable. Check every skin, keyboard navigation, readable contrast and phone
+through desktop layouts. Attach before and after captures and run the relevant
+permission, accessibility and workflow checks plus CI before closing the item.

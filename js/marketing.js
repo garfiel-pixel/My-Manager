@@ -2060,6 +2060,33 @@
 })();
 
 /* A moving ribbon of survey points around the product, clear of the copy. */
+function paintSurveyRibbon(field, time) {
+  const { ctx, w, h, index } = field;
+  ctx.clearRect(0, 0, w, h);
+  const count = Math.ceil((w + h) / 13);
+  const rows = [9, 6, 4][index];
+  for (let i = 0; i < count; i++) {
+    const a = (i * 2 * Math.PI) / count;
+    const x = Math.cos(a),
+      y = Math.sin(a);
+    for (let j = 0; j < rows; j++) {
+      const v = j / rows;
+      const wave = Math.sin(5 * a + time + v * 2 + index);
+      const depth = (1 + Math.cos(3 * a - time * 1.2 + v * 3)) / 2;
+      const r = 0.76 + 0.34 * v + 0.08 * wave;
+      const px = w * (0.5 + 0.49 * x * r);
+      const py = h * (0.5 + 0.51 * y * r + 0.055 * Math.cos(time + 4 * a + v));
+      const size = 0.65 + depth * 1.55;
+      ctx.fillStyle = (i * 13 + j * 7) % 43 === 0 ? '#80abff' : '#edf3ff';
+      ctx.globalAlpha =
+        (0.07 + 0.64 * depth ** 3) *
+        Math.sin((Math.PI * (j + 0.5)) / rows) *
+        [1, 0.58, 0.45][index];
+      ctx.fillRect(px, py, size, size);
+    }
+  }
+}
+
 (function wireMagnetField() {
   if (!document.body.classList.contains('landing')) return;
   const motion = matchMedia('(prefers-reduced-motion: no-preference)');
@@ -2070,37 +2097,11 @@
   let frame = 0;
   let last = 0;
 
-  function paint(field, time) {
-    const { ctx, w, h, index } = field;
-    ctx.clearRect(0, 0, w, h);
-    const count = Math.ceil((w + h) / 13);
-    const rows = [9, 6, 4][index];
-    for (let i = 0; i < count; i++) {
-      const a = (i * 2 * Math.PI) / count;
-      const x = Math.cos(a),
-        y = Math.sin(a);
-      for (let j = 0; j < rows; j++) {
-        const v = j / rows;
-        const wave = Math.sin(5 * a + time + v * 2 + index);
-        const depth = (1 + Math.cos(3 * a - time * 1.2 + v * 3)) / 2;
-        const r = 0.76 + 0.34 * v + 0.08 * wave;
-        const px = w * (0.5 + 0.49 * x * r);
-        const py = h * (0.5 + 0.51 * y * r + 0.055 * Math.cos(time + 4 * a + v));
-        const size = 0.65 + depth * 1.55;
-        ctx.fillStyle = (i * 13 + j * 7) % 43 === 0 ? '#80abff' : '#edf3ff';
-        ctx.globalAlpha =
-          (0.07 + 0.64 * depth ** 3) *
-          Math.sin((Math.PI * (j + 0.5)) / rows) *
-          [1, 0.58, 0.45][index];
-        ctx.fillRect(px, py, size, size);
-      }
-    }
-  }
   function tick(now) {
     frame = 0;
     if (!enabled() || !fields.some(f => f.visible)) return;
     if (now - last >= 33) {
-      for (const f of fields) if (f.visible) paint(f, now * 0.00085);
+      for (const f of fields) if (f.visible) paintSurveyRibbon(f, now * 0.00085);
       last = now;
     }
     frame = requestAnimationFrame(tick);
@@ -2108,7 +2109,7 @@
   function refresh() {
     cancelAnimationFrame(frame);
     for (const f of fields) {
-      if (f.visible) paint(f, enabled() ? performance.now() * 0.00085 : 0);
+      if (f.visible) paintSurveyRibbon(f, enabled() ? performance.now() * 0.00085 : 0);
     }
     tick(performance.now());
   }
