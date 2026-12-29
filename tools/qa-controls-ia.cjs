@@ -424,6 +424,30 @@ function check(name, val, detail) {
     c9
   );
 
+  const c10 = await ev(`(function(){
+    const ctrl = document.querySelector('#db-ctrl');
+    const shortcut = key => ctrl.querySelector('[data-jump="' + key + '"]');
+    const groups = [...ctrl.querySelectorAll('.ctl-sec[data-ctl-group]:not([data-ctl-static])')];
+    const complete = groups.every(sec => {
+      const button = shortcut(sec.dataset.ctlGroup);
+      return button && button.textContent.trim() === sec.textContent.trim();
+    });
+    shortcut('connect').click();
+    const sync = ctrl.querySelector('[data-ctl-group-body="connect"]');
+    const open = !sync.classList.contains('collapsed');
+    const backup = ['drive','cloud'].every(tab => {
+      sync.querySelector('[data-ctl-tab="' + tab + '"]').click();
+      return !sync.querySelector('[data-ctl-panel="' + tab + '"]').classList.contains('is-hide');
+    });
+    shortcut('project').click();
+    return {complete,open,backup,project:ctrl.scrollTop === 0};
+  })()`);
+  check(
+    'C10 each settings group has a matching shortcut and both backup tabs are reachable',
+    c10.complete && c10.open && c10.backup && c10.project,
+    c10
+  );
+
   // ---- Tear down -------------------------------------------------------
   try {
     await send('Page.close');

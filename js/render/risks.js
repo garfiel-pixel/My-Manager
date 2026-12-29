@@ -91,9 +91,16 @@ var MMGR = window.MMGR || {};
 
   function riskMatrixCell(prob, imp) {
     const key = prob + '|' + imp;
+    const restoreFocus = document.activeElement?.matches('[data-action="riskMatrixCell"]');
     _riskFilter = _riskFilter === key ? null : key;
     if (ns.Render && ns.Render.renderRisks) {
       ns.Render.renderRisks();
+      if (restoreFocus) {
+        const buttons = document.querySelectorAll('#risk-matrix button[data-prob]');
+        Array.from(buttons)
+          .find(b => b.dataset.prob === prob && b.dataset.imp === imp)
+          ?.focus();
+      }
     }
   }
 
@@ -143,20 +150,15 @@ var MMGR = window.MMGR || {};
         const sev = rank(p) * rank(im);
         const sevCls = sev >= 6 ? ' rm-hi' : sev >= 3 ? ' rm-med' : '';
         const cls = (active ? 'rm-cell rm-active' : 'rm-cell') + sevCls;
-        html +=
-          '<td class="' +
-          cls +
-          '" data-action="riskMatrixCell" data-prob="' +
-          p +
-          '" data-imp="' +
-          im +
-          '">';
+        html += `<td class="${cls}"><button type="button" data-action="riskMatrixCell"
+          data-prob="${p}" data-imp="${im}" aria-pressed="${active}"
+          aria-label="${p} probability, ${im} impact, ${cell.length} risks">`;
         if (cell.length) {
           html += '<span class="rm-count">' + cell.length + '</span>';
         } else {
           html += '<span class="rm-empty">-</span>';
         }
-        html += '</td>';
+        html += '</button></td>';
       });
       html += '</tr>';
     });

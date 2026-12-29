@@ -82,3 +82,16 @@ direct column navigation, show the parent work package and distinguish a
 planned end from an actual completion date. Retain the work-in-progress limits,
 status filters, quick add and optional lead-time column. On narrow screens,
 Tools exposes the existing controls on both views.
+
+## Settings, work breakdown and risk review
+
+Build the Settings index from the control headings so that Connect & Sync
+opens the actual Drive and Cloud backup tabs. Your Data remains separate.
+The index navigates existing controls and grants no new permissions.
+Keep methodology and status in Project, with the existing Charter and
+manager checks and methodology lock.
+
+Keep register headings visible during vertical scrolling and retain full
+task and risk names when space is limited. On phones use the same Tools
+disclosure as the schedule. Keep the compact WBS view available. Give each
+matrix cell a keyboard action with a count, both axes and filter state.

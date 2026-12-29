@@ -1,16 +1,4 @@
-/* ============================================
-   v78: DESIGN-SYSTEM CARD + CHART SPEC
-   (vendor UI/UX task 5 - dashboard card + chart label tokens)
-   Scope note from project review 2026-10-06:
-   The served app currently renders dashboard cards as .card / .evm-tile
-   and does NOT ship .dashboard-card / .chart-legend / .chart-axis-label /
-   .chart-container anywhere in app.html / admin.html / project.html or
-   the dashboard JS. This block defines the requested selectors so they bind
-   as soon as any downstream dashboard component adopts them, and is inert
-   until then. --accent-primary is referenced here ONLY (the live marketing
-   identity stays warm gold; the amber accent is a design-token-only addition
-   on the marketing :root).
-   ============================================ */
+/* v78 dashboard card and chart tokens. Opt-in selectors only. The marketing identity keeps its warm gold. */
 
 /* 5.1 Dashboard overlay cards - elevation, border, radius, padding */
 .dashboard-card {
@@ -60,22 +48,7 @@ body.dark-mode .dashboard-card {
   z-index: 1;
 }
 
-/* ============================================================
-   TOUCH TARGETS - 44 x 44 on every coarse pointer
-   (UX-2026-11-19 A4)
-   ------------------------------------------------------------
-   Testers said some controls were small to tap (the Performance Mode
-   switch, drawer items, the tour buttons) and that text was "almost cut
-   off". The tour buttons get a real 44px height in the calculator layer;
-   everywhere else the visual must stay compact - the header is capped at
-   44px on short screens - so the hit area is EXTENDED with a transparent
-   ::after box centred on the control. It paints nothing, adds no layout,
-   and takes no part in the flex/grid sizing.
-
-   Only controls whose ::after is free are listed: `.btn` and friends never
-   define one, and `.tgl`'s knob lives on `.tsl::before`. Inline links
-   inside a paragraph are deliberately exempt (the directive's own rule).
-   ============================================================ */
+/* UX-2026-11-19 A4. Extend coarse-pointer targets to 44px via a transparent centred ::after without growing compact headers. Reserve for controls with a free ::after. Exclude inline links. Calculator tour buttons use real height. */
 @media (pointer: coarse) {
   .btn,
   .tab-btn,

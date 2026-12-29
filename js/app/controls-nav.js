@@ -39,10 +39,12 @@
   }
 
   function markShortcut(key) {
-    const targets = { share: 'you-access', connect: 'yourdata', help: 'workspace' };
     ctrl.querySelectorAll('.settings-index button').forEach(button => {
-      if (button.dataset.jump === (targets[key] || key)) {
+      if (button.dataset.jump === key) {
         button.setAttribute('aria-current', 'location');
+        const index = button.parentElement;
+        index.scrollLeft = button.offsetLeft - (index.clientWidth - button.offsetWidth) / 2;
+        index.scrollTop = button.offsetTop - (index.clientHeight - button.offsetHeight) / 2;
       } else {
         button.removeAttribute('aria-current');
       }
@@ -54,6 +56,14 @@
     if (!ctrl) {
       return;
     }
+    const index = ctrl.querySelector('.settings-index');
+    ctrl.querySelectorAll('.ctl-sec[data-ctl-group]:not([data-ctl-static])').forEach(sec => {
+      const button = document.createElement('button');
+      button.type = 'button';
+      button.dataset.jump = keyOf(sec);
+      button.textContent = sec.textContent.trim();
+      index.appendChild(button);
+    });
     markShortcut('project');
     ctrl.querySelector('.settings-index').addEventListener('click', event => {
       const key = event.target.dataset.jump;
@@ -69,7 +79,15 @@
           close();
         }
         focus(key);
-        secByKey(key).scrollIntoView({ block: 'start', behavior: 'instant' });
+        const section = secByKey(key);
+        const align = () => {
+          if (document.activeElement === section) {
+            section.scrollIntoView({ block: 'start', behavior: 'instant' });
+          }
+        };
+        align();
+        // Account for the previous group collapsing and new content settling.
+        setTimeout(align, 270);
       }
     });
     SECS = Array.prototype.slice.call(ctrl.querySelectorAll('.ctl-sec'));

@@ -26113,19 +26113,7 @@ body.rr-open {
   /* gold on white measured 3.45:1 - the text step carries it (T10-A). */
   color: var(--gold-ink);
 }
-/* ============================================
-   v78: DESIGN-SYSTEM CARD + CHART SPEC
-   (vendor UI/UX task 5 - dashboard card + chart label tokens)
-   Scope note from project review 2026-10-06:
-   The served app currently renders dashboard cards as .card / .evm-tile
-   and does NOT ship .dashboard-card / .chart-legend / .chart-axis-label /
-   .chart-container anywhere in app.html / admin.html / project.html or
-   the dashboard JS. This block defines the requested selectors so they bind
-   as soon as any downstream dashboard component adopts them, and is inert
-   until then. --accent-primary is referenced here ONLY (the live marketing
-   identity stays warm gold; the amber accent is a design-token-only addition
-   on the marketing :root).
-   ============================================ */
+/* v78 dashboard card and chart tokens. Opt-in selectors only. The marketing identity keeps its warm gold. */
 
 /* 5.1 Dashboard overlay cards - elevation, border, radius, padding */
 .dashboard-card {
@@ -26175,22 +26163,7 @@ body.dark-mode .dashboard-card {
   z-index: 1;
 }
 
-/* ============================================================
-   TOUCH TARGETS - 44 x 44 on every coarse pointer
-   (UX-2026-11-19 A4)
-   ------------------------------------------------------------
-   Testers said some controls were small to tap (the Performance Mode
-   switch, drawer items, the tour buttons) and that text was "almost cut
-   off". The tour buttons get a real 44px height in the calculator layer;
-   everywhere else the visual must stay compact - the header is capped at
-   44px on short screens - so the hit area is EXTENDED with a transparent
-   ::after box centred on the control. It paints nothing, adds no layout,
-   and takes no part in the flex/grid sizing.
-
-   Only controls whose ::after is free are listed: `.btn` and friends never
-   define one, and `.tgl`'s knob lives on `.tsl::before`. Inline links
-   inside a paragraph are deliberately exempt (the directive's own rule).
-   ============================================================ */
+/* UX-2026-11-19 A4. Extend coarse-pointer targets to 44px via a transparent centred ::after without growing compact headers. Reserve for controls with a free ::after. Exclude inline links. Calculator tour buttons use real height. */
 @media (pointer: coarse) {
   .btn,
   .tab-btn,
@@ -28088,13 +28061,13 @@ body.db-page[data-skin] #panel-dash .card-title {
 }
 
 /* Schedule and board share the dashboard's solid work surfaces. */
-body.db-page[data-skin] :is(#panel-gantt, #panel-kan) > .card {
+body.db-page[data-skin] :is(#panel-gantt, #panel-kan, #panel-risk, #panel-wbs) > .card {
   background: var(--card);
   box-shadow: none;
   border-color: var(--border);
 }
 #panel-gantt > .card:first-child > .card-title,
-#panel-kan > .card > .card-title {
+:is(#panel-kan, #panel-risk, #panel-wbs) > .card > .card-title {
   color: var(--text-heading);
   font-size: 1.12rem;
   letter-spacing: -0.02em;
@@ -28103,13 +28076,15 @@ body.db-page[data-skin] :is(#panel-gantt, #panel-kan) > .card {
   flex-direction: column;
   gap: 14px;
 }
-:is(#panel-gantt, #panel-kan) .card-title .g6 {
+:is(#panel-gantt, #panel-kan, #panel-wbs, #panel-risk) .card-title .g6 {
   align-items: center;
   width: 100%;
   margin: 0;
   gap: 8px;
 }
-:is(#panel-gantt, #panel-kan) .card-title :is(.btn, select, input[type='date']) {
+:is(#panel-gantt, #panel-kan, #panel-wbs, #panel-risk)
+  .card-title
+  :is(.btn, select, input[type='date']) {
   min-height: 34px;
   font-size: 0.8rem;
   font-weight: 550;
@@ -28442,7 +28417,9 @@ body.db-page[data-skin] :is(#panel-gantt, #panel-kan) > .card {
   .work-title .work-toggle {
     display: inline-flex;
   }
-  :is(#panel-kan, #panel-gantt) .work-title:has([aria-expanded='false']) + .g6 {
+  :is(#panel-kan, #panel-gantt, #panel-wbs, #panel-risk)
+    .work-title:has([aria-expanded='false'])
+    + .g6 {
     display: none;
   }
   #panel-kan .card-title,
@@ -28458,5 +28435,124 @@ body.db-page[data-skin] :is(#panel-gantt, #panel-kan) > .card {
   }
   #panel-gantt .gw {
     --schedule-head: 36px;
+  }
+}
+
+/* Every shortcut uses the same name as the section it opens. */
+#drw .settings-index {
+  overflow: auto;
+  overscroll-behavior: contain;
+}
+#drw .settings-index button {
+  min-height: 44px;
+}
+#drw #db-ctrl .ctl-sec.open {
+  border-radius: var(--radius-control) var(--radius-control) 0 0;
+}
+#drw #db-ctrl .ctl-sec-group:not(.collapsed) {
+  border-radius: 0 0 var(--radius-control) var(--radius-control);
+}
+#drw #db-ctrl .dtabs {
+  flex-wrap: wrap;
+}
+#drw #db-ctrl .dtab {
+  min-height: 40px;
+  color: var(--text);
+}
+#drw #db-ctrl .dtab.active {
+  color: var(--text-heading);
+  font-weight: 700;
+}
+#drw #config-access:not(:empty) {
+  color: var(--text);
+  line-height: 1.5;
+  margin-top: 12px;
+}
+#drw #config-access:empty {
+  display: none;
+}
+
+/* Keep names readable at the point where the rest of a register scrolls. */
+:is(#panel-wbs:not(.vp-simple), #panel-risk) .ox:has(> .dt) {
+  overflow: auto;
+  max-height: max(320px, 65dvh);
+  scroll-padding-top: 48px;
+}
+:is(#panel-wbs:not(.vp-simple), #panel-risk) .dt {
+  min-width: 1080px;
+  border-collapse: separate;
+  border-spacing: 0;
+}
+:is(#panel-wbs:not(.vp-simple), #panel-risk) .dt th {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  background: var(--surface-raised);
+  color: var(--text-heading);
+  font-size: 0.8rem;
+  letter-spacing: normal;
+  text-transform: none;
+  height: 42px;
+}
+:is(#panel-wbs:not(.vp-simple), #panel-risk) .dt tr > :nth-child(2) {
+  min-width: 240px;
+  overflow-wrap: anywhere;
+}
+#panel-risk #risk-body td:nth-child(5) {
+  min-width: 220px;
+}
+#panel-wbs:not(.vp-simple) .wbs-name {
+  font-size: 0.875rem;
+  line-height: 1.5;
+}
+#panel-risk .risk-matrix {
+  table-layout: fixed;
+  max-width: 660px;
+}
+#panel-risk .risk-matrix th {
+  text-transform: none;
+  font-size: clamp(0.69rem, 2vw, 0.83rem);
+  color: var(--text);
+  letter-spacing: normal;
+  padding: 4px 0;
+  overflow-wrap: anywhere;
+}
+#panel-risk .rm-cell button {
+  display: block;
+  width: 100%;
+  min-height: 44px;
+  background: transparent;
+  border: none;
+  font: inherit;
+  color: inherit;
+  cursor: pointer;
+}
+#panel-risk .rm-cell button:focus-visible {
+  outline: 2px solid var(--text-heading);
+  outline-offset: -3px;
+}
+@media (min-width: 820px) {
+  :is(#panel-wbs, #panel-risk) .dt tr > :nth-child(2) {
+    position: sticky;
+    left: 0;
+    box-shadow: 1px 0 var(--border);
+  }
+  :is(#panel-wbs, #panel-risk) .dt td:nth-child(2) {
+    background: var(--card);
+    z-index: 1;
+  }
+  :is(#panel-wbs, #panel-risk) .dt th:nth-child(2) {
+    z-index: 3;
+  }
+}
+@media (max-width: 768px) {
+  :is(#panel-wbs, #panel-risk) .work-title {
+    flex-wrap: nowrap;
+  }
+  :is(#panel-wbs, #panel-risk) .card-title .btn {
+    min-height: 40px;
+  }
+  :is(#panel-wbs, #panel-risk) > .card {
+    padding: 12px;
   }
 }

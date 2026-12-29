@@ -714,8 +714,10 @@
   <div class="panel" id="panel-wbs">
     <span class="sec-anchor" id="wbs" aria-hidden="true"></span>
     <div class="card">
-      <div class="card-title">Work Breakdown Structure
-        <div class="g6">
+      <div class="card-title"><div class="work-title"><span>Work breakdown structure</span>
+          <button type="button" class="btn btn-n btn-s work-toggle" aria-expanded="false" aria-controls="wbs-tools">Tools</button>
+        </div>
+        <div class="g6" id="wbs-tools">
           <button class="btn btn-g btn-s" data-action="addTask" title="Add a subtask of the most recent main task">+ Add Task</button>
           <button class="btn btn-o btn-s" data-action="addMainTask" title="Start a new top-level main task">+ Main Task</button>
           <button class="btn btn-o btn-s" data-action="openWbsImport"><svg class="ico" aria-hidden="true"><use href="css/mmgr-icons.svg#i-download"></use></svg> Import from Text</button>
@@ -1327,8 +1329,10 @@
   <div class="panel" id="panel-risk">
     <span class="sec-anchor" id="risk" aria-hidden="true"></span>
     <div class="card">
-      <div class="card-title" data-def="Risk">Risk & Issue Matrix
-        <div class="g6">
+      <div class="card-title"><div class="work-title"><span data-def="Risk">Risks and issues</span>
+          <button type="button" class="btn btn-n btn-s work-toggle" aria-expanded="false" aria-controls="risk-tools">Tools</button>
+        </div>
+        <div class="g6" id="risk-tools">
           <button class="btn btn-g btn-s" data-action="addRisk">+ Add Risk</button>
           <button class="btn btn-n btn-s" data-action="askAboutRisk" title="Open the assistant on your highest-exposure risk and discuss how to mitigate it. It discusses and suggests - it never changes the project."><svg class="ico" aria-hidden="true"><use href="css/mmgr-icons.svg#i-mpw"></use></svg> Discuss with AI</button>
           <button class="btn btn-n btn-s" data-action="cpAllPage" data-section="risk"><svg class="ico" aria-hidden="true"><use href="css/mmgr-icons.svg#i-clipboard"></use></svg> Copy All</button>
@@ -2089,10 +2093,6 @@
   <div class="db is-hide" id="db-ctrl">
     <nav class="settings-index" aria-label="Settings shortcuts">
       <button type="button" data-jump="project">Project</button>
-      <button type="button" data-jump="you-access">People &amp; access</button>
-      <button type="button" data-jump="workspace">Workspace</button>
-      <button type="button" data-jump="yourdata">Data &amp; sync</button>
-      <button type="button" data-jump="mcp">Integrations</button>
     </nav>
     <section class="project-config" tabindex="-1" aria-labelledby="project-config-title">
       <div id="config-project"></div>
