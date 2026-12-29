@@ -4494,15 +4494,7 @@ var MMGR = window.MMGR || {};
           } // row lost its labelable text, drop the stale name
           return;
         }
-        const parts = [];
-        const th = columnHeaderFor(row, inp);
-        if (th) {
-          parts.push(th);
-        }
-        const rl = rowLabelFor(row, inp);
-        if (rl) {
-          parts.push(rl);
-        }
+        const parts = [columnHeaderFor(row, inp), rowLabelFor(row, inp)].filter(Boolean);
         if (parts.length) {
           setLabel(parts.join(', '));
         } else if (own) {
