@@ -2064,7 +2064,7 @@ function paintSurveyRibbon(field, time) {
   const { ctx, w, h, index } = field;
   ctx.clearRect(0, 0, w, h);
   const count = Math.ceil((w + h) / 13);
-  const rows = [9, 6, 4][index];
+  const rows = [9, 6, 6, 4][index];
   for (let i = 0; i < count; i++) {
     const a = (i * 2 * Math.PI) / count;
     const x = Math.cos(a),
@@ -2081,13 +2081,14 @@ function paintSurveyRibbon(field, time) {
       ctx.globalAlpha =
         (0.07 + 0.64 * depth ** 3) *
         Math.sin((Math.PI * (j + 0.5)) / rows) *
-        [1, 0.58, 0.45][index];
+        [1, 0.58, 0.56, 0.45][index];
       ctx.fillRect(px, py, size, size);
     }
   }
 }
 
 (function wireMagnetField() {
+  const phasePerMs = 0.00032; // One full wave in about 20 seconds.
   if (!document.body.classList.contains('landing')) return;
   const motion = matchMedia('(prefers-reduced-motion: no-preference)');
   const fine = matchMedia('(hover: hover) and (pointer: fine)');
@@ -2101,7 +2102,7 @@ function paintSurveyRibbon(field, time) {
     frame = 0;
     if (!enabled() || !fields.some(f => f.visible)) return;
     if (now - last >= 33) {
-      for (const f of fields) if (f.visible) paintSurveyRibbon(f, now * 0.00085);
+      for (const f of fields) if (f.visible) paintSurveyRibbon(f, now * phasePerMs);
       last = now;
     }
     frame = requestAnimationFrame(tick);
@@ -2109,7 +2110,7 @@ function paintSurveyRibbon(field, time) {
   function refresh() {
     cancelAnimationFrame(frame);
     for (const f of fields) {
-      if (f.visible) paintSurveyRibbon(f, enabled() ? performance.now() * 0.00085 : 0);
+      if (f.visible) paintSurveyRibbon(f, enabled() ? performance.now() * phasePerMs : 0);
     }
     tick(performance.now());
   }
@@ -2138,7 +2139,7 @@ function paintSurveyRibbon(field, time) {
       refresh();
     }).observe(canvas);
   }
-  ['#top.hero', '#workspace', '.site-footer'].forEach(mount);
+  ['#top.hero', '#workspace', '#features', '.site-footer'].forEach(mount);
   const buttons = Array.from(document.querySelectorAll('.btn-gold[href="/app"]')).filter(
     b => b.textContent.trim() === 'Get Started'
   );

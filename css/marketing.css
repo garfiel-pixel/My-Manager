@@ -2169,7 +2169,7 @@ body.dark-mode .nav-dd-col.is-platform {
 body.landing #top.hero::before {
   content: none;
 }
-body.landing :is(#top.hero, #workspace, .site-footer) {
+body.landing :is(#top.hero, #workspace, #features, .site-footer) {
   position: relative;
   isolation: isolate;
 }
