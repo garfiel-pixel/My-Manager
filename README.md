@@ -1,77 +1,67 @@
 # My MaNaGeR
 
-<p align="center">
-  <img src="images/readme/mmgr-hero.png" alt="My MaNaGeR - construction project workspace" width="100%">
-</p>
+[![My MaNaGeR in Obsidian with the Kingston Bank Renovation dashboard](images/readme/obsidian-home.png)](https://mymanagerworkspace.com)
 
-An offline-first construction project-management workspace that runs in the
-browser. No account and no payment are required to use it; an optional account
-adds cloud backup, more linked projects, project photos and the full AI
-assistant. Nothing stored on your device depends on either of those.
+Plan construction work, track costs and coordinate a project team in your
+browser. You can start on one device without an account. Sign in for cloud
+projects, shared workspaces and the full assistant.
 
-- **Live app:** https://mymanagerworkspace.com
-- **Terms of Service:** https://mymanagerworkspace.com/terms.html
-- **Privacy Policy:** https://mymanagerworkspace.com/privacy.html
-- **Refund Policy:** https://mymanagerworkspace.com/refund.html
+[Open the app](https://mymanagerworkspace.com/app) · [Field guide](https://mymanagerworkspace.com/mymanager-field-guide) · [Terms](https://mymanagerworkspace.com/terms) · [Privacy](https://mymanagerworkspace.com/privacy) · [Refunds](https://mymanagerworkspace.com/refund)
 
-## What it does
+## Follow a project
 
-![The demo project dashboard](images/readme/mmgr-project-dashboard.png)
+These Obsidian screenshots use sample data for Kingston Bank Renovation.
+The dashboard shows progress, work due soon and the next priorities.
 
-*The demo project, captured from the running app - not a mockup. Every figure
-below the fold comes from the same data the reports print.*
+![Project dashboard with 26 of 40 tasks complete](images/workspace-dash.webp)
 
 ### Work breakdown
 
-![Work breakdown](images/readme/mmgr-section-wbs.png)
+Organize tasks into numbered work packages and assign each trade. Parent
+dates span the work beneath them, including tasks that run in parallel.
 
-Tasks hang off numbered work packages so scope stays traceable from the charter
-to the last snag. A parent row is a span over its children, so a rolled-up
-duration is never the sum of the work beneath it.
+![Numbered work packages and task dates](images/workspace-wbs.webp)
 
-### Schedule
+### Schedule and board
 
-![Gantt and dependencies](images/readme/mmgr-section-gantt.png)
+Use the Gantt chart to review dependencies and dates, then switch to Kanban
+to see which tasks are waiting, underway or complete.
 
-Bars, finish-to-start links and a live today line over a working-day calendar.
-Move a date and the downstream work moves with it; the critical path is
-highlighted on the same row set.
+![Gantt schedule for the renovation](images/workspace-gantt.webp)
 
-### Cost and earned value
+![The same work organized by status](images/workspace-kan.webp)
 
-![Budget and earned value](images/readme/mmgr-section-cost.png)
+### Project costs
 
-Planned, earned and actual on one curve, with CPI and SPI on every rollup.
-The estimate, the bill of quantities and the budget read the same numbers - there
-is no second spreadsheet to reconcile.
+Check planned costs, spending and the remaining budget. This example uses
+Jamaican dollars. The public website region selector leaves your saved
+project currency unchanged.
 
-### Agent surface
+![Project budget in Jamaican dollars](images/readme/obsidian-budget.png)
 
-![MCP server](images/readme/mmgr-section-mcp.png)
+### Review proposed edits
 
-A scoped Model Context Protocol endpoint over the same project model the app
-renders. Reads are direct; every write is a change set that is queued,
-validated and then accepted by the owner. Nothing auto-applies.
+Connect a client through the scoped Model Context Protocol (MCP) server.
+Review proposed changes in Settings before accepting them.
+
+![Settings open to MCP change review](images/readme/obsidian-review.png)
 
 ### Offline and cloud
 
-![Offline first, cloud by choice](images/readme/mmgr-section-sync.png)
+Keep a project on this device or create a cloud project for automatic sync.
+Google Drive backup creates a separate copy. Open Settings → Controls →
+Connect & Sync to choose the workflow you need.
 
-A project lives on the device first and opens with no network. Cloud backup is
-switched on per project and only when you ask; sync carries one accepted
-revision, never a silent merge.
+![Cloud project setup, opening by code and recovery](images/readme/obsidian-backup.png)
 
-### AI assistant
+### Project assistant
 
-![Your key, your model](images/readme/mmgr-section-ai.png)
+Ask “What should I focus on today?” for a local summary of dated work you
+can access. The assistant can follow up on an offer to review the Agenda or
+point you to meeting notes. Connected requests require a network connection.
+The assistant is unavailable in view-only projects.
 
-A relay in the Worker forwards the provider key you supply. The assistant reads
-the schedule, budget and risk model the screen shows, and is off on view-only
-and offline pages.
-
-The section art is generated from the repo:
-`node tools/gen-readme-art.cjs` rewrites the six cards (and `--dashboard`
-recaptures the demo dashboard).
+![Assistant with project-specific starting prompts](images/readme/obsidian-assistant.png)
 
 ## Stack
 

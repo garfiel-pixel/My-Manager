@@ -401,12 +401,14 @@ html[data-perf='on'] body.db-page .sidebar-icons{transition:none;}
     <div class="db-sub" id="rail-recover" hidden><div class="db-sub-empty" id="recover-rail-msg">Deleted projects will be shown here for 5 days.</div><div id="recover-rail-list"></div></div>
     <button type="button" class="db-link" data-rail-toggle="rail-backup" aria-expanded="false" aria-controls="rail-backup"><svg class="ico" aria-hidden="true"><use href="css/mmgr-icons.svg#i-refresh"></use></svg> Backup &amp; Restore <svg class="ico ico-caret" aria-hidden="true"><use href="css/mmgr-icons.svg#i-arrow-right"></use></svg></button>
     <div class="db-sub db-backup" id="rail-backup" hidden>
+      <strong>Google Drive backup</strong>
       <div class="db-backup-btns">
         <button type="button" id="btn-drive-backup" class="db-btn" title="Save all workspace data to your Google Drive"><svg class="ico" aria-hidden="true"><use href="css/mmgr-icons.svg#i-upload"></use></svg> Backup</button>
         <button type="button" id="btn-drive-restore" class="db-btn" title="Pull the workspace backup back from Google Drive"><svg class="ico" aria-hidden="true"><use href="css/mmgr-icons.svg#i-download"></use></svg> Restore</button>
       </div>
-      <label class="db-backup-auto" for="drive-auto-interval"><span class="db-auto-lbl">Auto</span><select id="drive-auto-interval" class="drive-auto-select" aria-label="Automatic backup interval"><option value="off">Off</option><option value="15">15 min</option><option value="30">30 min</option><option value="60">60 min</option></select></label>
-      <input type="password" id="drive-pass" class="db-pass" placeholder="Backup passphrase" title="Encrypt backups with a passphrase (optional) -- enter once per browser session" autocomplete="off">
+      <label class="db-backup-auto" for="drive-auto-interval"><span class="db-auto-lbl">Interval</span><select id="drive-auto-interval" class="drive-auto-select" aria-label="Automatic backup interval"><option value="off">Off</option><option value="15">15 min</option><option value="30">30 min</option><option value="60">60 min</option></select></label>
+      <label for="drive-pass">Backup passphrase</label>
+      <input type="password" id="drive-pass" class="db-pass" placeholder="Optional" title="Encrypt backups with a passphrase (optional) -- enter once per browser session" autocomplete="off">
       <span id="drive-sync-status" class="drive-status" role="status" aria-live="polite"></span>
     </div>
     </div>

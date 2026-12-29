@@ -550,6 +550,16 @@ const server = http.createServer((req, res) => {
       return;
     }
 
+    // Local development has no Cloudflare country hint.
+    if (p === '/api/landing-region' && req.method === 'GET') {
+      res.writeHead(200, {
+        'Content-Type': 'application/json; charset=utf-8',
+        'Cache-Control': 'no-store'
+      });
+      res.end(JSON.stringify({ region: 'intl' }));
+      return;
+    }
+
     // GET /api/health liveness probe so the local QA battery exercises the
     // same API-status pill path against the dev server (worker.js serves
     // this route in production).

@@ -1,7 +1,7 @@
 # My MaNaGeR appearance decisions
 
 **Owner decision: Precision Monochrome (D), with D1 Obsidian as the platform default.**
-This records the approved direction for the redesign. Implementation is pending.
+This records the approved direction for the redesign. Implementation is tracked in PR #120.
 
 ## Identity and skins
 
@@ -126,7 +126,7 @@ nested screens and capture the current state before changing it. Work in order.
    each. Use the active skin, consistent headings, readable hints, grouped
    inputs and clear actions. Preserve the distinction between recovering
    panel access and restoring a project.
-2. [ ] Redesign the existing role-based access UI on /app. Start with the
+2. [x] Redesign the existing role-based access UI on /app. Start with the
    Invitations and collaborators bell, then Shared with me, its project cards,
    role labels, invitation states and the handoff into an authorized project.
    Keep current project visibility and permissions unchanged. Check that the
@@ -143,30 +143,18 @@ applicable. Check every skin, keyboard navigation, readable contrast and phone
 through desktop layouts. Attach before and after captures and run the relevant
 permission, accessibility and workflow checks plus CI before closing the item.
 
-## Landing page backlog
+## Regional landing and README delivery
 
-- [ ] Restore the intended Jamaica and international experiences. The current
-  homepage includes Jamaican construction copy in the shared heading rotation.
-  No visitor-country selection was found in the landing code. Check hosting
-  rules and any existing region preferences before choosing an implementation.
-- [ ] For a first visit from Jamaica, show the Jamaican version with local
-  language, project examples and J$ amounts. Elsewhere, show the international
-  version. Review the fallback for unknown locations and provide a visible
-  region switch that remembers an explicit choice across visits.
-- [ ] Keep both versions on the same dashboard-first design. Verify the product
-  previews, links and claims for each region. Test Jamaican, non-Jamaican and
-  unknown locations, manual overrides and cached responses. Keep project
-  currency, regional tools, permissions and saved data independent of the
-  public page a visitor sees.
-
-## GitHub README backlog
-
-- [ ] Refresh README.md to reflect the redesigned product and current workflows.
-  Replace the legacy images in images/readme/ with fresh captures from the
-  updated app in its default Obsidian skin. Include the hero, dashboard, work
-  breakdown, Gantt, budget and MCP views. Use a consistent sample project,
-  check for private data, update captions and alt text, and verify all images
-  render legibly on GitHub at desktop and phone widths.
+- [x] Use the Worker country hint to select Jamaican language and J$ examples
+  for Jamaica. Show the international example in USD elsewhere and when the
+  hint is unavailable. Both use the same Kingston project and actual product
+  captures. Keep the HTML shared and the region response uncached.
+- [x] Put a website region selector beside the example. Persist explicit
+  choices only, independently of account, permissions and project currency.
+  Return to Automatic to clear the saved choice.
+- [x] Replace the README artwork with Obsidian product captures including the
+  dashboard, work breakdown, Gantt, Kanban, budget, change review, backup and
+  assistant. The old illustration generator no longer supplies README images.
 
 ## Working agreement for overnight sessions
 
@@ -177,9 +165,9 @@ is blocked. Record the blocker and resume point. Keep using a feature branch
 and PR, run CI for major changes and preserve approval requirements for merge
 and deployment.
 
-## Assistant backlog
+## Assistant follow-ups
 
-- [ ] Improve conversation on the existing local assistant. Retain the current
+- [x] Improve conversation on the existing local assistant. Retain the current
   model, provider selection and key handling. Resolve short replies against
   the last question in the current project. For example, after offering to
   show Agenda, treat “yes” as accepting that offer. Give useful next steps
