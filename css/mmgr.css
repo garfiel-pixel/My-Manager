@@ -15790,6 +15790,8 @@ body.dark-mode .ai-api-pill[data-state='error'] {
   border: 0;
 }
 .bcp-top {
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
   display: flex;
   align-items: center;
   justify-content: space-between;
