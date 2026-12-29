@@ -167,3 +167,23 @@ permission, accessibility and workflow checks plus CI before closing the item.
   breakdown, Gantt, budget and MCP views. Use a consistent sample project,
   check for private data, update captions and alt text, and verify all images
   render legibly on GitHub at desktop and phone widths.
+
+## Working agreement for overnight sessions
+
+When the owner says they are going to bed, finish the active task, record its
+checks and continue immediately to the next authorized backlog item in order
+while the session is running. Keep working through independent items if one
+is blocked. Record the blocker and resume point. Keep using a feature branch
+and PR, run CI for major changes and preserve approval requirements for merge
+and deployment.
+
+## Assistant backlog
+
+- [ ] Improve conversation on the existing local assistant. Retain the current
+  model, provider selection and key handling. Resolve short replies against
+  the last question in the current project. For example, after offering to
+  show Agenda, treat “yes” as accepting that offer. Give useful next steps
+  grounded in accessible project records, ask when a request is ambiguous
+  and distinguish suggestions from completed actions. Test offline use,
+  role restrictions, switching projects and declining an offer. Preserve
+  confirmation and review requirements for changes. Defer backend keys.
