@@ -63,7 +63,8 @@ const CLOUD = [
 
 (async () => {
   const browser = await chromium.launch({
-    channel: process.env.QA_CHANNEL || 'chrome',
+    channel: process.env.PW_CHROMIUM ? undefined : process.env.QA_CHANNEL || 'chrome',
+    executablePath: process.env.PW_CHROMIUM,
     args: ['--disk-cache-size=0']
   });
   const ctx = await browser.newContext({ viewport: { width: 1440, height: 1000 } });
@@ -415,7 +416,11 @@ const CLOUD = [
       new URL(ap.url()).search
     );
 
+    await ap.click('[data-action="saveProjectForm"]');
+    check('P-11', 'missing title gets focus', await ap.isVisible('#pf-title:focus[aria-invalid=true]'));
     await ap.fill('#pf-title', 'Cloud Born Project');
+    await ap.click('[data-action="saveProjectForm"]');
+    check('P-11', 'missing code gets focus', await ap.isVisible('#pf-code:focus[aria-invalid=true]'));
     await ap.click('[data-action="generateCodeIntoForm"]');
     await ap.evaluate(() => {
       window.MMGR = window.MMGR || {};
@@ -452,6 +457,31 @@ const CLOUD = [
       return hidden;
     });
     check('P-12', 'editing an existing project never re-homes it', editHides, editHides);
+    await ap.evaluate(() => openProjectModal(0));
+    const id = await ap.inputValue('#pf-id');
+    const file = await ap.inputValue('#pf-file');
+    await ap.fill('#pf-title', 'Renamed project');
+    check(
+      'P-12',
+      'renaming keeps the original project ID and file',
+      (await ap.inputValue('#pf-id')) === id && (await ap.inputValue('#pf-file')) === file
+    );
+    await ap.keyboard.press('Escape');
+    await ap.evaluate(() => openProjectModal());
+    await ap.fill('#pf-title', 'Cloud Born Project');
+    await ap.click('[data-action="generateCodeIntoForm"]');
+    await ap.click('[data-action="saveProjectForm"]');
+    await ap.waitForSelector('#om', { state: 'hidden' });
+    const duplicate = await ap.evaluate(() => {
+      const list = JSON.parse(localStorage.getItem('mmgr_admin_projects') || '[]');
+      return list.filter(p => p.title === 'Cloud Born Project').map(p => [p.id, p.file]);
+    });
+    check(
+      'P-12',
+      'duplicate titles get separate project links',
+      duplicate.length === 2 && duplicate[0][0] !== duplicate[1][0] &&
+        duplicate.every(([key, path]) => path === 'project.html?id=' + key)
+    );
     check('P-11', 'no uncaught admin page errors', aerrs.length === 0, aerrs.join(' | '));
     await actx.close();
   }

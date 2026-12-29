@@ -224,6 +224,15 @@ header h1 .mark{color:var(--gold);}
 .field input:focus,.field select:focus,.field textarea:focus{border-color:var(--gold);box-shadow:0 0 0 3px rgba(245,158,11,.1);}
 .field textarea{resize:vertical;min-height:60px;}
 .field .hint{font-size:.875rem;color:var(--text-muted);margin-top:7px;line-height:1.5;overflow-wrap:anywhere;}
+#om .mb{width:620px;}
+.pf-error:not(:empty){margin-top:8px;padding-left:10px;border-left:3px solid var(--dot-red);color:var(--text);font-size:.94rem;line-height:1.5;}
+#om .mbody{scroll-padding-block:20px;}
+#om .code-row input{min-width:0;letter-spacing:.035em;}
+#om .where-opt .t-mut{color:var(--text-muted);line-height:1.5;}
+#om .where-opt:has(input:checked){box-shadow:none;}
+#om .where-opt:focus-within,#pf-advanced summary:focus-visible{outline:2px solid var(--text);outline-offset:3px;}
+#pf-advanced{border-top:1px solid var(--border);}
+#pf-advanced summary{padding:16px 0;cursor:pointer;font-size:.95rem;font-weight:600;}
 #om .mbody .sub-head{font-size:1rem;margin:24px 0 14px;border-top:1px solid var(--border);padding-top:18px;}
 @media(max-width:560px){
   #om .code-row{flex-wrap:wrap;}
@@ -730,17 +739,18 @@ pre.snippet{background:var(--tile-bg);border:1px solid var(--border);border-radi
   </div>
 </div>
 
-<div id="om">
+<div id="om" role="dialog" aria-modal="true" aria-labelledby="pm-title">
   <div class="mb">
-    <div class="mh"><span class="mt" id="pm-title">Add Project</span><button class="dc" data-action="closeProjectModal" aria-label="Close add-project dialog"><svg class="ico" aria-hidden="true"><use href="css/mmgr-icons.svg#i-x"></use></svg> </button></div>
+    <div class="mh"><span class="mt" id="pm-title">Add Project</span><button class="dc" data-action="closeProjectModal" aria-label="Close project settings"><svg class="ico" aria-hidden="true"><use href="css/mmgr-icons.svg#i-x"></use></svg> </button></div>
     <div class="mbody">
       <div class="field">
-        <label for="pf-title">Project Title</label>
-        <input id="pf-title" type="text" placeholder="e.g. Riverside Tower Renovation" data-action="syncSlug">
+        <label for="pf-title">Project title</label>
+        <input id="pf-title" aria-describedby="pf-title-error" required type="text" placeholder="e.g. Riverside Tower Renovation" data-action="syncSlug">
+        <div class="pf-error" id="pf-title-error" role="alert"></div>
       </div>
       <div class="field">
-        <label for="pf-desc">Description <span class="t-mut">(shown on the dashboard card)</span></label>
-        <textarea id="pf-desc" placeholder="One or two sentences a client would recognize their project by."></textarea>
+        <label for="pf-desc">Description</label>
+        <textarea id="pf-desc" placeholder="Brief description for the project card"></textarea>
       </div>
       <div class="field">
         <label for="pf-status">Status</label>
@@ -757,33 +767,23 @@ pre.snippet{background:var(--tile-bg);border:1px solid var(--border);border-radi
            the launcher card arrives with a band and a status like every other
            card instead of appearing only after a second, separate step. -->
       <div class="field" id="pf-where-field">
-        <label>Where does it live?</label>
-        <div class="where-row" role="radiogroup" aria-label="Where does it live?">
+        <label id="pf-storage-label">Save project to</label>
+        <div class="where-row" role="radiogroup" aria-labelledby="pf-storage-label">
           <label class="where-opt">
             <input type="radio" name="pf-where" id="pf-where-device" value="device" checked>
-            <span><b>This device</b><span class="t-mut">Offline first. You can publish it to the cloud later.</span></span>
+            <span><b>This device</b><span class="t-mut">Work offline and publish later.</span></span>
           </label>
           <label class="where-opt">
             <input type="radio" name="pf-where" id="pf-where-cloud" value="cloud">
-            <span><b>Cloud</b><span class="t-mut">Saved here and in your account, available on every device.</span></span>
+            <span><b>Cloud</b><span class="t-mut">Sync across devices with your account.</span></span>
           </label>
         </div>
-        <div class="hint">Choosing Cloud links the project and pushes its first snapshot as part of this save.</div>
       </div>
-      <div class="field">
-        <label for="pf-id">Project ID <span class="t-mut">(url-safe, unique; auto-filled from title)</span></label>
-        <input id="pf-id" type="text" placeholder="riverside-tower" data-action="pfIdManual">
-        <div class="hint">Used in the file path and to keep this project's saved data separate from others. Avoid changing it once you've shared a code, or treat it as a new project.</div>
-      </div>
-      <div class="field">
-        <label for="pf-file">Project File <span class="t-mut">(relative path to the project page)</span></label>
-        <input id="pf-file" type="text" placeholder="project.html?id=riverside-tower">
-        <div class="hint">Used as the link on the public dashboard. Defaults to <code>project.html?id=&lt;id&gt;</code>. Change it only if you host per-project pages elsewhere.</div>
-      </div>
+      <h3 class="sub-head">Project access</h3>
       <div class="field">
         <label for="pf-code">Access Code</label>
         <div class="code-row">
-          <input id="pf-code" type="text" maxlength="16" placeholder="Click Generate">
+          <input id="pf-code" aria-describedby="pf-code-error pf-code-hint" required type="text" maxlength="16" placeholder="Enter code">
           <select id="pf-codelen" aria-label="Access code length" style="width:auto">
             <option value="8">8 chars</option>
             <option value="10" selected>10 chars</option>
@@ -791,12 +791,13 @@ pre.snippet{background:var(--tile-bg);border:1px solid var(--border);border-radi
           </select>
           <button class="btn btn-n btn-s" type="button" data-action="generateCodeIntoForm"><svg class="ico" aria-hidden="true"><use href="css/mmgr-icons.svg#i-dice"></use></svg> Generate</button>
         </div>
-        <div class="hint" id="pf-code-hint">This is the code you'll share with the client. It's only ever stored in plaintext on this device. Write it down somewhere safe.</div>
+        <div class="pf-error" id="pf-code-error" role="alert"></div>
+        <div class="hint" id="pf-code-hint">Keep this code private. It grants editing access and is stored on this device.</div>
       </div>
       <div class="field">
-        <label for="pf-rocode">View-Only Code <span class="t-mut">(optional; opens the project read-only)</span></label>
+        <label for="pf-rocode">View-only code <span class="t-mut">(optional)</span></label>
         <div class="code-row">
-          <input id="pf-rocode" type="text" maxlength="16" placeholder="Leave blank to disable view-only access">
+          <input id="pf-rocode" type="text" maxlength="16" placeholder="Optional code">
           <select id="pf-rocodelen" aria-label="View-only code length" style="width:auto">
             <option value="8">8 chars</option>
             <option value="10" selected>10 chars</option>
@@ -804,8 +805,21 @@ pre.snippet{background:var(--tile-bg);border:1px solid var(--border);border-radi
           </select>
           <button class="btn btn-n btn-s" type="button" data-action="generateRoCodeIntoForm"><svg class="ico" aria-hidden="true"><use href="css/mmgr-icons.svg#i-dice"></use></svg> Generate</button>
         </div>
-        <div class="hint">Holders of this code can view the project but cannot edit anything (ACTION-PLAN 4.1). Leave blank to require the full code for all access.</div>
+        <div class="hint">Allows viewing without editing. Leave blank to disable this code.</div>
       </div>
+      <details id="pf-advanced">
+        <summary>Project ID and file path</summary>
+        <div class="field">
+          <label for="pf-id">Project ID</label>
+          <input id="pf-id" type="text" placeholder="riverside-tower" data-action="pfIdManual">
+          <div class="hint">The title supplies a unique ID for new projects. Changing it can separate a project from its saved data.</div>
+        </div>
+        <div class="field">
+          <label for="pf-file">Project File</label>
+          <input id="pf-file" type="text" placeholder="project.html?id=riverside-tower">
+          <div class="hint">Leave blank to use the standard project link. Enter a relative path only for a custom project page.</div>
+        </div>
+      </details>
     </div>
     <div class="mf">
       <button class="btn btn-n" data-action="closeProjectModal">Cancel</button>
@@ -2434,17 +2448,40 @@ function regenerateCode(i){
    ============================================================ */
 let editingIndex = null;
 let slugManuallyEdited = false;
+let projectAutoPath = '';
 
+function projectFieldError(id, message){
+  const field = document.getElementById(id);
+  document.getElementById(id + '-error').textContent = message;
+  if (message) {
+    field.setAttribute('aria-invalid','true');
+    field.focus();
+    field.closest('.field').scrollIntoView({block:'center'});
+  } else {
+    field.removeAttribute('aria-invalid');
+  }
+}
+for (const id of ['pf-title','pf-code']) {
+  document.getElementById(id).addEventListener('input', () => projectFieldError(id, ''));
+}
+let projectOpener;
 function openProjectModal(index){
+  projectOpener = document.activeElement;
+  projectFieldError('pf-title', '');
+  projectFieldError('pf-code', '');
   editingIndex = (typeof index === 'number') ? index : null;
-  slugManuallyEdited = false;
   const isEdit = editingIndex !== null;
+  // Renaming an existing project must keep its saved data and custom path.
+  slugManuallyEdited = isEdit;
+  document.getElementById('pf-advanced').open = false;
+  document.querySelector('#om .mbody').scrollTop = 0;
   document.getElementById('pm-title').textContent = isEdit ? 'Edit Project' : 'Add Project';
   const p = isEdit ? projects[editingIndex] : {title:'',description:'',status:'active',id:'',file:'',code:''};
   document.getElementById('pf-title').value = p.title;
   document.getElementById('pf-desc').value = p.description;
   document.getElementById('pf-status').value = p.status;
   document.getElementById('pf-id').value = p.id;
+  projectAutoPath = `project.html?id=${p.id}`;
   document.getElementById('pf-file').value = p.file;
   document.getElementById('pf-code').value = p.code || '';
   document.getElementById('pf-rocode').value = p.roCode || '';
@@ -2458,10 +2495,15 @@ function openProjectModal(index){
   }
   // Manual slug edit flag is now driven by the pfIdManual data-action handler
   document.getElementById('om').classList.add('show');
+  document.getElementById('admin-app').inert = true;
   setTimeout(()=>document.getElementById('pf-title').focus(), 50);
 }
 function closeProjectModal(){
+  if (!document.getElementById('om').classList.contains('show')) return;
   document.getElementById('om').classList.remove('show');
+  document.getElementById('admin-app').inert = false;
+  if (projectOpener && projectOpener.isConnected) projectOpener.focus();
+  projectOpener = null;
   editingIndex = null;
 }
 function adminOpenProject(i){
@@ -2485,11 +2527,16 @@ function syncSlug(){
   // Unified file-path contract: every project page is project.html?id=<id>.
   // The dashboard navigates straight to this value, so it must be a working
   // relative URL, not a path to a file that may not exist.
-  document.getElementById('pf-file').value = `project.html?id=${base}`;
+  const file = document.getElementById('pf-file');
+  if (!file.value || file.value === projectAutoPath) {
+    projectAutoPath = `project.html?id=${base}`;
+    file.value = projectAutoPath;
+  }
 }
 function generateCodeIntoForm(){
   const len = parseInt(document.getElementById('pf-codelen').value, 10);
   document.getElementById('pf-code').value = generateCode(len);
+  projectFieldError('pf-code', '');
 }
 function generateRoCodeIntoForm(){
   const len = parseInt(document.getElementById('pf-rocodelen').value, 10);
@@ -2500,15 +2547,17 @@ async function saveProjectForm(){
   const desc  = document.getElementById('pf-desc').value.trim();
   const status = document.getElementById('pf-status').value;
   let id = slugify(document.getElementById('pf-id').value || title);
-  const file = document.getElementById('pf-file').value.trim() || `project.html?id=${id}`;
+  const path = document.getElementById('pf-file').value.trim();
+  const standardPath = !path || path === `project.html?id=${id}` || path === projectAutoPath;
   const code = document.getElementById('pf-code').value.trim();
 
-  if(!title){ toast('Give the project a title first.','error'); return; }
-  if(!code){ toast('Generate or enter an access code first.','error'); return; }
+  if(!title){ projectFieldError('pf-title', 'Enter a project title.'); return; }
+  if(!code){ projectFieldError('pf-code', 'Enter a code or choose Generate.'); return; }
 
   // enforce unique id, excluding the project currently being edited
   const clashes = projects.some((p,i)=> p.id===id && i!==editingIndex);
   if(clashes) id = uniqueSlug(id);
+  const file = standardPath ? `project.html?id=${id}` : path;
 
   const codeHash = await codeHashOf(code);
   const roCode = document.getElementById('pf-rocode').value.trim();
@@ -3732,6 +3781,7 @@ document.getElementById('adm-cfm').addEventListener('click', e=>{ if(e.target.id
 document.getElementById('pw-om').addEventListener('click', e=>{ if(e.target.id==='pw-om') closePwModal(); });
 /* Escape closes the admin's custom modals, matching the project viewer. */
 document.addEventListener('keydown', e=>{
+  if(e.key==='Escape' && document.getElementById('om').classList.contains('show')) { closeProjectModal(); return; }
   if(e.key==='Escape'){ admCfmCancel(); closePwModal(); closeProjectModal(); closeSnippetModal(); closeAdminNav(); }
 });
 document.getElementById('pw-new2').addEventListener('keydown', e=>{ if(e.key==='Enter') submitPasswordChange(); });
@@ -3795,12 +3845,14 @@ document.addEventListener('click', function(e){
 /* Rail restore (owner 2026-10-09): the desktop rail is pinned open, so a page
    restored from the back/forward cache must come back with it open and its
    hamburger aria in step. */
-window.addEventListener('pageshow', function(){
-  if (!(window.matchMedia && window.matchMedia('(min-width:769px)').matches)) return;
+function syncAdminRail(){
+  if (!window.matchMedia('(min-width:769px)').matches) return closeAdminNav();
   document.body.classList.add('side-open');
   const _btn = document.getElementById('nav-btn');
   if (_btn) _btn.setAttribute('aria-expanded', 'true');
-});
+}
+window.addEventListener('pageshow', syncAdminRail);
+window.matchMedia('(min-width:769px)').addEventListener('change', syncAdminRail);
 /* Rail accordion toggle ([data-rail-toggle]) - same delegated handler as
    app.html (FIX 2026-09-02: admin.html had the Customize button + panel but
    no handler, so the accordion silently did nothing). */
