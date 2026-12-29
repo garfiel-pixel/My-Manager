@@ -1433,3 +1433,85 @@ body.db-page[data-skin] :is(#panel-gantt, #panel-kan, #panel-risk, #panel-wbs) >
     padding: 12px;
   }
 }
+
+/* Settings content shares one reading scale across the drawer tabs. */
+#db-ctrl .ctl-panel {
+  padding-block: 14px 6px;
+  overflow-wrap: anywhere;
+}
+#db-ctrl .ctl-panel .sr {
+  gap: 12px;
+  flex-wrap: wrap;
+  margin-block: 10px;
+}
+#db-ctrl .ctl-panel .sl {
+  color: var(--text-heading);
+  font-size: 0.95rem;
+  line-height: 1.4;
+}
+#db-ctrl .ctl-panel :is(.sr-hint, .drive-status, .ctl-lead) {
+  color: var(--text-muted);
+  font-size: 0.9rem;
+  line-height: 1.55;
+  margin: 6px 0 14px;
+}
+#db-ctrl .ctl-panel :is(.btn, .ctl-in) {
+  min-height: 42px;
+  max-width: 100%;
+  font-size: 0.875rem;
+}
+#db-ctrl .ctl-panel .exp-row {
+  gap: 10px;
+  margin-bottom: 16px;
+}
+#db-ctrl :is(#cloud-section, #drive-section) > .sr {
+  padding: 0;
+  border: 0;
+  background: none;
+  margin-bottom: 4px;
+}
+#db-ctrl :is(#cloud-section, #drive-section) > .sr:not(:first-child) {
+  border-top: 1px solid var(--border);
+  border-radius: 0;
+  padding-top: 18px;
+}
+#db-ctrl :is(#cloud-section, #drive-section) > .sr:first-child .sl {
+  font-size: 1.18rem;
+  letter-spacing: -0.025em;
+}
+#db-ctrl :is(#cloud-section, #drive-section) > .sr .sl {
+  font-weight: 650;
+}
+#db-ctrl #cloud-code-in {
+  width: 100%;
+  font-size: 1rem;
+  padding: 12px;
+}
+#db-ctrl .code-which {
+  font-size: 0.875rem;
+  color: var(--text);
+}
+#db-ctrl .ctl-panel .drive-status:empty {
+  margin: 0;
+}
+#db-ctrl .ctl-panel .sr:has(+ .sr-hint) {
+  margin-bottom: 6px;
+}
+@media (max-width: 560px) {
+  #db-ctrl .ctl-panel .ctl-in {
+    font-size: 1rem;
+  }
+  #db-ctrl #drive-section .ctl-in {
+    width: 100%;
+  }
+  #db-ctrl .ctl-panel .btn {
+    min-height: 44px;
+    white-space: normal;
+  }
+}
+@media (max-width: 560px) {
+  #db-ctrl .ctl-sec.open[data-ctl-group='connect'] + .dtabs {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}

@@ -748,14 +748,7 @@ body.dark-mode .kqa-in {
   padding: 0 12px 12px;
 }
 
-/* ---- Settings Row ----
-   OWNER 2026-09-09 RESTORE: commit 8e4b8df gutted this rule to bare
-   display:flex, which collapsed the row structure (no padding, no border,
-   no margins) and let labels "kiss" their controls - the regression the
-   owner flagged in the Controls tab. The Aug 31 structure (bordered row,
-   11px padding, 7px rhythm, space-between) is restored and merged with the
-   right-edge alignment law (label flexes, control pins right via auto
-   margin - the .rail-ctl-row .pal-switch pattern). */
+/* Settings rows (owner 2026-09-09). Preserve the border, padding and gap. Let labels shrink before controls. */
 .sr {
   display: flex;
   align-items: center;
@@ -1290,13 +1283,7 @@ select {
   border-radius: var(--radius);
   padding: 4px 26px 4px 8px;
   font-size: 0.78rem;
-  /* FONT-INDEPENDENT WIDTH: a select is as wide as its widest <option>, so
-     a long work-item or country name gave these a min-content of 452-542px
-     against 288px of room at 320 - invisible in a narrow font, sideways
-     scroll in a wide one (the Linux QA runner). min-width:0 clears the flex
-     automatic minimum (min-width:auto = min-content, which beats max-width)
-     and max-width caps it at its column; the native control then truncates
-     its own label. No effect when there is room. */
+  /* Select widths follow the longest option. Clear the flex minimum so wide fonts fit a 320px viewport. */
   min-width: 0;
   max-width: 100%;
   cursor: pointer;
@@ -2290,16 +2277,7 @@ body.dark-mode .wbs-alert-item {
   .sb-peek {
     display: none !important;
   }
-  /* OWNER 2026-10-22: THE STAR FIELD NEVER PRINTS. With performance mode off
-     the Premium Glass engine mounts a full-viewport WebGL starfield
-     (#glass-canvas, position:fixed, z-index 0) plus its cursor glow, and a
-     position:fixed element is anchored to the PAGE box - so Chromium repeated
-     the starfield on every printed sheet and every PDF exported from Print /
-     PDF carried the deep-space background instead of white paper. It is
-     decoration for a screen and nothing else, so it is removed for paper here
-     (body's background below is already forced white, the canvas was painting
-     over it). Same rule covers the estimate sheet, which scopes its own print
-     styles to body.print-estimate. */
+  /* OWNER 2026-10-22. Hide fixed starfield and glow when printing or Chromium repeats them on every page. */
   #glass-canvas,
   .mouse-glow {
     display: none !important;
@@ -2607,19 +2585,7 @@ body.dark-mode .wbs-alert-item {
   }
 }
 
-/* Phase F - project.html layout utilities
-   - .mb-*, .m0a      spacing: margin-top/bottom in px; m0a = no
-                      margin + centered text
-   - .t-sm .t-xs .t-xxs .t-md .t78   muted text tiers; .txt-sl
-                      bare color; .stat, .mlc-t figures; .dsec, .dsec4
-                      section labels; .amber-b emphasis
-   - .w38 ... w180    fixed table column widths
-   - .ctl-in, .sp-in, .bud-in   controls-drawer / sprint / budget
-                      envelope inputs
-   - .mlc-card/.mlc-body/.mlc-when  methodology popover
-   - .n3              next-3 priority list
-   - .hide            display:none (JS toggled in most cases)
-   ============================================================ */
+/* Phase F project layout utilities. m0a centers text without margins. Width and spacing numbers use px. */
 /* full-width centered buttons (drawer/controls) */
 .btn.full {
   width: 100%;
@@ -2849,13 +2815,7 @@ body.dark-mode .wbs-alert-item {
   font-size: 0.74rem;
   color: var(--slate);
 }
-/* TYPOGRAPHY-UTILITY-WAVE (owner 2026-09-22): the scale step the admin page had
-   hand-inlined most often (.76rem) plus the weight/line-height companions those
-   same inline styles carried. Only the steps this wave actually needed are
-   defined - a utility nothing references is churn, not a scale.
-   NOTE: no margin shorthand utility is defined here on purpose - a shorthand
-   (margin:0) combined with a longhand utility (mb8) is cascade-order fragile,
-   which is exactly what the CSS-ALIGNMENT-FIX note above had to repair. */
+/* Typography utilities (owner 2026-09-22). Preserve the shared scale. */
 .t-body {
   font-size: 0.76rem;
   color: var(--slate);
@@ -3283,15 +3243,7 @@ header {
 .btn-warn:hover {
   background: #92400e;
 }
-/* OWNER 2026-11-01: "why do we have a white outline in the light theme? it
-   does not need one - the background is already white." The shared .btn rule
-   gives every button the pale glass edge (--glass-border is 1px solid #e5e7eb
-   in light mode), which is invisible on a white fill and reads as a WHITE
-   OUTLINE around a filled accent button - the green admin buttons and the
-   green New project door. A filled button has no edge to trace: its fill is
-   the edge. Text and neutral buttons keep the hairline because on them it is
-   the only boundary there is. Dark mode is untouched (its own body.dark-mode
-   rules define the edge it wants). */
+/* OWNER 2026-11-01. Suppress the pale glass edge on filled buttons so it never forms a white outline. */
 body:not(.dark-mode) .btn-g,
 body:not(.dark-mode) .btn-o,
 body:not(.dark-mode) .btn-warn {
@@ -3465,18 +3417,7 @@ body.dark-mode .btn-warn:hover {
      an unlock reward. It used to live on .unlocked only, so a new project and
      every demo card looked like a different component. It now sits on .pcard
      and every variant inherits it; .unlocked keeps a stronger edge instead. */
-  /* OWNER 2026-11-19 (surface-language): the band now also says WHICH KIND of
-     card this is, so a glance separates the three lists:
-       local project  -> band on the TOP    (this rule, the default)
-       cloud project  -> band on the BOTTOM (.pc-band-b)
-       shared with me -> band on the LEFT   (.pc-band-l)
-     --pc-band stays a composite shadow LAYER, so every existing
-     `box-shadow: var(--pc-band), ...` list keeps working untouched and only
-     the direction changes. --pc-band-color is the single tint hook the skins
-     override; --pc-band-strong is the unlocked (thicker) twin, so an unlocked
-     card keeps the band on the same edge instead of snapping back to the top.
-     Keep this block in step with the inline twin in app.html - the launcher's
-     cards are styled by that one, not by this file. */
+  /* OWNER 2026-11-19. Local cards carry a top band, cloud cards a bottom band and shared cards a left band. Keep the band composable with other shadows. */
   --pc-band-color: var(--gold);
   --pc-band: inset 0 3px 0 var(--pc-band-color);
   --pc-band-strong: inset 0 4px 0 var(--pc-band-color);

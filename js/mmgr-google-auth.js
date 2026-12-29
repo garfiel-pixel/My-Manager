@@ -3152,12 +3152,12 @@ var MMGR = window.MMGR || {};
     const cur = getAutoInterval();
     wrap.innerHTML =
       '<div class="sr"><span class="sl"><svg class="ico" aria-hidden="true"><use href="css/mmgr-icons.svg#i-folder"></use></svg> Google Drive Backup</span></div>' +
-      '<div class="sr-hint">Optional , push this workspace to Google Drive (drive.file scope only, never your whole Drive) and pull it back on any device. Never required; JSON export/import stays the guaranteed sync path.</div>' +
+      '<div class="sr-hint">Save a separate workspace backup to Google Drive or restore it on another device. My MaNaGeR only accesses files it creates or you share with it.</div>' +
       '<div class="exp-row">' +
       '<button class="btn btn-n btn-s" data-action="driveBackup"><svg class="ico" aria-hidden="true"><use href="css/mmgr-icons.svg#i-upload"></use></svg> Backup to Drive</button>' +
       '<button class="btn btn-n btn-s" data-action="driveRestore"><svg class="ico" aria-hidden="true"><use href="css/mmgr-icons.svg#i-download"></use></svg> Restore from Drive</button>' +
       '</div>' +
-      '<div class="sr"><span class="sl">Auto backup</span><select class="ctl-in w150" data-action="driveAutoInterval">' +
+      '<div class="sr"><span class="sl">Automatic backup</span><select aria-label="Automatic backup interval" class="ctl-in w150" data-action="driveAutoInterval">' +
       '<option value="off"' +
       (cur === 'off' ? ' selected' : '') +
       '>Off</option>' +
@@ -3171,10 +3171,10 @@ var MMGR = window.MMGR || {};
       (cur === '60' ? ' selected' : '') +
       '>Every 60 min</option>' +
       '</select></div>' +
-      '<div class="sr"><span class="sl"><svg class="ico" aria-hidden="true"><use href="css/mmgr-icons.svg#i-lock"></use></svg> Passphrase</span><input type="password" class="ctl-in w150" data-action="driveSetPass" placeholder="' +
+      '<div class="sr"><span class="sl"><svg class="ico" aria-hidden="true"><use href="css/mmgr-icons.svg#i-lock"></use></svg> Passphrase</span><input type="password" class="ctl-in w150" data-action="driveSetPass" aria-label="Backup passphrase" placeholder="' +
       (encryptionEnabled() ? 'Encryption on , enter to change' : 'Encrypt backups (optional)') +
       '" autocomplete="off"></div>' +
-      '<div class="sr-hint">Set a passphrase to encrypt every backup (AES-256-GCM, PBKDF2 key) so AI keys and other project-state secrets never sit in Drive as plaintext. The passphrase stays on this device; re-enter it after restarting the browser. Clear it to go back to plaintext backups.</div>' +
+      '<div class="sr-hint">A passphrase encrypts future backups, including any saved AI keys. Keep it safe for restores. Enter it again after restarting the browser. Clearing it turns encryption off.</div>' +
       '<div id="drive-sync-status" class="drive-status"></div>';
   }
 

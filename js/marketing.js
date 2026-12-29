@@ -2059,105 +2059,121 @@
   window.setTimeout(rotate, REVEAL_MS + DWELL_MS);
 })();
 
-/* I-5e (2026-11): the hero's magnet line field. A thin gold line field that
-   bends toward the pointer, capped at 30 fps, paused when the hero is off
-   screen or the tab is hidden. Created only on fine-pointer, non-Performance,
-   non-reduced-motion devices, so touch and low-power users never load it. */
+/* A moving ribbon of survey points around the product, clear of the copy. */
 (function wireMagnetField() {
-  var hero = document.querySelector('.hero');
-  if (!hero) {
-    return;
-  }
-  var fine = window.matchMedia && window.matchMedia('(pointer: fine) and (hover: hover)').matches;
-  var reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-  var perf = document.documentElement.getAttribute('data-perf') === 'on';
-  if (!fine || reduce || perf) {
-    return;
-  }
-  var canvas = document.createElement('canvas');
-  canvas.className = 'magnet-field';
-  canvas.setAttribute('aria-hidden', 'true');
-  hero.appendChild(canvas);
-  var ctx = canvas.getContext('2d');
-  if (!ctx) {
-    return;
-  }
-  var W = 0;
-  var H = 0;
-  var DPR = Math.min(window.devicePixelRatio || 1, 2);
-  function resize() {
-    var r = hero.getBoundingClientRect();
-    W = Math.round(r.width);
-    H = Math.round(r.height);
-    canvas.width = Math.max(1, W * DPR);
-    canvas.height = Math.max(1, H * DPR);
-    canvas.style.width = W + 'px';
-    canvas.style.height = H + 'px';
-    ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
-  }
-  resize();
-  window.addEventListener('resize', resize);
-  var mx = -9999;
-  var my = -9999;
-  var inside = false;
-  hero.addEventListener('pointermove', function (e) {
-    var r = hero.getBoundingClientRect();
-    mx = e.clientX - r.left;
-    my = e.clientY - r.top;
-    inside = true;
-  });
-  hero.addEventListener('pointerleave', function () {
-    inside = false;
-    mx = -9999;
-    my = -9999;
-  });
-  var visible = true;
-  if ('IntersectionObserver' in window) {
-    new IntersectionObserver(
-      function (en) {
-        visible = en[0].isIntersecting;
-      },
-      { threshold: 0 }
-    ).observe(hero);
-  }
-  var last = 0;
-  var FRAME = 1000 / 30;
-  function draw(t) {
-    requestAnimationFrame(draw);
-    if (!visible || document.visibilityState !== 'visible') {
-      return;
-    }
-    if (t - last < FRAME) {
-      return;
-    }
-    last = t;
-    ctx.clearRect(0, 0, W, H);
-    var cols = Math.max(10, Math.floor(W / 90));
-    var step = W / cols;
-    ctx.strokeStyle = 'rgba(212, 175, 55, 0.26)';
-    ctx.lineWidth = 1;
-    var time = t * 0.0004;
-    for (var i = 0; i <= cols; i++) {
-      var x = i * step;
-      ctx.beginPath();
-      for (var y = 0; y <= H; y += 18) {
-        var dx = 0;
-        if (inside) {
-          var d = Math.hypot(x - mx, y - my);
-          dx = Math.max(0, 1 - d / 220) * (mx - x) * 0.12;
-        }
-        var sway = Math.sin(y * 0.012 + time + i * 0.3) * 3;
-        var px = x + dx + sway;
-        if (y === 0) {
-          ctx.moveTo(px, y);
-        } else {
-          ctx.lineTo(px, y);
-        }
+  if (!document.body.classList.contains('landing')) return;
+  const motion = matchMedia('(prefers-reduced-motion: no-preference)');
+  const fine = matchMedia('(hover: hover) and (pointer: fine)');
+  const root = document.documentElement;
+  const enabled = () => motion.matches && root.dataset.perf !== 'on' && !document.hidden;
+  const fields = [];
+  let frame = 0;
+  let last = 0;
+
+  function paint(field, time) {
+    const { ctx, w, h, index } = field;
+    ctx.clearRect(0, 0, w, h);
+    const count = Math.ceil((w + h) / 13);
+    const rows = [9, 6, 4][index];
+    for (let i = 0; i < count; i++) {
+      const a = (i * 2 * Math.PI) / count;
+      const x = Math.cos(a),
+        y = Math.sin(a);
+      for (let j = 0; j < rows; j++) {
+        const v = j / rows;
+        const wave = Math.sin(5 * a + time + v * 2 + index);
+        const depth = (1 + Math.cos(3 * a - time * 1.2 + v * 3)) / 2;
+        const r = 0.76 + 0.34 * v + 0.08 * wave;
+        const px = w * (0.5 + 0.49 * x * r);
+        const py = h * (0.5 + 0.51 * y * r + 0.055 * Math.cos(time + 4 * a + v));
+        const size = 0.65 + depth * 1.55;
+        ctx.fillStyle = (i * 13 + j * 7) % 43 === 0 ? '#80abff' : '#edf3ff';
+        ctx.globalAlpha =
+          (0.07 + 0.64 * depth ** 3) *
+          Math.sin((Math.PI * (j + 0.5)) / rows) *
+          [1, 0.58, 0.45][index];
+        ctx.fillRect(px, py, size, size);
       }
-      ctx.stroke();
     }
   }
-  requestAnimationFrame(draw);
+  function tick(now) {
+    frame = 0;
+    if (!enabled() || !fields.some(f => f.visible)) return;
+    if (now - last >= 33) {
+      for (const f of fields) if (f.visible) paint(f, now * 0.00085);
+      last = now;
+    }
+    frame = requestAnimationFrame(tick);
+  }
+  function refresh() {
+    cancelAnimationFrame(frame);
+    for (const f of fields) {
+      if (f.visible) paint(f, enabled() ? performance.now() * 0.00085 : 0);
+    }
+    tick(performance.now());
+  }
+  function mount(selector, index) {
+    const host = document.querySelector(selector);
+    if (!host) return;
+    const canvas = document.createElement('canvas');
+    const ctx = canvas.getContext('2d');
+    if (!ctx) return;
+    canvas.className = 'point-field';
+    canvas.setAttribute('aria-hidden', 'true');
+    host.prepend(canvas);
+    const field = { ctx, index, w: 0, h: 0, visible: false };
+    fields.push(field);
+    new ResizeObserver(() => {
+      const scale = Math.min(devicePixelRatio, 2);
+      field.w = canvas.clientWidth;
+      field.h = canvas.clientHeight;
+      canvas.width = field.w * scale;
+      canvas.height = field.h * scale;
+      ctx.scale(scale, scale);
+      refresh();
+    }).observe(host);
+    new IntersectionObserver(([entry]) => {
+      field.visible = entry.isIntersecting;
+      refresh();
+    }).observe(canvas);
+  }
+  ['#top.hero', '#workspace', '.site-footer'].forEach(mount);
+  const buttons = Array.from(document.querySelectorAll('.btn-gold[href="/app"]')).filter(
+    b => b.textContent.trim() === 'Get Started'
+  );
+  function reset() {
+    for (const b of buttons) b.style.translate = '';
+  }
+  function attract(e) {
+    if (e.pointerType !== 'mouse') return;
+    for (const b of buttons) {
+      const rect = b.getBoundingClientRect();
+      const dx = e.clientX - rect.left - rect.width / 2;
+      const dy = e.clientY - rect.top - rect.height / 2;
+      const d = Math.hypot(dx, dy);
+      const weight = Math.max(0, 1 - d / (rect.width / 2 + 44)) * 0.15;
+      b.style.translate = weight && rect.width ? dx * weight + 'px ' + dy * weight + 'px' : '';
+    }
+  }
+  function configure() {
+    const active = enabled() && fine.matches;
+    document.querySelector('#top .point-field')?.classList.toggle('magnet-field', active);
+    document.removeEventListener('pointermove', attract);
+    if (active) document.addEventListener('pointermove', attract);
+    reset();
+    refresh();
+  }
+  window.addEventListener('scroll', reset, { passive: true });
+  window.addEventListener('blur', reset);
+  root.addEventListener('pointerleave', reset);
+  document.addEventListener('visibilitychange', configure);
+  motion.addEventListener('change', configure);
+  fine.addEventListener('change', configure);
+  new MutationObserver(configure).observe(root, {
+    attributes: true,
+    attributeFilter: ['data-perf']
+  });
+  configure();
 })();
 
 /* I-9b (2026-11): one panel-count constant and a gentle count-up on first view.
