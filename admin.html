@@ -27,6 +27,9 @@
   border:1px solid var(--border);border-radius:var(--squircle-lg);
   padding:clamp(18px,4vw,34px);text-align:left;overflow-wrap:anywhere;}
 .gbox .icon{font-size:1.65rem;margin-bottom:16px;color:var(--gold);}
+.gbox .gate-back{display:inline-flex;align-items:center;gap:8px;min-height:44px;margin:-8px 0 10px;color:var(--text);font-size:.94rem;font-weight:600;text-decoration:none;}
+.gbox .gate-back:hover,.gbox .gate-back:focus-visible{text-decoration:underline;text-underline-offset:4px;}
+.gbox .gate-back:focus-visible{outline:2px solid currentColor;outline-offset:3px;border-radius:4px;}
 .gbox h1{font-size:1.42rem;line-height:1.25;margin-bottom:8px;font-weight:700;}
 .gbox p{font-size:.94rem;color:var(--text-muted);margin-bottom:20px;line-height:1.55;}
 .gbox .gate-label{display:block;font-size:.9rem;font-weight:600;margin:6px 0 7px;}
@@ -68,7 +71,6 @@ body.dark-mode .gbox input{background:rgba(0,0,0,.3);}
 .forgot-link{background:none;border:none;padding:0;margin-top:14px;font-size:.88rem;color:var(--gold-text);cursor:pointer;text-decoration:underline;text-underline-offset:3px;font-family:inherit;}
 .forgot-link:hover{color:var(--text);}
 #forgot-screen .gbox{text-align:left;}
-#forgot-screen h1{text-align:center;}
 #forgot-screen .gbox .btn{margin-top:4px;}
 .gbox-sub{font-size:.76rem;color:var(--slate);margin-bottom:12px;line-height:1.5;}
 #tierA-zone{font-size:.76rem;}
@@ -286,7 +288,7 @@ pre.snippet{background:var(--tile-bg);border:1px solid var(--border);border-radi
 <!-- ═══ GATE: first-run password setup ═══ -->
 <div class="gatewrap" id="setup-screen">
   <form class="gbox" id="setup-form" novalidate>
-    <div class="icon"><svg class="ico" aria-hidden="true"><use href="css/mmgr-icons.svg#i-tool"></use></svg></div>
+    <a class="gate-back" href="/app"><svg class="ico" aria-hidden="true"><use href="css/mmgr-icons.svg#i-arrow-left"></use></svg> Back to Projects</a>
     <h1>Set Up Admin Access</h1>
     <p>Choose a password for Settings on this device. Each project has its own access controls.</p>
     <label class="gate-label" for="setup-pass1">New admin password</label>
@@ -326,9 +328,9 @@ pre.snippet{background:var(--tile-bg);border:1px solid var(--border);border-radi
 <!-- ═══ GATE: returning login ═══ -->
 <div class="gatewrap hidden" id="login-screen">
   <form class="gbox" id="login-form" novalidate>
-    <div class="icon"><svg class="ico" aria-hidden="true"><use href="css/mmgr-icons.svg#i-lock"></use></svg> </div>
+    <a class="gate-back" href="/app"><svg class="ico" aria-hidden="true"><use href="css/mmgr-icons.svg#i-arrow-left"></use></svg> Back to Projects</a>
     <h1>Settings</h1>
-    <p>Enter this device's settings password to open your projects and backup.</p>
+    <p>Enter your admin password to manage projects and backups on this device.</p>
     <label class="gate-label" for="login-pass">Admin password</label>
     <span class="pw-wrap">
       <input id="login-pass" type="password" autocomplete="current-password">
@@ -345,6 +347,7 @@ pre.snippet{background:var(--tile-bg);border:1px solid var(--border);border-radi
   <div class="gbox">
     <div class="icon"><svg class="ico" aria-hidden="true"><use href="css/mmgr-icons.svg#i-shield"></use></svg></div>
     <h1>Recover Admin Access</h1>
+    <p>Reset the Settings password for this device. This does not restore a project or change its access codes.</p>
 
     <!-- STEP: enter the device recovery code (Tier B, primary) -->
     <div id="forgot-step-code">

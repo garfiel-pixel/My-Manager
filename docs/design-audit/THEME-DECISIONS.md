@@ -126,6 +126,10 @@ nested screens and capture the current state before changing it. Work in order.
    each. Use the active skin, consistent headings, readable hints, grouped
    inputs and clear actions. Preserve the distinction between recovering
    panel access and restoring a project.
+   Progress: Added a direct return to Projects on setup and unlock. Verified
+   menu and desktop keyboard entry, setup, lock, recovery navigation and
+   the Add Project dialog. Remaining checks include other skins, preferences
+   and error states.
 2. [x] Redesign the existing role-based access UI on /app. Start with the
    Invitations and collaborators bell, then Shared with me, its project cards,
    role labels, invitation states and the handoff into an authorized project.

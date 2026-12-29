@@ -92,6 +92,16 @@ check(
   'admin renderProjects does not filter demo rows'
 );
 
+// A visitor who opens Settings must be able to return without submitting.
+for (const id of ['setup-form', 'login-form']) {
+  const form = ADM.split('id="' + id + '"')[1]?.split('</form>')[0] || '';
+  check(
+    id + ' offers a direct return to Projects',
+    /<a [^>]*href="\/app"[^>]*>[^]*?Back to Projects<\/a>/.test(form),
+    'missing launcher link'
+  );
+}
+
 console.log('----------------------------------------');
 if (fail) {
   console.error('[5.4] RESULT: ' + fail + ' gate(s) FAILED');
