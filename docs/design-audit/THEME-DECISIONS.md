@@ -95,3 +95,15 @@ Keep register headings visible during vertical scrolling and retain full
 task and risk names when space is limited. On phones use the same Tools
 disclosure as the schedule. Keep the compact WBS view available. Give each
 matrix cell a keyboard action with a count, both axes and filter state.
+
+## Budget and assistant review
+
+Keep all five budget figures on screen at the width of the panel. Let the
+cards reflow as space permits. The envelope input and summaries use the same
+project currency. Calculations, bill import and spend data are unchanged.
+
+The assistant opens on the current project name. Each starter describes the
+work the corresponding preset requests. It loads an editable prompt and waits
+for Send. Keep all four pill starters, preset chips, view-only notice, entitlement
+checks, connection settings and existing review requirements. The public tour
+must continue to show the actual view-only demo.

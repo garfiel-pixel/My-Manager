@@ -1096,7 +1096,7 @@
   <!-- ═══ BUDGET ═══ -->
   <div class="panel" id="panel-bud">
     <div class="card">
-      <div class="card-title">Budget , Envelope, Committed &amp; Spent
+      <div class="card-title">Project budget
         <div class="g6">
           <button class="btn btn-g btn-s" data-action="addBudgetLine">+ Add Line</button>
           <button class="btn btn-n btn-s" data-action="boqImport" title="Build the budget from a bill priced in the calculator"><svg class="ico" aria-hidden="true"><use href="css/mmgr-icons.svg#i-download"></use></svg> From BOQ</button>
@@ -1110,7 +1110,7 @@
           <div>
             <div class="lbl-up">Total Authorized Budget</div>
             <div class="g6c">
-              <span class="stat-sm">$</span>
+              <span class="stat-sm" id="envelope-symbol"></span>
               <input type="number" id="bud-envelope" min="0" step="100" class="bud-in" placeholder="0" inputmode="decimal" aria-label="Budget envelope amount" data-action="updEnvelope">
             </div>
           </div>
@@ -1958,8 +1958,8 @@
              the two lists can never drift apart. -->
         <div class="ai-bubble ai-bot ai-welcome" id="ai-welcome">
           <div class="ai-welcome-inner">
-            <div class="ai-welcome-mark"><svg class="ico" aria-hidden="true"><use href="css/mmgr-icons.svg#i-mpw"></use></svg></div>
-            <p class="ai-welcome-title" id="ai-welcome-title">What are we working on?</p>
+            <div class="ai-welcome-mark">Project intelligence</div>
+            <p class="ai-welcome-title" id="ai-welcome-title">Project review</p>
             <div class="ai-welcome-rows" id="ai-welcome-rows"></div>
           </div>
         </div>

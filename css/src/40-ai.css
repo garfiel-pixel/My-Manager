@@ -750,9 +750,7 @@ body.dark-mode .ai-api-pill[data-state='error'] {
   margin-top: 8px;
   line-height: 1.6;
 }
-/* D-1 step 5 + REFACTOR 2026-11-23: the empty state. A centred greeting that
-   names the project, then the same four presets as the chip strip as soft
-   pill-shaped prompt chips stacked vertically. */
+/* Project review starters load editable prompts. */
 .ai-welcome {
   align-self: stretch;
   display: block;
@@ -761,72 +759,45 @@ body.dark-mode .ai-api-pill[data-state='error'] {
   padding: 8px 0;
 }
 .ai-welcome-inner {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 14px;
-  text-align: center;
+  max-width: 520px;
+  margin-inline: auto;
+  text-align: left;
 }
 .ai-welcome-mark {
-  width: 40px;
-  height: 40px;
-  border-radius: var(--squircle-sm);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  background: color-mix(in oklch, var(--gold) 12%, transparent);
-  color: var(--gold-text);
-}
-.ai-welcome-mark .ico {
-  width: 20px;
-  height: 20px;
+  color: var(--text-muted);
+  font-size: 0.83rem;
+  font-weight: 600;
 }
 .ai-welcome-title {
-  margin: 0;
-  max-width: 30ch;
-  font-size: 1.08rem;
-  line-height: 1.35;
-  font-weight: 800;
-  color: var(--text);
-  text-wrap: balance;
+  margin: 6px 0 18px;
+  font-size: 1.25rem;
+  line-height: 1.3;
+  font-weight: 700;
+  color: var(--text-heading);
+  overflow-wrap: anywhere;
 }
 .ai-welcome-rows {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
+  display: grid;
   gap: 8px;
-  width: 100%;
-  max-width: 400px;
-  margin-top: 2px;
 }
 .ai-welcome-row {
-  display: inline-flex;
+  display: flex;
   align-items: center;
-  justify-content: center;
+  justify-content: space-between;
   gap: 8px;
-  max-width: 100%;
-  padding: 9px 18px;
+  padding: 13px 14px;
   border: 1px solid var(--border);
   border-radius: 999px;
   background: var(--card);
   color: var(--text);
-  font-family: inherit;
-  font-size: 0.82rem;
+  font: inherit;
+  font-size: 0.875rem;
   font-weight: 600;
-  text-align: center;
+  text-align: left;
   cursor: pointer;
-  transition: var(--tr-ui);
 }
-.ai-welcome-row span {
-  min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-/* The pill carries the prompt text alone; the decorative icons would double
-   the noise on a centred chip. */
 .ai-welcome-row .ico {
-  display: none;
+  flex: none;
 }
 .ai-welcome-row:hover {
   border-color: var(--gold);

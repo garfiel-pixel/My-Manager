@@ -3045,9 +3045,26 @@ body.dark-mode .wbs-alert-item {
 }
 .bud-grid5 {
   display: grid;
-  grid-template-columns: repeat(5, 1fr);
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 185px), 1fr));
   gap: 12px;
   margin-bottom: 14px;
+}
+.bud-grid5 > .card {
+  min-width: 0;
+  overflow-wrap: anywhere;
+  font-variant-numeric: tabular-nums;
+}
+@media screen and (max-width: 560px) {
+  .bud-grid5 {
+    gap: 6px;
+  }
+  .bud-grid5 > .card {
+    padding: 12px;
+    text-align: left;
+  }
+  .bud-grid5 .card-title {
+    margin-bottom: 4px;
+  }
 }
 .lbl-up {
   font-size: 0.68rem;

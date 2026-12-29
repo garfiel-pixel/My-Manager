@@ -444,7 +444,7 @@ var MMGR = window.MMGR || {};
     }
     q.value = ns.Prompts && ns.Prompts.generate ? ns.Prompts.generate(type) : '';
     q.focus();
-    toast('Preset prompt loaded , send it, edit it, or copy it.');
+    toast('Review the prompt before sending.');
   }
 
   function clear() {
@@ -4645,17 +4645,24 @@ var MMGR = window.MMGR || {};
       true
     );
   })();
+  const REVIEW_ACTIONS = {
+    report: 'Draft a project status report',
+    forecast: 'Forecast cost and completion',
+    risk: 'Rank risks and plan responses',
+    digest: 'Summarize the week'
+  };
+
+  function reviewProjectName() {
+    const project = ns.State?.getState?.();
+    return String(project?.charter?.name || project?.projectName || '').trim() || 'Project review';
+  }
+
   function renderQuickPresets() {
     const box = U.$('ai-quick-presets');
     const rows = U.$('ai-welcome-rows');
-    // REFACTOR 2026-11-23: the empty state greets by project name when the
-    // project has one, and stays neutral otherwise. Text only, no markup.
     const title = U.$('ai-welcome-title');
-    if (title && !title.dataset.filled) {
-      const s = ns.State && ns.State.getState ? ns.State.getState() : {};
-      const pn = String((s && s.charter && s.charter.name) || (s && s.projectName) || '').trim();
-      title.textContent = pn ? 'How can I help with ' + pn + '?' : 'How can I help?';
-      title.dataset.filled = '1';
+    if (title) {
+      title.textContent = reviewProjectName();
     }
     if ((!box || box.dataset.filled) && (!rows || rows.dataset.filled)) {
       return;
@@ -4683,8 +4690,8 @@ var MMGR = window.MMGR || {};
           return (
             '<button type="button" class="ai-welcome-row" data-action="aiPreset" data-type="' +
             U.escapeHtml(t) +
-            '"><svg class="ico" aria-hidden="true"><use href="css/mmgr-icons.svg#i-zap"></use></svg><span>' +
-            U.escapeHtml(PRESET_LABELS[t] || t) +
+            '"><span>' +
+            U.escapeHtml(REVIEW_ACTIONS[t] || PRESET_LABELS[t] || t) +
             '</span><svg class="ico ai-welcome-chev" aria-hidden="true"><use href="css/mmgr-icons.svg#i-arrow-right"></use></svg></button>'
           );
         })

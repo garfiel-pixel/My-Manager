@@ -234,6 +234,7 @@ var MMGR = window.MMGR || {};
         el.textContent = val;
       }
     };
+    setVal('envelope-symbol', fmt(0).replace(/0$/, ''));
     setVal('bud-envelope-disp', fmt(envelope));
     setVal('bud-committed', fmt(committed));
     setVal(
