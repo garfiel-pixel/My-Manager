@@ -107,3 +107,11 @@ work the corresponding preset requests. It loads an editable prompt and waits
 for Send. Keep all four pill starters, preset chips, view-only notice, entitlement
 checks, connection settings and existing review requirements. The public tour
 must continue to show the actual view-only demo.
+
+## Calculator
+
+Use the missing model-rate notice and empty result to offer direct links to
+labour and exchange rate inputs. Do not infer a conversion or replace local
+rates. Keep Calculate as the only dark-mode gold pulse under the existing
+calculator QA contract. Add to bill is a secondary action. Allow the title
+to wrap on phones and keep field labels and hints readable.
