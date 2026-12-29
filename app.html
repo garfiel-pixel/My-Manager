@@ -1246,7 +1246,11 @@ document.addEventListener('keydown', e=>{
     closeModal();
     closeSignIn();
     closeProjectSearch();
-    if (document.body.classList.contains('rail-hover-open')) railHoverDismiss();
+    if (document.body.classList.contains('rail-hover-open')) {
+      var inRail = document.activeElement.closest('#db-sidebar');
+      railHoverDismiss();
+      if (inRail) document.getElementById('db-nav-btn').focus();
+    }
     if (document.body.classList.contains('side-open')){ document.body.classList.remove('side-open'); syncSidebarAria(); syncSidebarIcons(); }
   }
 });
@@ -1370,7 +1374,8 @@ function syncSidebarIcons(){
    only state that shifts the page. Clicking the hamburger INSIDE
    a hover-only rail dismisses it instead of pinning it.
 
-   Keyboard focus on any rail control opens it; Escape closes it;
+   Keyboard focus opens the rail and follows the matching shortcut.
+   Escape closes it and returns focus to the menu button;
    phones and touch tablets keep today's tap-only drawer (the
    strip is hidden below 769px and the media query fails).
    Performance Mode keeps the behaviour and drops the transition.
@@ -1482,7 +1487,31 @@ if (_railHoverFine && _railHoverFine.matches) {
   document.addEventListener('focusin', function(e){
     var t = e.target;
     if (!t || !t.closest) return;
-    if (t.closest('#sidebar-icons') || t.closest('#db-sidebar')) railHoverOpen();
+    if (t.closest('#db-sidebar')) railHoverOpen();
+    var icon = t.closest('#sidebar-icons [data-nav]');
+    if (!icon || !railHoverCapable()) return;
+    railHoverOpen();
+    // The strip becomes hidden as the panel opens. Keep keyboard activation
+    // on the equivalent link even if the user pauses before pressing Enter.
+    var destinations = {
+      dashboard: 'a[href="#top"]',
+      projects: 'a[href="#grid"]',
+      calculator: 'a[href="/calculator"]',
+      admin: 'a[href="/admin"]',
+      cloud: '[data-rail-toggle="rail-cloud-list"]',
+      backup: '[data-rail-toggle="rail-backup"]',
+      customize: '[data-nav="customize"]',
+      account: '#rail-user button',
+      signin: '#rail-user button'
+    };
+    var selector = destinations[icon.dataset.nav];
+    var target = selector && document.querySelector('#db-sidebar ' + selector);
+    var group = target && target.closest('.db-g-body');
+    if (group && !target.getClientRects().length) {
+      var toggle = document.querySelector('[data-rail-toggle="' + group.id + '"]');
+      if (toggle) toggle.click();
+    }
+    if (target) target.focus();
   });
   document.addEventListener('focusout', function(){
     setTimeout(function(){
