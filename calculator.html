@@ -636,7 +636,7 @@
       <p class="bcp-note-info" id="calc-book-note" hidden></p>
 
       <div class="bcp-sheets-bar">
-        <input type="text" id="calc-sheet-name" maxlength="40" placeholder="e.g. low-bid, sustain" aria-label="Rate sheet name">
+        <label class="bcp-entry">Rate sheet name<input type="text" id="calc-sheet-name" maxlength="40" placeholder="e.g. low-bid, sustain"></label>
         <button type="button" class="btn btn-n btn-s" data-action="calcSheetSave"><svg class="ico" aria-hidden="true"><use href="css/mmgr-icons.svg#i-receipt"></use></svg> Save rate sheet</button>
         <select id="calc-sheet-select" data-action="calcSheetPick" aria-label="Apply a saved rate sheet"></select>
         <button type="button" class="btn btn-n btn-s" data-action="calcSheetExport" title="Download your saved rate sheets as a JSON file"><svg class="ico" aria-hidden="true"><use href="css/mmgr-icons.svg#i-download"></use></svg> Export</button>
@@ -660,16 +660,16 @@
            with an as-of date - nothing is guessed. Model rates convert at
            prefill; typed rates are always the user's own money. -->
       <div class="bcp-sheets-bar">
-        <select id="calc-fx-code" aria-label="Currency to set a rate for">
+        <label class="bcp-entry">Currency<select id="calc-fx-code">
           <option value="JMD">JMD - Jamaican dollar</option>
           <option value="GBP">GBP - Pound sterling</option>
           <option value="EUR">EUR - Euro</option>
           <option value="CAD">CAD - Canadian dollar</option>
           <option value="AUD">AUD - Australian dollar</option>
           <option value="JPY">JPY - Japanese yen</option>
-        </select>
-        <input type="number" id="calc-fx-rate" min="0" step="any" inputmode="decimal" placeholder="Rate per 1 USD - e.g. 157" aria-label="Exchange rate, units per 1 US dollar">
-        <input type="date" id="calc-fx-asof" aria-label="Rate as-of date">
+        </select></label>
+        <label class="bcp-entry">Units per US dollar<input type="number" id="calc-fx-rate" min="0" step="any" inputmode="decimal" placeholder="e.g. 157"></label>
+        <label class="bcp-entry">Rate date<input type="date" id="calc-fx-asof"></label>
         <button type="button" class="btn btn-n btn-s" data-action="calcFxSave"><svg class="ico" aria-hidden="true"><use href="css/mmgr-icons.svg#i-receipt"></use></svg> Save rate</button>
       </div>
       <div class="bcp-piece-hint" id="calc-fx-list" aria-live="polite"></div>
@@ -822,7 +822,7 @@
           <input type="text" id="calc-save-name" maxlength="60" placeholder="Name this estimate" aria-label="Name this estimate">
           <button type="button" class="btn btn-n btn-s" data-action="calcSave"><svg class="ico" aria-hidden="true"><use href="css/mmgr-icons.svg#i-receipt"></use></svg> Save</button>
         </span>
-        <input type="text" id="calc-biz-name" maxlength="60" placeholder="Your business name (appears on printed estimates)" aria-label="Your business name, shown on printed estimates">
+        <label class="bcp-entry">Your business name<input type="text" id="calc-biz-name" maxlength="60" placeholder="Shown on printed estimates"></label>
         <div class="set-row" id="row-sig">
           <label class="set-txt" for="calc-sig-show">
             <span class="set-name">Signature lines on the printed sheet</span>
@@ -833,12 +833,12 @@
         <!-- W3 (owner 2026-10-01) per-document fields: who it is for and
              which document number/date it carries. They ride the saved
              estimate so recall restores the whole document. -->
-        <input type="text" id="calc-client-name" maxlength="80" placeholder="Client / bill to (e.g. Smith - 12 Church Rd)" aria-label="Client or bill-to name">
-        <input type="text" id="calc-client-addr" maxlength="120" placeholder="Project address (optional)" aria-label="Project address (optional)">
+        <label class="bcp-entry">Client or bill-to name<input type="text" id="calc-client-name" maxlength="80" placeholder="e.g. Smith - 12 Church Rd"></label>
+        <label class="bcp-entry">Project address (optional)<input type="text" id="calc-client-addr" maxlength="120"></label>
         <span class="bcp-doc-row">
-          <input type="text" id="calc-doc-no" maxlength="24" placeholder="Doc no (e.g. INV-0001)" aria-label="Document number">
-          <input type="date" id="calc-doc-date" aria-label="Document date">
-          <input type="date" id="calc-doc-due" aria-label="Due date (optional)">
+          <label class="bcp-entry">Document number<input type="text" id="calc-doc-no" maxlength="24" placeholder="e.g. INV-0001"></label>
+          <label class="bcp-entry">Document date<input type="date" id="calc-doc-date"></label>
+          <label class="bcp-entry">Due date (optional)<input type="date" id="calc-doc-due"></label>
         </span>
       </div>
     </section>

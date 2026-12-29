@@ -153,6 +153,9 @@ nested screens and capture the current state before changing it. Work in order.
 4. [ ] Check calculator preferences, rate editors, saved estimates and bill
    dialogs against the same standard. Keep local currency, calculation logic
    and offline behaviour intact.
+   Progress: Rate sheet, exchange rate and billing fields retain visible labels
+   after entry. Saved estimate tabs and bill project selection have larger
+   targets. Checked page width at 320, 390, 768 and 1440 pixels.
 
 For each item, review empty, populated, loading, denied and error states where
 applicable. Check every skin, keyboard navigation, readable contrast and phone
