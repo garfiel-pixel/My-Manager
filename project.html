@@ -1909,21 +1909,23 @@
          mechanism, not a second one. Dismiss collapses it until the tier
          changes again. -->
     <div class="ai-conn-row ai-conn-banner" id="ai-cfg-cloud">
-      <span class="ai-conn-msg">Connect your API key to use Cloud</span>
-      <button class="ai-byo-gear" id="ai-byo-gear" type="button" aria-expanded="false" aria-label="API key settings" title="API key settings , paste your key and Connect &amp; Test"><svg class="ico" aria-hidden="true"><use href="css/mmgr-icons.svg#i-settings"></use></svg></button>
+      <span class="ai-conn-msg">Set up your AI provider</span>
+      <button class="ai-byo-gear" id="ai-byo-gear" type="button" aria-expanded="false" aria-label="API key settings" aria-controls="ai-byo-pop" title="API key settings"><svg class="ico" aria-hidden="true"><use href="css/mmgr-icons.svg#i-settings"></use></svg></button>
       <button class="ai-conn-dismiss" id="ai-cfg-dismiss" type="button" aria-label="Dismiss this notice" title="Dismiss"><svg class="ico" aria-hidden="true"><use href="css/mmgr-icons.svg#i-x"></use></svg></button>
       <div class="ai-byo-pop is-hide" id="ai-byo-pop" role="group" aria-label="API key setup">
         <!-- Provider list must match MMGR.AiKey.PROVIDERS (js/mmgr-ai-key.js) , keep in sync -->
+        <label for="ai-byo-provider">Provider</label>
         <select id="ai-byo-provider" title="AI provider for this session">
           <option value="openai">OpenAI</option>
           <option value="google-gemini">Google Gemini</option>
           <option value="anthropic">Anthropic Claude</option>
           <option value="openrouter">OpenRouter</option>
         </select>
-        <input type="text" id="ai-byo-key" class="ai-byo-key" placeholder="Paste your API key (session-only)" autocomplete="off" spellcheck="false" title="Session-only: your key stays in this browser, is never exported, and clears when you close the tab">
+        <label for="ai-byo-key">API key</label>
+        <input type="password" id="ai-byo-key" aria-describedby="ai-key-note" class="ai-byo-key" placeholder="Paste your key" autocomplete="off" spellcheck="false">
         <button class="btn btn-g btn-s" id="ai-byo-connect" title="Save this session key and verify it with a live provider check"><svg class="ico" aria-hidden="true"><use href="css/mmgr-icons.svg#i-link"></use></svg> Connect &amp; Test</button>
         <button class="btn btn-n btn-s" id="ai-byo-clear" title="Forget the key in this session"><svg class="ico" aria-hidden="true"><use href="css/mmgr-icons.svg#i-x"></use></svg> Clear</button>
-        <p class="ai-byo-sec">Your key stays in this browser for this session only , never stored on our servers, never in exports, cleared when you close the tab.</p>
+        <p class="ai-byo-sec" id="ai-key-note">Your key is kept for this session only and excluded from exports. Connect &amp; Test sends a check to your provider.</p>
       </div>
     </div>
     <!-- MCP TOGGLE: when enabled, the AI gets live project context (tasks,
@@ -2011,15 +2013,15 @@
       <details class="ai-adv">
         <summary><svg class="ico" aria-hidden="true"><use href="css/mmgr-icons.svg#i-eye"></use></svg> What the assistant can see<svg class="ico ai-adv-chev" aria-hidden="true"><use href="css/mmgr-icons.svg#i-arrow-down"></use></svg></summary>
           <div class="ai-adv-body">
-            <div class="dsec">Project context (auto-generated grounding for both tiers)</div>
-            <textarea id="ai-ctx" class="ai-ctx" readonly aria-label="AI project context (read-only)" placeholder="Project context appears here , charter, health, EVM, timeline, risks, critical path, weather."></textarea>
+            <div class="dsec">Project context</div>
+            <textarea id="ai-ctx" class="ai-ctx" readonly aria-label="AI project context (read-only)" placeholder="Choose Attach context to review the latest project details here."></textarea>
             <div class="ai-actions">
-              <button class="btn btn-n btn-s" data-action="aiAttachContext"><svg class="ico" aria-hidden="true"><use href="css/mmgr-icons.svg#i-file-text"></use></svg> Attach Project Context</button>
-              <button class="btn btn-n btn-s" data-action="aiCopy"><svg class="ico" aria-hidden="true"><use href="css/mmgr-icons.svg#i-file-text"></use></svg> Copy Prompt + Context</button>
-              <button class="btn btn-n btn-s" data-action="aiCopyOut"><svg class="ico" aria-hidden="true"><use href="css/mmgr-icons.svg#i-clipboard"></use></svg> Copy Result</button>
-              <button class="btn btn-n btn-s" data-action="aiClear">Clear</button>
+              <button class="btn btn-n btn-s" data-action="aiAttachContext"><svg class="ico" aria-hidden="true"><use href="css/mmgr-icons.svg#i-file-text"></use></svg> Attach context</button>
+              <button class="btn btn-n btn-s" data-action="aiCopy" aria-label="Copy prompt and context" title="Copy prompt and context"><svg class="ico" aria-hidden="true"><use href="css/mmgr-icons.svg#i-file-text"></use></svg> Copy prompt + context</button>
+              <button class="btn btn-n btn-s" data-action="aiCopyOut"><svg class="ico" aria-hidden="true"><use href="css/mmgr-icons.svg#i-clipboard"></use></svg> Copy answer</button>
+              <button class="btn btn-n btn-s" data-action="aiClear">Clear panel</button>
             </div>
-            <p class="ai-note">Tier A runs a zero-key engine in this browser , every line traces to a real project field, offline. Tier B uses your own OpenAI / Google Gemini / Anthropic Claude / OpenRouter key for this session only (never stored, never exported, cleared on close) through the Worker relay or the same circuit-broken network path as weather. Connect &amp; Test verifies the key with a live provider check before Send unlocks. The copy-first flow still works for any external tool.</p>
+            <p class="ai-note">On this device works offline. With your key, your question and project context go to the selected provider.</p>
           </div>
         </details>
     </div>

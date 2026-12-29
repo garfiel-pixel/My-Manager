@@ -147,8 +147,9 @@ nested screens and capture the current state before changing it. Work in order.
    saving. Drive restore explains which data changes and attempts rollback
    on failed writes. Team sharing now shows the current role and selected
    client sections inside the editor. Revoking membership or cancelling an
-   invitation requires confirmation. Review assistant settings and other
-   confirmation dialogs next.
+   invitation requires confirmation. Assistant provider setup and project
+   context now have readable labels and larger controls. Deleting one or all
+   conversations requires explicit confirmation. Escape preserves the chat.
 4. [ ] Check calculator preferences, rate editors, saved estimates and bill
    dialogs against the same standard. Keep local currency, calculation logic
    and offline behaviour intact.

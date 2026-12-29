@@ -420,14 +420,24 @@ async function launchChrome(port) {
     return true;
   })()`);
 
-  const deleted = await ev(`(function(){
-    window.confirm = function(){ return true; };
+  const deleted = await ev(`(async function(){
     var before = MMGR.AiWin.getChats().length;
     var id = MMGR.AiWin.getChats()[0].id;
     var row = document.querySelector('#ai-hist-list .ai-hist-item[data-id="' + id + '"]');
-    row.querySelector('[data-action="aiDeleteChat"]').click();
-    return { before: before, after: MMGR.AiWin.getChats().length };
+    var del = row.querySelector('[data-action="aiDeleteChat"]');
+    async function choose(value){
+      del.click();
+      var dialog = document.querySelector('dialog.chat-review[open]');
+      var closed = new Promise(resolve=>dialog.addEventListener('close',resolve,{once:true}));
+      dialog.querySelector('button[value="'+value+'"]').click();
+      await closed;
+    }
+    await choose('cancel');
+    var kept = MMGR.AiWin.getChats().length === before;
+    await choose('delete');
+    return { before: before, kept: kept, after: MMGR.AiWin.getChats().length };
   })()`);
+  check('history: cancelling preserves the conversation', deleted && deleted.kept, deleted);
   check(
     'history: Delete chat removes the conversation',
     deleted && deleted.after === deleted.before - 1,

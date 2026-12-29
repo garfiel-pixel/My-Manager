@@ -2917,9 +2917,6 @@ body.dark-mode .vp-prompt {
 body.dark-mode .panel.vp-simple table.dt tr {
   background: var(--lit-white-04);
 }
-.ai-ctx {
-  min-height: 150px;
-}
 .ai-actions {
   display: flex;
   gap: 8px;

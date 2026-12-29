@@ -14489,9 +14489,6 @@ body.dark-mode .ltr-roll td {
   }
 }
 /* ---- AI Assistant window (chat-style) ---- */
-/* TRACK B3: distinct visual presence - the AI is the strongest
-   differentiator and its entry point should feel like one.  A persistent
-   breathing glow + hover label sets it apart from every other chrome. */
 .ai-fab {
   position: fixed;
   right: 22px;
@@ -15525,9 +15522,7 @@ body.dark-mode .ai-api-pill[data-state='error'] {
   transform: scale(1.12);
 }
 
-/* advanced panel: project context + engine settings (collapsed by default) */
-/* D-1 step 6: one collapsed line under the composer. No border box, no fill;
-   the chevron on the right rotates when the panel is open. */
+/* Assistant context and provider setup */
 .ai-adv {
   border: 0;
   background: transparent;
@@ -15538,8 +15533,8 @@ body.dark-mode .ai-api-pill[data-state='error'] {
   display: flex;
   align-items: center;
   gap: 6px;
-  padding: 2px 2px 2px;
-  font-size: 0.68rem;
+  padding: 5px 2px;
+  font-size: 0.82rem;
   font-weight: 600;
   color: var(--slate);
   user-select: none;
@@ -15582,14 +15577,15 @@ body.dark-mode .ai-api-pill[data-state='error'] {
   border: 1px solid var(--border);
   border-radius: 8px;
   color: var(--text);
-  font-size: 0.74rem;
+  font-size: 0.94rem;
   padding: 9px 11px;
   font-family: inherit;
   resize: vertical;
   box-sizing: border-box;
 }
 .ai-ctx {
-  min-height: 130px;
+  min-height: 108px;
+  line-height: 1.5;
 }
 .ai-out {
   display: none;
@@ -15597,13 +15593,16 @@ body.dark-mode .ai-api-pill[data-state='error'] {
 .ai-trace {
   display: none;
 } /* trace is rendered inside the bot bubble */
-.ai-actions {
-  display: flex;
-  gap: 8px;
-  margin-top: 8px;
-  flex-wrap: wrap;
+.ai-adv .ai-actions {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
 }
-/* AI-CLOUD-CONNECT-UI (DIR-1): */
+.ai-adv .btn {
+  min-height: 42px;
+  padding: 6px;
+  font-size: .875rem;
+  white-space: normal;
+}
 .ai-conn-row {
   display: flex;
   flex-wrap: wrap;
@@ -15613,8 +15612,6 @@ body.dark-mode .ai-api-pill[data-state='error'] {
   border-bottom: 1px solid var(--border);
   background: var(--tile-bg);
 }
-/* D-1 step 3: a one-line banner, only on screen when the Cloud tier still
-   needs a key. Gold text at banner weight, never a gold fill. */
 .ai-conn-banner {
   position: relative;
   padding: 8px 12px;
@@ -15679,46 +15676,41 @@ body.dark-mode .ai-api-pill[data-state='error'] {
   border-color: var(--gold);
   transform: rotate(25deg);
 }
-/* D-1 step 7: absolute, never fixed (the banner sits inside .ai-main's
-   containment). Anchored to the banner, inset so it can never leave the
-   window edge. */
 .ai-byo-pop {
   position: absolute;
-  top: calc(100% + 4px);
-  left: 12px;
-  right: 12px;
+  inset: 100% 10px auto;
   z-index: 35;
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 7px;
-  margin-top: 0;
-  padding: 9px 10px;
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 9px;
+  padding: 16px;
+  max-height: min(52dvh, 400px);
+  overflow: auto;
   border: 1px solid var(--border);
   border-radius: var(--radius-control);
   background: var(--card);
-  box-shadow: 0 18px 40px var(--lit-black-35);
+  box-shadow: 0 12px 24px var(--lit-black-35);
 }
-.ai-byo-pop .ai-byo-key {
-  flex: 1;
-  min-width: 190px;
+.ai-byo-pop :is(label,select,input,p) {
+  grid-column: 1/-1;
+  font-size: .9rem;
 }
-body.dark-mode .ai-conn-row {
-  background: rgba(0, 0, 0, 0.12);
+.ai-byo-pop :is(input,select) {
+  width: 100%;
+  min-width: 0;
+  min-height: 42px;
+  padding: 8px;
+  color: var(--text);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--tile-bg);
 }
-body.dark-mode .ai-byo-pop {
-  background: var(--lit-black-18);
-}
-/* BYO-AI-KEY-SESSION-ONLY-v1 - Connect flow (STEP-2): session-only key input,
-   security copy, and the send gate.
-   UI-WAVE 2026-11-20 C: the status chip (.ai-byo-status / .ai-byo-dot) was
-   removed; the connect banner's visibility and the Send gate carry the state. */
-.ai-byo-key {
-  width: 190px;
+.ai-byo-pop .btn {
+  min-height: 42px;
+  white-space: normal;
 }
 .ai-byo-sec {
-  font-size: 0.6rem;
-  color: var(--slate);
+  color: var(--text-muted);
   line-height: 1.5;
   margin: 3px 0 0;
   flex-basis: 100%;
@@ -15763,9 +15755,9 @@ body.dark-mode .ai-byo-pop {
   color: var(--slate);
   background: transparent;
 }
-.ai-note {
-  font-size: 0.64rem;
-  color: var(--slate);
+.ai-adv .ai-note {
+  font-size: .9rem;
+  color: var(--text-muted);
   margin-top: 10px;
   line-height: 1.5;
 }
@@ -18910,9 +18902,6 @@ body.dark-mode .vp-prompt {
 }
 body.dark-mode .panel.vp-simple table.dt tr {
   background: var(--lit-white-04);
-}
-.ai-ctx {
-  min-height: 150px;
 }
 .ai-actions {
   display: flex;
@@ -27687,19 +27676,20 @@ body.db-page[data-skin] #demo-grid {
   height: 40px;
   color: var(--text-heading);
 }
-body.db-page[data-skin]:has(#app-header) .btn:not(#cfm-ok.btn-d) {
+body.db-page[data-skin]:has(#app-header) .btn:not(#cfm-ok.btn-d, .chat-review .btn-d) {
   background: var(--card);
   color: var(--text-heading);
   border-color: var(--border);
   box-shadow: none;
 }
 body.db-page[data-skin]:has(#app-header)
-  .btn:is(.btn-g, .active, [aria-pressed='true'], :enabled:hover):not(#cfm-ok.btn-d) {
+  .btn:is(.btn-g, .active, [aria-pressed='true'], :enabled:hover):not(#cfm-ok.btn-d, .chat-review .btn-d) {
   background: var(--text-heading);
   color: var(--canvas);
   border-color: var(--text-heading);
 }
-#cfm-ok.btn-d {
+#cfm-ok.btn-d,
+.chat-review .btn-d {
   color: var(--danger);
   border-color: currentColor;
   background: var(--card);
@@ -28688,7 +28678,7 @@ body.db-page .mb .mbody :is(.hint, .modal-txt) {
   overflow-wrap: anywhere;
 }
 
-dialog.drive-review {
+dialog:is(.drive-review,.chat-review) {
   margin: auto;
   width: min(420px, calc(100% - 32px));
   padding: clamp(18px, 4vw, 28px);
@@ -28697,25 +28687,26 @@ dialog.drive-review {
   background: var(--card);
   color: var(--text);
 }
-dialog.drive-review::backdrop {
+dialog:is(.drive-review,.chat-review)::backdrop {
   background: rgb(0 0 0 / 68%);
 }
-.drive-review h2 {
+:is(.drive-review,.chat-review) h2 {
   font-size: 1.25rem;
   line-height: 1.3;
 }
-.drive-review p {
+:is(.drive-review,.chat-review) p {
+  overflow-wrap: anywhere;
   margin: 12px 0 24px;
   font-size: 0.96rem;
   line-height: 1.55;
   color: var(--text-muted);
 }
-.drive-review form > div {
+:is(.drive-review,.chat-review) form > div {
   display: flex;
   gap: 10px;
   justify-content: flex-end;
 }
-.drive-review .btn {
+:is(.drive-review,.chat-review) .btn {
   min-height: 44px;
   min-width: 96px;
 }

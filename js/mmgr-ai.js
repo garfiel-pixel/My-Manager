@@ -936,7 +936,12 @@ var MMGR = window.MMGR || {};
       row.dataset.dismissed = '0';
     }
     const needKey = tier === 'cloud' && getConnectionState() !== 'connected';
-    row.classList.toggle('is-hide', !needKey || row.dataset.dismissed === '1');
+    const hidden = !needKey || row.dataset.dismissed === '1';
+    row.classList.toggle('is-hide', hidden);
+    if (hidden) {
+      U.$('ai-byo-pop')?.classList.add('is-hide');
+      U.$('ai-byo-gear')?.setAttribute('aria-expanded', 'false');
+    }
   }
 
   // UI-WAVE 2026-11-20 C: the tiny "Disconnected" status chip was removed.
@@ -3406,6 +3411,9 @@ var MMGR = window.MMGR || {};
       const open = pop.classList.contains('is-hide');
       pop.classList.toggle('is-hide', !open);
       gear.setAttribute('aria-expanded', open ? 'true' : 'false');
+      if (open) {
+        U.$('ai-byo-provider')?.focus();
+      }
     });
     // D-1 step 3: dismiss collapses the banner for this tier choice only.
     const dismiss = U.$('ai-cfg-dismiss');
@@ -4535,18 +4543,58 @@ var MMGR = window.MMGR || {};
     }
     toast('New chat started.', 'ok');
   }
+  function confirmChatRemoval(title, detail, onDelete) {
+    if (document.querySelector('dialog.chat-review')) {
+      return;
+    }
+    const dialog = document.createElement('dialog');
+    if (!dialog.showModal) {
+      if (window.confirm && window.confirm(title + ' ' + detail)) {
+        onDelete();
+      }
+      return;
+    }
+    dialog.className = 'chat-review';
+    dialog.setAttribute('aria-labelledby', 'chat-review-title');
+    dialog.setAttribute('aria-describedby', 'chat-review-note');
+    dialog.innerHTML =
+      '<form method="dialog"><h2 id="chat-review-title"></h2><p id="chat-review-note"></p><div><button class="btn btn-n" value="cancel" autofocus>Cancel</button><button class="btn btn-d" value="delete">Delete</button></div></form>';
+    dialog.querySelector('h2').textContent = title;
+    dialog.querySelector('p').textContent = detail;
+    const project = ns.App?.projectId;
+    dialog.addEventListener(
+      'close',
+      () => {
+        dialog.remove();
+        if (dialog.returnValue === 'delete' && project === ns.App?.projectId) {
+          onDelete();
+          U.$('ai-hist-search')?.focus();
+        }
+      },
+      { once: true }
+    );
+    document.body.appendChild(dialog);
+    dialog.showModal();
+  }
   function clearAllChats() {
-    if (!aiChatList().length) {
+    const ids = aiChatList().map(chat => chat.id);
+    if (!ids.length) {
       toast('No chats to clear.', 'warn');
       return;
     }
-    const ok =
-      typeof window.confirm === 'function'
-        ? window.confirm('Delete every chat? This cannot be undone.')
-        : true;
-    if (!ok) {
-      return;
-    }
+    confirmChatRemoval(
+      'Delete all chats?',
+      'This removes every conversation in this project, including pinned chats. This cannot be undone.',
+      () => {
+        if (JSON.stringify(ids) !== JSON.stringify(aiChatList().map(chat => chat.id))) {
+          toast('Chat history changed. Review the list and try again.', 'warn');
+          return;
+        }
+        removeAllChats();
+      }
+    );
+  }
+  function removeAllChats() {
     _activeChat = '';
     aiSaveChats(function (list) {
       list.length = 0;
@@ -4560,13 +4608,15 @@ var MMGR = window.MMGR || {};
     if (!chat) {
       return;
     }
-    const ok =
-      typeof window.confirm === 'function'
-        ? window.confirm('Delete "' + (chat.title || 'this chat') + '"?')
-        : true;
-    if (!ok) {
-      return;
-    }
+    confirmChatRemoval(
+      'Delete chat?',
+      '“' +
+        (chat.title || 'New chat') +
+        '” will be removed from this project. This cannot be undone.',
+      () => removeChat(id)
+    );
+  }
+  function removeChat(id) {
     const wasActive = _activeChat === id;
     aiSaveChats(function (list) {
       for (let i = list.length - 1; i >= 0; i--) {
@@ -4962,6 +5012,10 @@ var MMGR = window.MMGR || {};
     'keydown',
     function (e) {
       if (e.key !== 'Escape') {
+        return;
+      }
+      if (document.querySelector('dialog.chat-review[open]')) {
+        e.stopImmediatePropagation();
         return;
       }
       const win = U.$('ai-win');
