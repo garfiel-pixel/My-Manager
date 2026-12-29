@@ -233,6 +233,19 @@ var MMGR = window.MMGR || {};
       .join('');
   }
 
+  function riskRowClass(r) {
+    const scale = { Low: 1, Medium: 2, High: 3 };
+    const score = (scale[r.probability] || 1) * (scale[r.impact] || 1);
+    return score >= 6 ? 'txt-danger' : score >= 4 ? 'txt-warn' : 'txt-green';
+  }
+
+  function hasLateTask(r, tasks) {
+    // LINKED-TASK PROPAGATION: a risk tied to an overdue task is flagged
+    // LATE in its Linked Task cell, beside the task it will land on.
+    const lt = r.linkedTaskId ? tasks.find(t => t.id === r.linkedTaskId) : null;
+    return lt && lt.endDate && U.isOverdue(lt.endDate) && lt.status !== 'completed';
+  }
+
   function renderRisks() {
     const s = S();
     const body = $('risk-body');
@@ -255,6 +268,7 @@ var MMGR = window.MMGR || {};
       );
     }
     if (!rows.length) {
+      renderIssues();
       body.innerHTML = emptyStateRow(
         9,
         _riskFilter ? 'No risks in this matrix cell.' : 'No risks tracked yet.',
@@ -301,15 +315,9 @@ var MMGR = window.MMGR || {};
       (width ? ' style="min-width:' + width + 'px"' : '') +
       '>';
     body.innerHTML = rows
-      .map((x, i) => {
-        const r = x.r;
-        const scale = { Low: 1, Medium: 2, High: 3 };
-        const score = (scale[r.probability] || 1) * (scale[r.impact] || 1);
-        const cls = score >= 6 ? 'txt-danger' : score >= 4 ? 'txt-warn' : 'txt-green';
-        // LINKED-TASK PROPAGATION: a risk tied to an overdue task is flagged
-        // LATE in its Linked Task cell, beside the task it will land on.
-        const lt = r.linkedTaskId ? tasks.find(t => t.id === r.linkedTaskId) : null;
-        const late = lt && lt.endDate && U.isOverdue(lt.endDate) && lt.status !== 'completed';
+      .map(({ r, i }) => {
+        const cls = riskRowClass(r);
+        const late = hasLateTask(r, tasks);
         const taskOpts =
           '<option value=""' +
           (r.linkedTaskId ? '' : ' selected') +

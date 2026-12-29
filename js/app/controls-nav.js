@@ -51,11 +51,7 @@
     });
   }
 
-  function initControls() {
-    ctrl = document.getElementById('db-ctrl');
-    if (!ctrl) {
-      return;
-    }
+  function initShortcuts() {
     const index = ctrl.querySelector('.settings-index');
     ctrl.querySelectorAll('.ctl-sec[data-ctl-group]:not([data-ctl-static])').forEach(sec => {
       const button = document.createElement('button');
@@ -65,7 +61,7 @@
       index.appendChild(button);
     });
     markShortcut('project');
-    ctrl.querySelector('.settings-index').addEventListener('click', event => {
+    index.addEventListener('click', event => {
       const key = event.target.dataset.jump;
       if (!key) {
         return;
@@ -90,6 +86,14 @@
         setTimeout(align, 270);
       }
     });
+  }
+
+  function initControls() {
+    ctrl = document.getElementById('db-ctrl');
+    if (!ctrl) {
+      return;
+    }
+    initShortcuts();
     SECS = Array.prototype.slice.call(ctrl.querySelectorAll('.ctl-sec'));
     SECS.forEach(function (sec) {
       // Caret icon (matches the original exactly).
