@@ -4429,6 +4429,31 @@ var MMGR = window.MMGR || {};
     return null;
   }
 
+  function hasExternalLabel(inp) {
+    // Skip EXTERNAL accessible names only (truthy aria-label WITHOUT our
+    // marker, or any title). A label this pass wrote itself carries
+    // data-a11y-auto="1", so it is re-derived on the next pass instead of
+    // going stale when the row's text changes in place. Truthy check on
+    // aria-label keeps parity with verify-dynamic-labels' "named" rule and
+    // the old behaviour: an empty-string aria-label is NOT a name and may
+    // be (re)derived (review finding, 2026-08-11).
+    const external =
+      (inp.getAttribute('aria-label') && inp.getAttribute('data-a11y-auto') === null) ||
+      !!inp.getAttribute('title');
+    if (external) {
+      return true;
+    }
+    const id = inp.id;
+    if (
+      id &&
+      /^[A-Za-z][A-Za-z0-9:_-]*$/.test(id) &&
+      document.querySelector('label[for="' + id + '"]')
+    ) {
+      return true;
+    }
+    return false;
+  }
+
   function labelDynamicFields() {
     document
       .querySelectorAll(
@@ -4436,17 +4461,7 @@ var MMGR = window.MMGR || {};
           'input[data-action="updSpendEntry"], select[data-action="updSpendEntry"]'
       )
       .forEach(function (inp) {
-        // Skip EXTERNAL accessible names only (truthy aria-label WITHOUT our
-        // marker, or any title). A label this pass wrote itself carries
-        // data-a11y-auto="1", so it is re-derived on the next pass instead of
-        // going stale when the row's text changes in place. Truthy check on
-        // aria-label keeps parity with verify-dynamic-labels' "named" rule and
-        // the old behaviour: an empty-string aria-label is NOT a name and may
-        // be (re)derived (review finding, 2026-08-11).
-        const external =
-          (inp.getAttribute('aria-label') && inp.getAttribute('data-a11y-auto') === null) ||
-          !!inp.getAttribute('title');
-        if (external) {
+        if (hasExternalLabel(inp)) {
           return;
         }
         const own = inp.getAttribute('data-a11y-auto') !== null;
@@ -4458,14 +4473,6 @@ var MMGR = window.MMGR || {};
           inp.removeAttribute('aria-label');
           inp.removeAttribute('data-a11y-auto');
         };
-        const id = inp.id;
-        if (
-          id &&
-          /^[A-Za-z][A-Za-z0-9:_-]*$/.test(id) &&
-          document.querySelector('label[for="' + id + '"]')
-        ) {
-          return;
-        }
         const row = inp.closest('tr');
         if (!row) {
           // Non-table row layouts (e.g. closure items render as flex rows): name
@@ -4901,6 +4908,13 @@ var MMGR = window.MMGR || {};
   });
 
   // Click a dependency arrow to edit / remove the link
+  function dependencyLabel(fromId, toId) {
+    const tasks = S().tasks || [];
+    const fromT = tasks.find(t => t.id === fromId);
+    const toT = tasks.find(t => t.id === toId);
+    return (fromT ? fromT.name : fromId) + ' -> ' + (toT ? toT.name : toId);
+  }
+
   document.addEventListener('click', function (e) {
     const gc = $('gantt-chart');
     if (!gc) {
@@ -4914,10 +4928,7 @@ var MMGR = window.MMGR || {};
     e.stopPropagation();
     const fromId = link.getAttribute('data-from');
     const toId = link.getAttribute('data-to');
-    const s = S();
-    const fromT = (s.tasks || []).find(t => t.id === fromId);
-    const toT = (s.tasks || []).find(t => t.id === toId);
-    const label = (fromT ? fromT.name : fromId) + ' -> ' + (toT ? toT.name : toId);
+    const label = dependencyLabel(fromId, toId);
     if (ns.App && ns.App.askConfirm) {
       ns.App.askConfirm({
         title: 'Dependency Link',
@@ -5071,6 +5082,21 @@ var MMGR = window.MMGR || {};
     });
   }
 
+  function navigateWbsRows(e, rows, idx) {
+    if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+      e.preventDefault();
+      const next = e.key === 'ArrowDown' ? idx + 1 : idx - 1;
+      if (next >= 0 && next < rows.length) {
+        selectWbsRow(rows[next]);
+      }
+    } else if (e.key === 'Enter') {
+      if (idx >= 0 && e.target.tagName === 'TR') {
+        e.preventDefault();
+        startWbsNameEdit(rows[idx]);
+      }
+    }
+  }
+
   document.addEventListener('keydown', function (e) {
     const body = $('wbs-body');
     if (!body || !body.contains(e.target)) {
@@ -5084,18 +5110,7 @@ var MMGR = window.MMGR || {};
       return;
     }
     const idx = rows.indexOf(e.target.closest('tr'));
-    if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
-      e.preventDefault();
-      const next = e.key === 'ArrowDown' ? idx + 1 : idx - 1;
-      if (next >= 0 && next < rows.length) {
-        selectWbsRow(rows[next]);
-      }
-    } else if (e.key === 'Enter') {
-      if (idx >= 0 && e.target.tagName === 'TR') {
-        e.preventDefault();
-        startWbsNameEdit(rows[idx]);
-      }
-    }
+    navigateWbsRows(e, rows, idx);
   });
 
   document.addEventListener('click', function (e) {
