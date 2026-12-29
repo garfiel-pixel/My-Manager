@@ -756,8 +756,12 @@
   <!-- ═══ GANTT ═══ -->
   <div class="panel" id="panel-gantt">
     <div class="card">
-      <div class="card-title">Gantt Chart , Schedule View
-        <div class="g6">
+      <div class="card-title">
+        <div class="work-title"><span>Gantt schedule</span>
+          <button type="button" id="schedule-today" class="gv-key btn btn-n btn-s" title="Scroll to today" disabled><span class="gv-key-line" aria-hidden="true"></span>Today</button>
+          <button type="button" class="btn btn-n btn-s work-toggle" aria-expanded="false" aria-controls="schedule-tools">Tools</button>
+        </div>
+        <div class="g6" id="schedule-tools">
           <button class="btn btn-g btn-s" data-action="cascadeGantt" data-def="Cascade Dates"><svg class="ico" aria-hidden="true"><use href="css/mmgr-icons.svg#i-refresh"></use></svg> Cascade Dates</button>
           <label class="wx-field" data-def="Project deadline - the engine gives terminal chains float when the plan finishes before it"><span class="t-xs">Deadline</span> <input type="date" id="deadline-input" data-action="setDeadline"></label>
           <button class="btn btn-o btn-s toggle-chip is-off" data-action="toggleCritical" data-def="Critical Path"><svg class="ico" aria-hidden="true"><use href="css/mmgr-icons.svg#i-target"></use></svg> Highlight Critical</button>
@@ -780,13 +784,16 @@
             <input type="date" id="gantt-from" data-action="setGanttWindowDate" aria-label="Window start date">
             <input type="date" id="gantt-to" data-action="setGanttWindowDate" aria-label="Window end date">
           </span>
-          <span class="gv-key" title="The red vertical line marks today"><span class="gv-key-line" aria-hidden="true"></span>Today</span>
           <button class="btn btn-n btn-s" data-action="openGanttExport" title="Choose the format, theme and columns, then download the schedule (baseline + critical path + weather hatching included)"><svg class="ico" aria-hidden="true"><use href="css/mmgr-icons.svg#i-printer"></use></svg> Export Chart</button>
         </div>
       </div>
+      <div class="schedule-context">
+        <span id="schedule-period"></span>
+        <output id="schedule-detail"></output>
+      </div>
       <div class="gw">
         <div class="gl" id="gantt-labels"></div>
-        <div class="gc" id="gantt-chart"></div>
+        <div class="gc" id="gantt-chart" tabindex="0" role="region" aria-label="Scrollable project timeline"></div>
       </div>
     </div>
     <!-- Monte Carlo Schedule Simulation (MONOLITH-PORTING-GUIDE feature 7) -->
@@ -854,8 +861,11 @@
   <!-- ═══ KANBAN ═══ -->
   <div class="panel" id="panel-kan">
     <div class="card mb0" >
-      <div class="card-title">Kanban Board
-        <div class="g6">
+      <div class="card-title">
+        <div class="work-title"><span>Kanban board</span>
+          <button type="button" class="btn btn-n btn-s work-toggle" aria-expanded="false" aria-controls="board-tools">Tools</button>
+        </div>
+        <div class="g6" id="board-tools">
           <button class="btn btn-g btn-s" data-action="populateSprint"><svg class="ico" aria-hidden="true"><use href="css/mmgr-icons.svg#i-zap"></use></svg> Populate Sprint</button>
           <button class="btn btn-n btn-s" data-action="cpAllPage" data-section="kan"><svg class="ico" aria-hidden="true"><use href="css/mmgr-icons.svg#i-clipboard"></use></svg> Copy All</button>
           <button class="btn btn-n btn-s" data-action="kbWip"><svg class="ico" aria-hidden="true"><use href="css/mmgr-icons.svg#i-target"></use></svg> Column Limits</button>
@@ -873,7 +883,7 @@
             <option value="ready">Ready only</option>
           </select>
           <select id="kb-scope" class="ctl-in" data-action="setKanScope" aria-label="Cycle scope" title="Show every card, only the active cycle, or only the backlog">
-            <option value="all">All cards</option>
+            <option value="all">All cycles</option>
             <option value="active">Active cycle</option>
             <option value="backlog">Backlog</option>
           </select>
@@ -884,6 +894,13 @@
         <div><label class="slb" for="sp-nm">Sprint Name</label><input id="sp-nm" placeholder="Sprint 1" data-action="saveSprint" class="sp-in-bb"></div>
         <div><label class="slb" for="sp-st">Start</label><input type="date" id="sp-st" data-action="saveSprint" class="sp-in"></div>
         <div><label class="slb" for="sp-en">End</label><input type="date" id="sp-en" data-action="saveSprint" class="sp-in"></div>
+      </div>
+      <div class="board-jump" role="group" aria-label="Jump to column">
+        <button type="button" aria-controls="col-todo">To do</button>
+        <button type="button" aria-controls="col-ip">In progress</button>
+        <button type="button" aria-controls="col-bl">Blocked</button>
+        <button type="button" aria-controls="col-dn">Completed</button>
+        <button type="button" aria-controls="col-leadtime">Lead time</button>
       </div>
       <div class="kb">
         <div class="kcol col-todo" id="col-todo" data-action="dragDrop" data-drop-status="todo" role="group">

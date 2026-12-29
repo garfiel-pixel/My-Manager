@@ -68,3 +68,17 @@ role checks. Let phase names wrap, show progress and counts together, and keep
 navigation to the matching work item. Test light and dark appearances, keyboard
 focus and narrow screens. Refresh the desktop and phone captures when the
 dashboard changes. The next product views in sequence are Gantt and Kanban.
+
+## Gantt and Kanban follow-up
+
+Keep activity names visible beside the timeline at all widths. Both header
+cells occupy the same height and both panes scroll by the same distance.
+Selecting an activity reveals its full name, dates and available float. Today
+centres the current date within the scroll limits when it falls in the window.
+The separate schedule builder remains authoritative for dates and links.
+
+Keep board columns in a single horizontal sequence on narrow screens. Offer
+direct column navigation, show the parent work package and distinguish a
+planned end from an actual completion date. Retain the work-in-progress limits,
+status filters, quick add and optional lead-time column. On narrow screens,
+Tools exposes the existing controls on both views.

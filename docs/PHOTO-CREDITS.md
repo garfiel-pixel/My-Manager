@@ -43,11 +43,11 @@ from the page. Each file is listed below with what is known about its source.
 
 ## Obsidian workspace gallery
 
-These three first-party screenshots show the My MaNaGeR project interface at 1440 × 925. The Kingston Bank Renovation example uses synthetic tasks from `tools/fixtures/gantt-bank.json`. The captures contain no customer project data or third-party photography.
+These first-party desktop screenshots show the My MaNaGeR project interface at 1440 × 925. The Kingston Bank Renovation example uses synthetic tasks from `tools/fixtures/gantt-bank.json`. The captures contain no customer project data or third-party photography.
 
 - `images/workspace-gantt.webp` shows the programme and phase milestones.
 - `images/workspace-dash.webp` shows the project overview and priority actions.
-- `images/workspace-kan.webp` shows tasks by status.
+- `images/workspace-kan.webp` shows tasks by status. The capture uses each fixture task’s assignedTo or trade as its example assignee.
 - `images/workspace-risk.webp`, `images/workspace-wbs.webp` and `images/workspace-ai.webp` show sample risks, work packages and the view-only demo assistant.
 
 - `images/workspace-phone.webp` shows the dashboard in a 390 × 840 phone viewport. The desktop and phone screens use the same synthetic snapshot on 3 February 2027.

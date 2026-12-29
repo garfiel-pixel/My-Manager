@@ -3251,6 +3251,7 @@ var MMGR = window.MMGR || {};
     // UI-WAVE G: the chart scrolls internally (bounded height), so the sticky
     // date header stays put and the label column follows the rows.
     wireGanttScrollSync();
+    scheduleContext(null);
     // B6: one lookup for the whole chart - the bar's 4px accent.
     const majorOf =
       ns.MajorTasks && ns.MajorTasks.assignments ? ns.MajorTasks.assignments(s) : null;
@@ -3471,6 +3472,7 @@ var MMGR = window.MMGR || {};
         ? U.daysBetween(minDate, todayStr) * dayWidth
         : null;
 
+    scheduleContext({ minDate, maxDate, todayLeft });
     // Build task bars (baseline grey bar under the live bar per row)
     let barsHtml = '';
     let labelsHtml = '';
@@ -3614,7 +3616,7 @@ var MMGR = window.MMGR || {};
                 ']'
               : ''
           }">
-          ${weatherIcon}${U.escapeHtml(t.name)}
+          ${weatherIcon}<span class="bar-name">${U.escapeHtml(t.name)}</span>
         </div>`;
       barsHtml += `<div class="gr ${isPhaseRow ? 'gr-phase' : ''}">
         ${baseBar}
@@ -3627,7 +3629,7 @@ var MMGR = window.MMGR || {};
       // (qa-full 38) honest; dynamic geometry stays inline.
       labelsHtml += `<div class="gr ${isPhaseRow ? 'gr-phase' : ''} ${hlOn && !t.critical ? 'hl-dim' : ''}">
         ${isMs ? `<span class="ms-diamond${isGate ? ' gate' : ''}" aria-hidden="true">&#9670;</span>` : ''}
-        <span class="${t.critical ? 'cp-lbl' : ''}" style="${isPhaseRow ? 'font-weight:700;font-size:.78rem;' : ''}${t.critical ? 'color:var(--gold);font-weight:700' : ''}">${U.escapeHtml(t.name)}</span>
+        <button type="button" class="activity-name ${t.critical ? 'cp-lbl' : ''}" data-start-x="${outside ? '' : left}" title="${scheduleDescription(t, sp, outside)}">${U.escapeHtml(t.name)}</button>
         ${floatStr}
         ${parBadge}
         ${t.critical ? '<span class="badge bo" style="font-size:.55rem;padding:1px 5px">CP</span>' : ''}
@@ -3648,6 +3650,7 @@ var MMGR = window.MMGR || {};
         : '');
     if (gl) {
       gl.innerHTML = labelsHtml;
+      gl.scrollTop = gc.scrollTop;
     }
 
     // Draw dependency arrows (SVG overlay) from the VIEW's link list, so the
@@ -3655,30 +3658,90 @@ var MMGR = window.MMGR || {};
     drawDependencyArrows(view);
   }
 
-  // UI-WAVE 2026-11-20 G: one delegated listener on the stable #gantt-chart
-  // element. The chart is its own vertical scroll area (see .gc max-height),
-  // so the date header can stick; the label column has no header, so it is
-  // scrolled by the chart's offset minus that header's height.
+  const scheduleFormatter = new Intl.DateTimeFormat('en-GB', {
+    day: 'numeric',
+    month: 'short',
+    year: 'numeric'
+  });
+  function scheduleDate(value) {
+    const date = U.parseDL(value);
+    return date && Number.isFinite(date.getTime()) ? scheduleFormatter.format(date) : '';
+  }
+
+  function scheduleDescription(task, span, outside) {
+    const dates =
+      scheduleDate(span.start) + (span.start === span.end ? '' : ' – ' + scheduleDate(span.end));
+    const float = task.totalFloat == null ? '' : ' · Float ' + task.totalFloat + 'd';
+    return U.escapeHtml(task.name + ' · ' + dates + float + (outside ? ' · Outside window' : ''));
+  }
+
+  function scheduleContext(range) {
+    const period = $('schedule-period');
+    const detail = $('schedule-detail');
+    const today = $('schedule-today');
+    if (period) {
+      period.textContent = range
+        ? scheduleDate(range.minDate) + ' – ' + scheduleDate(range.maxDate)
+        : '';
+    }
+    if (detail) {
+      detail.textContent = range ? 'Select an activity to locate it on the timeline.' : '';
+    }
+    if (today) {
+      today.disabled = !range || range.todayLeft === null;
+      today.title = today.disabled ? 'Today is outside this schedule window' : 'Scroll to today';
+    }
+  }
+
+  // Both panes use the same sticky header and 34px row geometry.
   let _ganttScrollWired = false;
   function wireGanttScrollSync() {
-    if (_ganttScrollWired) {
-      return;
-    }
     const gc = $('gantt-chart');
     const gl = $('gantt-labels');
-    if (!gc || !gl) {
+    if (_ganttScrollWired || !gc || !gl) {
       return;
     }
     _ganttScrollWired = true;
     gc.addEventListener(
       'scroll',
       function () {
-        const gh = gc.querySelector('.gh');
-        const off = gh ? gh.offsetHeight : 0;
-        gl.scrollTop = Math.max(0, gc.scrollTop - off);
+        gl.scrollTop = gc.scrollTop;
       },
       { passive: true }
     );
+    gl.addEventListener(
+      'scroll',
+      function () {
+        if (Math.abs(gc.scrollTop - gl.scrollTop) > 1) {
+          gc.scrollTop = gl.scrollTop;
+        }
+      },
+      { passive: true }
+    );
+    gl.addEventListener('click', function (event) {
+      const button = event.target.closest('.activity-name');
+      if (!button) {
+        return;
+      }
+      $('schedule-detail').textContent = button.title;
+      const old = gl.querySelector('[aria-current=true]');
+      if (old) {
+        old.removeAttribute('aria-current');
+      }
+      button.setAttribute('aria-current', 'true');
+      if (button.dataset.startX !== '') {
+        gc.scrollLeft = Number(button.dataset.startX) - gc.clientWidth / 4;
+      }
+    });
+    const today = $('schedule-today');
+    if (today) {
+      today.addEventListener('click', function () {
+        const marker = gc.querySelector('.gantt-today');
+        if (marker) {
+          gc.scrollLeft = marker.offsetLeft - gc.clientWidth / 2;
+        }
+      });
+    }
   }
 
   // ---- Dependency Arrows (SVG overlay) ----

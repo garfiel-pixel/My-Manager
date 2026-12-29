@@ -2,12 +2,12 @@
    tools/qa-gantt-cascade.cjs - the Gantt is readable and re-times itself
    ------------------------------------------------------------
    UI-WAVE 2026-11-20 G. The owner asked for four things the chart did not do:
-   the date header vanished on scroll, the red Today line was unexplained,
+   the date header vanished on scroll, the Today line was unexplained,
    there was no way to pan, and moving a task left its successors behind.
 
    Gates:
      G1 the date header is sticky and the label column follows the rows.
-     G2 the toolbar names the red Today line and the line is drawn.
+     G2 the toolbar names the Today line and the line is drawn.
      G3 drag-to-pan scrolls the chart background horizontally.
      G4 dragging a predecessor moves its successors (auto-cascade) and the
         Kanban card shows the new date.
@@ -202,6 +202,9 @@ for (let i = 0; i < 20; i++) {
         const gh = document.querySelector('.gh');
         const gc = document.getElementById('gantt-chart');
         return {
+          rowDelta:
+            document.querySelector('#gantt-labels .gr').getBoundingClientRect().top -
+            gc.querySelector('.gr').getBoundingClientRect().top,
           ghPos: getComputedStyle(gh).position,
           ghZ: getComputedStyle(gh).zIndex,
           ghTop: Math.round(gh.getBoundingClientRect().top),
@@ -225,6 +228,9 @@ for (let i = 0; i < 20; i++) {
             requestAnimationFrame(() =>
               resolve({
                 ghTop: Math.round(gh.getBoundingClientRect().top),
+                rowDelta:
+                  gl.querySelector('.gr').getBoundingClientRect().top -
+                  gc.querySelector('.gr').getBoundingClientRect().top,
                 glScrollTop: gl.scrollTop,
                 gcScrollTop: gc.scrollTop,
                 ghH: gh.offsetHeight
@@ -243,13 +249,15 @@ for (let i = 0; i < 20; i++) {
         { before, scrolled }
       );
       check(
-        'G1 the label column follows the rows (offset by the header)',
+        'G1 activity labels align with the timeline before and after scrolling',
         scrolled.gcScrollTop > 0 &&
-          Math.abs(scrolled.glScrollTop - (scrolled.gcScrollTop - scrolled.ghH)) <= 1,
+          Math.abs(before.rowDelta) < 1 &&
+          Math.abs(scrolled.rowDelta) < 1 &&
+          Math.abs(scrolled.glScrollTop - scrolled.gcScrollTop) <= 1,
         scrolled
       );
       check(
-        'G2 the toolbar names the red Today line and the line is drawn',
+        'G2 the toolbar names the Today line and the line is drawn',
         before.todayKey && before.todayLine,
         { key: before.todayKey, line: before.todayLine }
       );
@@ -280,6 +288,50 @@ for (let i = 0; i < 20; i++) {
         'G3 drag-to-pan scrolls the chart background',
         panAfter.left > panBefore + 40 && panAfter.ghTop === before.gcTop && !panAfter.panning,
         { panBefore, panAfter, cursor: before.cursor }
+      );
+      await page.setViewportSize({ width: 390, height: 844 });
+      await page.locator('#schedule-today').click({ timeout: 5000 });
+      const phone = await page.evaluate(() => {
+        const chart = document.getElementById('gantt-chart');
+        const labels = document.getElementById('gantt-labels');
+        return {
+          delta:
+            labels.querySelector('.gr').getBoundingClientRect().top -
+            chart.querySelector('.gr').getBoundingClientRect().top,
+          visible: chart.clientWidth > 120 && labels.clientWidth > 100,
+          centered:
+            Math.abs(
+              chart.querySelector('.gantt-today').offsetLeft -
+                chart.scrollLeft -
+                chart.clientWidth / 2
+            ) < 2,
+          collapsed: document.getElementById('schedule-tools').offsetHeight === 0
+        };
+      });
+      check(
+        'G1 phone keeps both panes aligned and Today in view',
+        phone.visible && phone.centered && Math.abs(phone.delta) < 1,
+        phone
+      );
+      await page.locator('#panel-gantt .work-toggle').click({ timeout: 5000 });
+      check(
+        'G2 phone tools expand on demand',
+        phone.collapsed && (await page.locator('#schedule-tools').isVisible()),
+        phone
+      );
+      await page.evaluate(() => MMGR.Nav.go({ panel: 'kan' }));
+      await page.locator('.board-jump [aria-controls="col-dn"]').click({ timeout: 5000 });
+      await delay(350);
+      check(
+        'G3 phone can reach Completed without moving tasks',
+        await page.evaluate(() => {
+          const lane = document.getElementById('col-dn');
+          return (
+            document.activeElement === lane &&
+            lane.getBoundingClientRect().right <= innerWidth &&
+            document.querySelectorAll('#kc-todo .kc').length === 20
+          );
+        })
       );
       check('G1-G3 no page error', errors.length === 0, errors);
       await ctx.close();
