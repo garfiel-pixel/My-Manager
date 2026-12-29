@@ -628,9 +628,13 @@ var MMGR = window.MMGR || {};
     els.pop.style.maxHeight = Math.max(200, vh - top - 12) + 'px';
   }
   window.addEventListener('resize', function () {
-    if (!state.open) return;
+    if (!state.open) {
+      return;
+    }
     var bell = document.querySelector('[data-team-bell]');
-    if (bell) placePanel(bell);
+    if (bell) {
+      placePanel(bell);
+    }
   });
   function closePanel() {
     if (!els.pop) {

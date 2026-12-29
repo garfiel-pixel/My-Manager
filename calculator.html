@@ -857,20 +857,28 @@
           <div class="bcp-brand-grid">
             <div class="bcp-brand-logo">
               <img id="calc-logo-preview" alt="Business logo preview" hidden>
+              <label for="calc-logo-file">Business logo</label>
               <input type="file" id="calc-logo-file" accept="image/*" aria-label="Choose a logo image">
               <button type="button" class="btn btn-n btn-s" id="calc-logo-remove" data-action="calcLogoRemove" hidden>Remove logo</button>
               <span class="bcp-logo-note" id="calc-logo-note" role="status"></span>
             </div>
             <div class="bcp-brand-fields">
-              <input type="text" id="calc-brand-name" maxlength="60" placeholder="Business name (was on the export row)" aria-label="Business name">
-              <input type="text" id="calc-brand-phone" maxlength="40" placeholder="Phone" aria-label="Business phone number">
-              <input type="text" id="calc-brand-email" maxlength="80" placeholder="Email" aria-label="Business email address">
-              <input type="text" id="calc-brand-addr" maxlength="120" placeholder="Address" aria-label="Business address">
-              <input type="text" id="calc-brand-trn" maxlength="40" placeholder="TRN / registration no. (optional)" aria-label="TRN or registration number (optional)">
+              <label for="calc-brand-name">Business name</label>
+              <input type="text" id="calc-brand-name" maxlength="60">
+              <label for="calc-brand-phone">Business phone number</label>
+              <input type="text" id="calc-brand-phone" maxlength="40">
+              <label for="calc-brand-email">Business email address</label>
+              <input type="text" id="calc-brand-email" maxlength="80">
+              <label for="calc-brand-addr">Business address</label>
+              <input type="text" id="calc-brand-addr" maxlength="120">
+              <label for="calc-brand-trn">TRN or registration number (optional)</label>
+              <input type="text" id="calc-brand-trn" maxlength="40">
             </div>
             <div class="bcp-brand-sig">
-              <input type="text" id="calc-brand-signame" maxlength="60" placeholder="Signature - full name" aria-label="Signature: full name">
-              <input type="text" id="calc-brand-sigtitle" maxlength="60" placeholder="Signature - title (e.g. Managing Director)" aria-label="Signature: job title">
+              <label for="calc-brand-signame">Signatory name</label>
+              <input type="text" id="calc-brand-signame" maxlength="60">
+              <label for="calc-brand-sigtitle">Signatory job title</label>
+              <input type="text" id="calc-brand-sigtitle" maxlength="60">
             </div>
           </div>
         </div>

@@ -16516,7 +16516,7 @@ body.dark-mode .bcp-ico-moon {
   border-radius: var(--radius);
   color: var(--text);
   padding: 7px 10px;
-  font-size: 0.82rem;
+  font-size: 0.875rem;
   font-family: inherit;
 }
 .bcp-sheets-bar input:focus {
@@ -16531,7 +16531,7 @@ body.dark-mode .bcp-ico-moon {
   border-radius: var(--radius);
   color: var(--text);
   padding: 7px 10px;
-  font-size: 0.8rem;
+  font-size: 0.875rem;
   font-family: inherit;
 }
 .bcp-sheet-row {
@@ -16700,7 +16700,7 @@ body.dark-mode .bcp-run[data-action='calcRun']:focus-visible {
   border: 1px solid var(--border);
   border-radius: 10px;
   padding: 10px 12px;
-  font-size: 0.82rem;
+  font-size: 0.875rem;
   min-width: 0;
   margin-bottom: 8px;
 }
@@ -17290,23 +17290,16 @@ html.mmgr-tour-active .bcp-tour-nudge {
 }
 .set-name {
   display: block;
-  font-size: 0.8rem;
+  font-size: 0.92rem;
   font-weight: 600;
-  color: var(--slate);
-  letter-spacing: 0.02em;
+  color: var(--text);
 }
 .set-hint {
   display: block;
   color: var(--slate);
-  /* NO opacity. The 0.82 that used to be here composited --slate (#666666)
-     down to #828282 on a white card, which is 3.84:1 at this 0.74rem size -
-     under AA for body text, and axe caught it on every setting hint on the
-     calculator (measured-manual, tax-toggle, on-cost). --slate alone is
-     5.74:1 on white and 5.5:1 on the dark card, so the hint stays quiet by
-     size and colour rather than by being made see-through. */
-  font-size: 0.74rem;
-  line-height: 1.45;
-  margin-top: 2px;
+  font-size: 0.875rem;
+  line-height: 1.5;
+  margin-top: 4px;
 }
 .set-row > .tgl {
   flex-shrink: 0;
@@ -17605,6 +17598,9 @@ html.mmgr-tour-active .bcp-tour-nudge {
   margin-top: 4px;
 }
 /* W3 business details card + document-row inputs. */
+#calc-brand-card {
+  scroll-margin-top: calc(var(--bcp-topbar-h, 88px) + 16px);
+}
 .bcp-brand-body {
   margin-top: 10px;
 }
@@ -17613,9 +17609,25 @@ html.mmgr-tour-active .bcp-tour-nudge {
 }
 .bcp-brand-grid {
   display: grid;
-  grid-template-columns: minmax(180px, 240px) 1fr 1fr;
+  grid-template-columns: minmax(180px, 240px) repeat(2, minmax(0, 1fr));
   gap: 14px;
   align-items: start;
+}
+.bcp-brand-grid label {
+  font-size: 0.9rem;
+  font-weight: 600;
+  color: var(--text);
+}
+.bcp-brand-grid input + label {
+  margin-top: 8px;
+}
+.bcp-brand-grid input[type='text'] {
+  min-height: 44px;
+  font-size: 1rem;
+  background: var(--tile-bg);
+}
+.bcp-brand-grid > div {
+  min-width: 0;
 }
 .bcp-brand-logo {
   display: flex;
@@ -17632,8 +17644,8 @@ html.mmgr-tour-active .bcp-tour-nudge {
   padding: 4px;
 }
 .bcp-brand-logo input[type='file'] {
-  font-size: 0.78rem;
-  max-width: 220px;
+  font-size: 0.875rem;
+  max-width: 100%;
 }
 .bcp-logo-note {
   font-size: 0.75rem;
@@ -17831,12 +17843,12 @@ html.mmgr-tour-active .bcp-tour-nudge {
   border: 1px solid var(--border);
   border-radius: 10px;
   padding: 8px 12px;
-  font-size: 0.82rem;
+  font-size: 0.875rem;
   min-width: 0;
 }
 .calc-hist-date {
   color: var(--slate);
-  font-size: 0.72rem;
+  font-size: 0.875rem;
   min-width: 74px;
 }
 .calc-hist-work {
