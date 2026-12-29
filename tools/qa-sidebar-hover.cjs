@@ -161,8 +161,11 @@ async function stripBox(page, index) {
     else bad('focus-opens', 'focusing a strip icon did not open the rail');
 
     await page.waitForTimeout(350);
-    if (await page.locator('#db-sidebar a[href="/admin"]:focus').count()) ok('settings-focus');
-    else bad('settings-focus', 'the Settings link lost focus during expansion');
+    if (await page.locator('#db-sidebar a[href="/admin"]:focus').count()) {
+      ok('settings-focus');
+    } else {
+      bad('settings-focus', 'the Settings link lost focus during expansion');
+    }
 
     // Escape closes it.
     await page.keyboard.press('Escape');
