@@ -248,3 +248,36 @@ var MMGR = window.MMGR || {};
   motion.addEventListener('change', configure);
   configure();
 })();
+
+// The launcher's document listener opens the overlay, hiding the icon strip.
+// At the end of bubbling, focus its matching link before the browser drops
+// focus to the body. Leave touch navigation and pinned panels alone.
+window.addEventListener('focusin', function followLauncherShortcut(event) {
+  const icon = event.target.closest('#sidebar-icons [data-nav]');
+  if (!icon || !document.body.classList.contains('rail-hover-open')) {
+    return;
+  }
+  const destinations = {
+    dashboard: 'a[href="#top"]',
+    projects: 'a[href="#grid"]',
+    calculator: 'a[href="/calculator"]',
+    admin: 'a[href="/admin"]',
+    cloud: '[data-rail-toggle="rail-cloud-list"]',
+    backup: '[data-rail-toggle="rail-backup"]',
+    customize: '[data-nav="customize"]',
+    account: '#rail-user button',
+    signin: '#rail-user button'
+  };
+  const selector = destinations[icon.dataset.nav];
+  const target = selector && document.querySelector('#db-sidebar ' + selector);
+  const group = target && target.closest('.db-g-body');
+  if (group && !target.getClientRects().length) {
+    const toggle = document.querySelector('[data-rail-toggle="' + group.id + '"]');
+    if (toggle) {
+      toggle.click();
+    }
+  }
+  if (target) {
+    target.focus();
+  }
+});
