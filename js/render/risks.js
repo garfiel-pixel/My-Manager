@@ -315,7 +315,8 @@ var MMGR = window.MMGR || {};
       (width ? ' style="min-width:' + width + 'px"' : '') +
       '>';
     body.innerHTML = rows
-      .map(({ r, i }) => {
+      .map(({ r, i: sourceIndex }) => {
+        const i = U.escapeHtml(String(sourceIndex));
         const cls = riskRowClass(r);
         const late = hasLateTask(r, tasks);
         const taskOpts =
