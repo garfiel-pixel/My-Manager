@@ -1643,6 +1643,20 @@ var MMGR = window.MMGR || {};
   // ever touch the sections that editor is granted. Never toasts; failures
   // land quietly in the drawer status line and are retried on the next edit
   // cycle. Zero-throw like the rest of the module.
+  let retryTimer;
+  let retryCount = 0;
+  function retryTransientSave(project, delay) {
+    if (retryCount >= 4 || getSyncMode() === 'manual') {
+      return;
+    }
+    const wait = Math.max(5000 * 2 ** retryCount++, Number(delay) * 1000 || 0);
+    clearTimeout(retryTimer);
+    retryTimer = setTimeout(function () {
+      if (project === pid() && _pushFailed && navigator.onLine !== false) {
+        void autoSaveToCloud();
+      }
+    }, wait);
+  }
   let _autoBusy = false;
   async function autoSaveToCloud(opts) {
     const cred = activeCredential();
@@ -1679,6 +1693,7 @@ var MMGR = window.MMGR || {};
     }
     const generation = editGeneration;
     const project = pid();
+    clearTimeout(retryTimer);
     _autoBusy = true;
     _settlePush(true, false);
     try {
@@ -1736,12 +1751,16 @@ var MMGR = window.MMGR || {};
           }
         } // stale credential - drop the link
         _settlePush(false, !!activeCredential());
+        if (res.status === 429 || res.status >= 500) {
+          retryTransientSave(project, res.headers.get('Retry-After'));
+        }
         setStatus('Auto cloud backup failed , open Cloud Backup and Save manually.', 'err:quiet'); // background path - the dirty indicator already flags it; a toast on every failed auto-save would spam
         return false;
       }
       if (data.savedAt) {
         setLastSeen(data.savedAt);
       }
+      retryCount = 0;
       acknowledgeSave(state, data);
       if (generation !== editGeneration && project === pid()) {
         return Promise.resolve().then(function () {
@@ -1751,7 +1770,7 @@ var MMGR = window.MMGR || {};
       _settlePush(false, false);
       return true;
     } catch (e) {
-      // offline / Worker unavailable , retry on the next edit cycle
+      retryTransientSave(project);
       _settlePush(false, !!activeCredential());
       return false;
     } finally {

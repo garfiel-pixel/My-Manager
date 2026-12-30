@@ -4783,15 +4783,18 @@ var MMGR = window.MMGR || {};
       if (!shift) {
         continue;
       }
-      const label = bar.nextElementSibling;
-      for (const el of [bar, label?.matches('.gb-ms-label') ? label : null]) {
-        if (!el) {
-          continue;
-        }
-        el.style.translate = shift + 'px 0';
-        el.classList.add('schedule-preview');
-        d.preview.push(el);
+      translatePreview(d, bar, shift);
+    }
+  }
+  function translatePreview(d, bar, shift) {
+    const label = bar.nextElementSibling;
+    for (const el of [bar, label?.matches('.gb-ms-label') ? label : null]) {
+      if (!el) {
+        continue;
       }
+      el.style.translate = shift + 'px 0';
+      el.classList.add('schedule-preview');
+      d.preview.push(el);
     }
   }
   function ganttDragMove(e) {

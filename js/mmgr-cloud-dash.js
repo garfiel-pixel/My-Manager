@@ -1,47 +1,4 @@
 /* global MMGR */
-// Keep the hit target in reach. Event delegation also covers a late empty state.
-(function () {
-  const motion = matchMedia(
-    '(hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference)'
-  );
-  let active;
-  function reset() {
-    if (active) {
-      active.style.translate = '';
-    }
-    active = null;
-  }
-  document.addEventListener(
-    'pointermove',
-    function (e) {
-      if (
-        !motion.matches ||
-        e.pointerType !== 'mouse' ||
-        document.documentElement.dataset.perf === 'on'
-      ) {
-        reset();
-        return;
-      }
-      const next = e.target.closest('.db-new-project, .first-project');
-      if (next !== active) {
-        reset();
-      }
-      if (!next) {
-        return;
-      }
-      active = next;
-      const r = next.getBoundingClientRect();
-      next.style.translate =
-        (e.clientX - r.left - r.width / 2) * 0.055 +
-        'px ' +
-        (e.clientY - r.top - r.height / 2) * 0.1 +
-        'px';
-    },
-    { passive: true }
-  );
-  document.addEventListener('pointerleave', reset);
-  window.addEventListener('blur', reset);
-})();
 /* SHARED CLOUD-LIST READ (owner report 2026-12-26): the launcher's sync
    chips and this dashboard's project cards both read GET /api/cloud/projects
    on the same boot, and user-changed reads it again - three identical
@@ -1878,4 +1835,47 @@
     initGridPager();
     loadDeletedProjects();
   }
+})();
+// Keep the hit target in reach. Event delegation also covers a late empty state.
+(function () {
+  const motion = matchMedia(
+    '(hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference)'
+  );
+  let active;
+  function reset() {
+    if (active) {
+      active.style.translate = '';
+    }
+    active = null;
+  }
+  document.addEventListener(
+    'pointermove',
+    function (e) {
+      if (
+        !motion.matches ||
+        e.pointerType !== 'mouse' ||
+        document.documentElement.dataset.perf === 'on'
+      ) {
+        reset();
+        return;
+      }
+      const next = e.target.closest('.db-new-project, .first-project');
+      if (next !== active) {
+        reset();
+      }
+      if (!next) {
+        return;
+      }
+      active = next;
+      const r = next.getBoundingClientRect();
+      next.style.translate =
+        (e.clientX - r.left - r.width / 2) * 0.055 +
+        'px ' +
+        (e.clientY - r.top - r.height / 2) * 0.1 +
+        'px';
+    },
+    { passive: true }
+  );
+  document.addEventListener('pointerleave', reset);
+  window.addEventListener('blur', reset);
 })();

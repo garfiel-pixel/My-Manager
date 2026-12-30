@@ -105,8 +105,8 @@ var MMGR = window.MMGR || {};
   // still be able to remove a photo to free quota, while the Add button stays
   // visible and explains the upgrade instead of disappearing.
   function roleCanEdit() {
-    var membership = C._activeCredential ? C._activeCredential() : null;
-    if ((membership && membership.teamRole === 'client') || _role === 'client') {
+    var cred = C._activeCredential ? C._activeCredential() : null;
+    if ((cred && cred.teamRole === 'client') || _role === 'client') {
       return false;
     }
     if (_roleCanUpload) {
@@ -115,7 +115,6 @@ var MMGR = window.MMGR || {};
     if (_canUpload === false) {
       return false;
     }
-    var cred = C._activeCredential ? C._activeCredential() : null;
     if (!cred) {
       return false;
     }
@@ -258,7 +257,7 @@ var MMGR = window.MMGR || {};
           retryAt = Date.now() + wait * 1000;
           msg = 'Photo refresh paused. Retrying in ' + wait + ' seconds.';
           retryTimer = setTimeout(
-            function () {
+            function retryVisibleGallery() {
               if ($('panel-photos')?.classList.contains('active')) {
                 fetchPhotos();
               }
@@ -981,7 +980,7 @@ var MMGR = window.MMGR || {};
       .catch(function () {
         /* Keep placeholder until the next read. */
       })
-      .finally(function () {
+      .finally(function releaseThumbnail() {
         loadingThumbs.delete(photo.id);
       });
   }

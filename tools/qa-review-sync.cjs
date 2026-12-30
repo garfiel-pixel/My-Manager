@@ -24,14 +24,6 @@ const assert = require('node:assert/strict');
       () => window.MMGR?.Cloud?.autoSaveToCloud && document.querySelector('.panel.active')
     );
     await page.waitForTimeout(1200);
-    console.log(
-      'boot',
-      await page.evaluate(() => [
-        location.href,
-        document.querySelector('.panel.active').id,
-        history.state
-      ])
-    );
     await page.evaluate(() => MMGR.Render.showSection('dash'));
     console.log('nav', page.url());
     await page.reload();
@@ -93,29 +85,8 @@ const assert = require('node:assert/strict');
     assert.equal(result.failed.failed, true);
     await page.evaluate(() => document.querySelector('[data-action=openDrw]').click());
     await page.waitForTimeout(500);
-    console.log(
-      'drawer',
-      await page.evaluate(() => [
-        document.querySelector('#db-ctrl').className,
-        ...Array.from(document.querySelectorAll('[data-jump]'), e => e.dataset.jump)
-      ])
-    );
     await page.evaluate(() => document.querySelector('.settings-index [data-jump=help]')?.click());
     await page.waitForTimeout(600);
-    console.log(
-      'geom',
-      await page.evaluate(() =>
-        ['drw', 'db-ctrl'].map(id => {
-          let el = document.getElementById(id);
-          return [
-            el.getBoundingClientRect().bottom,
-            el.scrollHeight,
-            el.clientHeight,
-            el.scrollTop
-          ];
-        })
-      )
-    );
     assert.equal(await page.locator('#drw').evaluate(el => el.getBoundingClientRect().bottom), 842);
   } finally {
     await browser.close();
