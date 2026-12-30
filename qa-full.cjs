@@ -897,20 +897,104 @@ async function pickPort(start) {
 
   // ---- GAP 18: dirty indicator + backup flow ----
   await check(
-    '21 dirty: shows Not backed up on fresh profile',
+    '21 dirty: shows Saved on this device on fresh profile',
     `(function(){return {val: document.getElementById('dirty-ind').classList.contains('on')};})()`
   );
   await ev(`MMGR.App.saveProjectFile();`);
   await delay(400);
   await check(
-    '21b dirty: clears after file backup + watermark set',
-    `(function(){var s=MMGR.State.getState();return {val: !document.getElementById('dirty-ind').classList.contains('on') && !!s.lastBackedUpAt};})()`
+    '21b dirty: shows Backed up after file backup + watermark set',
+    `(function(){var el=document.getElementById('dirty-ind');var s=MMGR.State.getState();return {val: el.classList.contains('on') && el.classList.contains('ci-backed') && /Backed up/.test(el.textContent) && !!s.lastBackedUpAt};})()`
   );
   await ev(`MMGR.State.updateState(function(s){s.userName='G';});`);
   await delay(200);
   await check(
-    '21c dirty: returns on next edit',
-    `(function(){return {val: document.getElementById('dirty-ind').classList.contains('on')};})()`
+    '21c dirty: returns to Saved on this device on next edit',
+    `(function(){var el=document.getElementById('dirty-ind');return {val: el.classList.contains('on') && !el.classList.contains('ci-backed') && /Saved on this device/.test(el.textContent)};})()`
+  );
+  // Post-release backup audit: a linked project only reads "Synced to cloud"
+  // after the server confirms the push; offline / pending / failed each have
+  // their own honest state (stubbed here, restored in finally).
+  await check(
+    '21d dirty: linked chip goes Syncing -> Sync needs attention -> Synced to cloud',
+    `(function(){
+      var AB = MMGR.AppBackup, C = MMGR.Cloud;
+      var origLinked = AB.cloudLinked, origPush = C._pushState;
+      var el = document.getElementById('dirty-ind');
+      var out = {};
+      try {
+        AB.cloudLinked = function(){ return true; };
+        C._pushState = function(){ return {pending:true, failed:false}; };
+        MMGR.Render.renderDirtyIndicator();
+        out.pending = el.textContent;
+        out.pendingCls = el.classList.contains('ci-cloud');
+        C._pushState = function(){ return {pending:false, failed:true}; };
+        MMGR.Render.renderDirtyIndicator();
+        out.failed = el.textContent;
+        out.failedCls = el.classList.contains('ci-cloud');
+        C._pushState = function(){ return {pending:false, failed:false}; };
+        MMGR.Render.renderDirtyIndicator();
+        out.synced = el.textContent;
+        out.syncedCls = el.classList.contains('ci-cloud');
+      } finally {
+        AB.cloudLinked = origLinked;
+        C._pushState = origPush;
+        MMGR.Render.renderDirtyIndicator();
+      }
+      return {val: out.pending === 'Syncing' && out.pendingCls && out.failed === 'Sync needs attention' && !out.failedCls && out.synced === 'Synced to cloud' && out.syncedCls, out: out};
+    })()`
+  );
+  await check(
+    '21e dirty: linked chip shows Offline, saved here when the browser is offline',
+    `(function(){
+      var AB = MMGR.AppBackup, C = MMGR.Cloud;
+      var origLinked = AB.cloudLinked, origPush = C._pushState;
+      var el = document.getElementById('dirty-ind');
+      var out = {};
+      try {
+        Object.defineProperty(navigator, 'onLine', {configurable:true, get:function(){ return false; }});
+        AB.cloudLinked = function(){ return true; };
+        C._pushState = function(){ return {pending:false, failed:false}; };
+        MMGR.Render.renderDirtyIndicator();
+        out.text = el.textContent;
+        out.cls = el.classList.contains('ci-cloud');
+      } finally {
+        delete navigator.onLine;
+        AB.cloudLinked = origLinked;
+        C._pushState = origPush;
+        MMGR.Render.renderDirtyIndicator();
+      }
+      return {val: out.text === 'Offline, saved here' && !out.cls, out: out};
+    })()`
+  );
+  await check(
+    '21f dirty: Saved on this device vs Backed up to Drive only when a confirmed Drive backup covers the edit',
+    `(function(){
+      var el = document.getElementById('dirty-ind');
+      var out = {};
+      var orig = MMGR.GoogleAuth.getLastAutoBackup;
+      try {
+        MMGR.State.updateState(function(st){ st.lastBackedUpAt = ''; });
+        var s = MMGR.State.getState();
+        MMGR.GoogleAuth.getLastAutoBackup = function(){ return ''; };
+        MMGR.Render.renderDirtyIndicator();
+        out.local = el.textContent;
+        out.localCls = el.classList.contains('ci-drive') || el.classList.contains('ci-backed');
+        var after = new Date(new Date(s.updatedAt).getTime() + 60000).toISOString();
+        MMGR.GoogleAuth.getLastAutoBackup = function(){ return after; };
+        MMGR.Render.renderDirtyIndicator();
+        out.drive = el.textContent;
+        out.driveCls = el.classList.contains('ci-drive');
+        var before = new Date(new Date(s.updatedAt).getTime() - 60000).toISOString();
+        MMGR.GoogleAuth.getLastAutoBackup = function(){ return before; };
+        MMGR.Render.renderDirtyIndicator();
+        out.stale = el.textContent;
+      } finally {
+        MMGR.GoogleAuth.getLastAutoBackup = orig;
+        MMGR.Render.renderDirtyIndicator();
+      }
+      return {val: out.local === 'Saved on this device' && !out.localCls && out.drive === 'Backed up to Drive' && out.driveCls && out.stale === 'Saved on this device', out: out};
+    })()`
   );
 
   // ---- GAP 19: Focus Mode ----

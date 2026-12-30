@@ -77,9 +77,19 @@ var MMGR = window.MMGR || {};
     if (_cloudAutoTimer) {
       clearTimeout(_cloudAutoTimer);
     }
+    // Post-release backup audit: the header chip reports "Syncing" from the
+    // moment an edit schedules a push until the server confirms it, instead
+    // of keeping "Synced to cloud" during the debounce window.
+    const C = window.MMGR.Cloud;
+    if (C && C._markPendingSync) {
+      try {
+        C._markPendingSync();
+      } catch (e) {
+        /* indicator is best-effort */
+      }
+    }
     _cloudAutoTimer = setTimeout(function () {
       _cloudAutoTimer = null;
-      const C = window.MMGR.Cloud;
       if (C && C.autoSaveToCloud && !cloudReadOnly()) {
         try {
           C.autoSaveToCloud();
@@ -109,6 +119,37 @@ var MMGR = window.MMGR || {};
     }
   }
   window.addEventListener('pagehide', flushCloudAutoSave);
+
+  // Post-release backup audit: connection changes re-render the header chip
+  // (offline never claims "Synced to cloud") and a pending or failed cloud
+  // push retries as soon as the browser is back online, without waiting for
+  // another edit.
+  function onConnectionChange() {
+    if (ns.Render && ns.Render.renderDirtyIndicator) {
+      try {
+        ns.Render.renderDirtyIndicator();
+      } catch (e) {
+        /* indicator is best-effort */
+      }
+    }
+    if (typeof navigator !== 'undefined' && navigator.onLine === false) {
+      return;
+    }
+    const C = window.MMGR.Cloud;
+    if (!C || !cloudLinked() || cloudReadOnly() || !C.autoSaveToCloud) {
+      return;
+    }
+    const st = C._pushState ? C._pushState() : null;
+    if (st && (st.pending || st.failed)) {
+      try {
+        Promise.resolve(C.autoSaveToCloud()).catch(function () {});
+      } catch (e) {
+        /* never throws */
+      }
+    }
+  }
+  window.addEventListener('online', onConnectionChange);
+  window.addEventListener('offline', onConnectionChange);
 
   function bkToggle() {
     const pop = $('bk-pop');
@@ -164,7 +205,18 @@ var MMGR = window.MMGR || {};
     } else if (linked && C.getECode()) {
       el.textContent = 'Your permitted edits sync automatically for owner review.';
     } else if (linked) {
-      el.textContent = 'Edits sync automatically. You can also save now.';
+      const st = C._pushState ? C._pushState() : { pending: false, failed: false };
+      if (typeof navigator !== 'undefined' && navigator.onLine === false) {
+        el.textContent =
+          'You are offline. Edits are saved on this device and sync when you reconnect.';
+      } else if (st.failed) {
+        el.textContent =
+          'The last cloud sync did not complete. Edits stay safe on this device and retry when connected.';
+      } else if (st.pending) {
+        el.textContent = 'Saving changes to the cloud copy. You can also save now.';
+      } else {
+        el.textContent = 'Edits sync automatically. You can also save now.';
+      }
     } else {
       el.textContent = 'Link this project to your account to sync edits across devices.';
     }

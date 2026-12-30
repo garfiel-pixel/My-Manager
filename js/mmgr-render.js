@@ -2061,16 +2061,21 @@ var MMGR = window.MMGR || {};
   }
 
   // ---- Dirty Indicator ----
-  // OWNER 2026-08-15: THREE states, driven by the cloud link + the FILE-
-  // backup watermark (state.lastBackedUpAt, stamped by saveProjectFile).
-  //   1. Cloud-linked (Cloud.getCode()) -> GREEN "Cloud backed up" chip
-  //      the durable backup lives in the cloud and auto-syncs as the user
-  //      works, so the alarming amber state is replaced entirely. Casual
-  //      users who just add a task no longer get the "huh?" trigger.
-  //   2. Not linked + never file-backed-up -> amber "Not backed up", with
-  //      softened copy: autosave already keeps changes safe in this browser;
-  //      a file backup is optional, save one whenever you're ready.
-  //   3. Not linked + file-backed-up -> indicator hidden (clean).
+  // OWNER 2026-08-15, updated by the post-release backup audit (2026-12-29):
+  // states are driven by the cloud link + the FILE-backup watermark
+  // (state.lastBackedUpAt, stamped by saveProjectFile) + the confirmed
+  // Google Drive backup watermark + the live cloud push state.
+  //   1. Save failed -> amber "Not saved" (outranks everything).
+  //   2. Cloud-linked manual sync -> "Changes waiting" / "Manual sync".
+  //   3. Cloud-linked -> "Viewing cloud copy" (read-only), "Offline, saved
+  //      here", "Sync needs attention" (last push failed), "Syncing"
+  //      (pending/in flight), or GREEN "Synced to cloud" only once the
+  //      server confirmed the latest push.
+  //   4. Not linked + file backup covers latest edit -> green "Backed up".
+  //   5. Not linked + confirmed Drive backup covers latest edit -> green
+  //      "Backed up to Drive".
+  //   6. Otherwise -> amber "Saved on this device" (calm, accurate: autosave
+  //      already keeps changes in this browser; a backup is optional).
   // ---- Project status chip (Wave 2, owner 2026-11-10) ---------------------
   // state.status is the workspace truth. The launcher card reads the registry
   // record, so this render mirrors the value into mmgr_admin_projects /
@@ -2169,6 +2174,22 @@ var MMGR = window.MMGR || {};
       const signedIn = !!(G && G.isSignedIn && G.isSignedIn());
       bkSi.hidden = linked || signedIn;
     }
+    // Google Drive backup watermark (post-release backup audit): written only
+    // after backupToDrive() confirmed a file id from Google, so it is a
+    // provider-confirmed timestamp. Compared with state.updatedAt (both this
+    // device's clock) to tell whether the current edits are inside that
+    // backup.
+    let driveLast = '';
+    try {
+      const G = window.MMGR && window.MMGR.GoogleAuth;
+      if (G && typeof G.getLastAutoBackup === 'function') {
+        driveLast = String(G.getLastAutoBackup() || '');
+      }
+    } catch (e) {
+      driveLast = '';
+    }
+    const driveTime = driveLast ? new Date(driveLast).getTime() : NaN;
+    const driveValid = Number.isFinite(driveTime);
     let backedUp = false;
     // Wave 2 (owner 2026-11-10): a MANUAL project is linked but deliberately
     // not live - the chip must not claim "Synced to cloud" while changes sit
@@ -2191,6 +2212,8 @@ var MMGR = window.MMGR || {};
     // the save, nothing else this chip could say is true (audit 2026-11-29).
     if (ns.State.saveFailed && ns.State.saveFailed()) {
       ind.classList.remove('ci-cloud');
+      ind.classList.remove('ci-backed');
+      ind.classList.remove('ci-drive');
       ind.classList.add('on');
       ind.innerHTML = 'Not saved';
       ind.setAttribute(
@@ -2198,6 +2221,8 @@ var MMGR = window.MMGR || {};
         'This browser refused the save, so your latest changes are only in memory and will be lost if you close the tab. Free some space (or leave private browsing) and they retry automatically. Export a .json backup to be safe.'
       );
     } else if (linked && manualSync) {
+      ind.classList.remove('ci-backed');
+      ind.classList.remove('ci-drive');
       ind.classList.add('on', 'ci-cloud');
       ind.innerHTML = waiting ? 'Changes waiting' : 'Manual sync';
       ind.setAttribute(
@@ -2207,56 +2232,135 @@ var MMGR = window.MMGR || {};
           : 'Manual cloud sync: nothing is published until you close a snapshot. Click for backup options.'
       );
     } else if (linked) {
-      // B3 (owner 2026-09-17): dot + word, no icon - the CSS ::before draws
-      // the green dot (same .sdot convention as the dashboard stats).
-      // OWNER 2026-09-19 (two-way sync): the link is a live SYNC, not a one
-      // time backup - local edits flow up (debounced auto-save) and cloud
-      // edits flow down (the pull watcher). Say exactly that.
+      // Post-release backup audit: a linked project is only "Synced to cloud"
+      // once the server has confirmed the latest push. Offline, a failed
+      // push, or a push still waiting for the debounce/timer each get their
+      // own honest state instead of the old unconditional green claim.
       const viewOnly = ns.scope === 'readonly' || ns.AppBackup.cloudReadOnly();
-      ind.classList.add('on', 'ci-cloud');
-      ind.innerHTML = viewOnly ? 'Viewing cloud copy' : 'Synced to cloud';
-      ind.setAttribute(
-        'title',
-        viewOnly
-          ? 'You are viewing this project through a read-only cloud code - it refreshes from the cloud automatically. Click for backup options.'
-          : 'This project is synced with its cloud copy: edits here flow up automatically, and edits saved elsewhere flow down. Click for backup options (cloud or a portable .json file).'
-      );
-    } else {
-      ind.classList.remove('ci-cloud');
-      backedUp = !!(s.lastBackedUpAt && s.updatedAt && s.lastBackedUpAt >= s.updatedAt);
-      if (!backedUp) {
-        ind.classList.add('on');
-        ind.innerHTML = 'Not backed up';
+      const offline = typeof navigator !== 'undefined' && navigator.onLine === false;
+      const pushSt = C && C._pushState ? C._pushState() : { pending: false, failed: false };
+      ind.classList.add('on');
+      ind.classList.remove('ci-backed');
+      ind.classList.remove('ci-drive');
+      if (viewOnly) {
+        ind.classList.add('ci-cloud');
+        ind.innerHTML = 'Viewing cloud copy';
         ind.setAttribute(
           'title',
-          "Your changes are safe in this browser (autosave). A file backup is optional, save one whenever you're ready, e.g. at the end of a task. Click for backup options."
+          'You are viewing this project through a read-only cloud code - it refreshes from the cloud automatically. Click for backup options.'
+        );
+      } else if (offline) {
+        ind.classList.remove('ci-cloud');
+        ind.innerHTML = 'Offline, saved here';
+        ind.setAttribute(
+          'title',
+          'You are offline. Changes are saved on this device and will sync to the cloud copy when you reconnect. Click for backup options.'
+        );
+      } else if (pushSt.failed) {
+        ind.classList.remove('ci-cloud');
+        ind.innerHTML = 'Sync needs attention';
+        ind.setAttribute(
+          'title',
+          'The last cloud sync did not reach the server. Changes are saved on this device; the app retries when you reconnect or edit again. Click for backup options.'
+        );
+      } else if (pushSt.pending) {
+        ind.classList.add('ci-cloud');
+        ind.innerHTML = 'Syncing';
+        ind.setAttribute(
+          'title',
+          'Changes are saved on this device and are being pushed to the cloud copy. Click for backup options.'
         );
       } else {
-        ind.classList.remove('on');
-        ind.innerHTML = 'Not backed up';
+        ind.classList.add('ci-cloud');
+        ind.innerHTML = 'Synced to cloud';
         ind.setAttribute(
           'title',
-          'Changes save to this browser automatically. Click for backup options (cloud or a .json file).'
+          'This project is synced with its cloud copy: edits here flow up automatically, and edits saved elsewhere flow down. Click for backup options (cloud or a portable .json file).'
+        );
+      }
+    } else {
+      ind.classList.remove('ci-cloud');
+      ind.classList.remove('ci-backed');
+      ind.classList.remove('ci-drive');
+      backedUp = !!(s.lastBackedUpAt && s.updatedAt && s.lastBackedUpAt >= s.updatedAt);
+      const driveCovered = !!(
+        driveValid &&
+        s.updatedAt &&
+        driveTime >= new Date(s.updatedAt).getTime()
+      );
+      if (backedUp) {
+        // Positive file-backup state: only reachable when the backup
+        // watermark is at or after the last edit, so the label always
+        // reflects a real, confirmed backup. The check is the shared sprite
+        // icon (AGENTS rule 7: SVG icons, never an emoji glyph).
+        ind.classList.add('on', 'ci-backed');
+        ind.innerHTML =
+          '<svg class="ico" aria-hidden="true"><use href="css/mmgr-icons.svg#i-check"></use></svg>Backed up';
+        ind.setAttribute(
+          'title',
+          'A .json backup file of this project was saved from this device and no edits have landed since. Changes still save to this browser automatically. Click for backup options (cloud or a .json file).'
+        );
+      } else if (driveCovered) {
+        // Confirmed Google Drive backup that covers the latest edit. Green
+        // dot, no glyph, same quiet positive treatment as the cloud chip.
+        ind.classList.add('on', 'ci-drive');
+        ind.innerHTML = 'Backed up to Drive';
+        ind.setAttribute(
+          'title',
+          'The last Google Drive workspace backup was saved at ' +
+            new Date(driveTime).toLocaleString() +
+            ' and covers the edits in this project. Changes still save to this browser automatically. Click for backup options (cloud or a .json file).'
+        );
+      } else {
+        // Local-only work is saved, not broken: the calm label says where
+        // the data lives instead of an alarming "Not backed up".
+        ind.classList.add('on');
+        ind.innerHTML = 'Saved on this device';
+        ind.setAttribute(
+          'title',
+          "Your changes are saved in this browser automatically. A cloud, Google Drive, or .json file backup is optional, add one whenever you're ready. Click for backup options."
         );
       }
     }
     // Backup popover footer (OWNER 2026-08-15).
     const foot = $('bk-foot');
     if (foot) {
-      foot.textContent = linked
-        ? manualSync
-          ? 'Manual cloud sync: changes stay on this device until you close a snapshot. A .json file copy is optional.'
-          : 'Synced with the cloud copy: edits here and edits saved elsewhere reconcile automatically. A .json file copy is optional.'
-        : backedUp && s.lastBackedUpAt
-          ? 'Last file backup: ' +
-            new Date(s.lastBackedUpAt).toLocaleDateString(undefined, {
-              month: 'short',
-              day: 'numeric',
-              hour: '2-digit',
-              minute: '2-digit'
-            }) +
-            '.'
-          : 'No file backup yet, autosave keeps your changes on this device.';
+      const driveLine = driveValid
+        ? ' Google Drive backup: last saved ' + new Date(driveTime).toLocaleString() + '.'
+        : '';
+      if (linked) {
+        const pushSt = C && C._pushState ? C._pushState() : { pending: false, failed: false };
+        const offline = typeof navigator !== 'undefined' && navigator.onLine === false;
+        let cloudFoot;
+        if (manualSync) {
+          cloudFoot =
+            'Manual cloud sync: changes stay on this device until you close a snapshot. A .json file copy is optional.';
+        } else if (offline) {
+          cloudFoot =
+            'Offline: changes are saved on this device and sync to the cloud copy when you reconnect.';
+        } else if (pushSt.failed) {
+          cloudFoot =
+            'The last cloud sync did not complete. Changes are saved on this device and retry automatically.';
+        } else if (pushSt.pending) {
+          cloudFoot = 'Saving changes to the cloud copy.';
+        } else {
+          cloudFoot =
+            'Synced with the cloud copy: edits here and edits saved elsewhere reconcile automatically. A .json file copy is optional.';
+        }
+        foot.textContent = cloudFoot + driveLine;
+      } else {
+        foot.textContent =
+          (backedUp && s.lastBackedUpAt
+            ? 'Last file backup: ' +
+              new Date(s.lastBackedUpAt).toLocaleDateString(undefined, {
+                month: 'short',
+                day: 'numeric',
+                hour: '2-digit',
+                minute: '2-digit'
+              }) +
+              '.'
+            : 'No file backup yet, autosave keeps your changes on this device.') + driveLine;
+      }
     }
   }
 
