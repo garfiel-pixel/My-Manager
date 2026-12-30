@@ -447,7 +447,7 @@ async function projectRow(env, projectId) {
   return row;
 }
 
-async function resolvePhotoAccess(request, env, projectId) {
+async function resolvePhotoAccess(request, env, projectId, listing = false) {
   // Mirrors handleCloudMeta / handleCloudLoad: resolve who is calling and
   // what they can do. Returns { ok, role, label, scope } or throws a Response.
   const ownerCode = String(request.headers.get('X-Owner-Code') || '').trim();
@@ -572,8 +572,12 @@ async function resolvePhotoAccess(request, env, projectId) {
     scope = viewerAuth.scope || [];
   } else if (clientAuth) {
     role = 'client';
+    scope = Array.isArray(clientAuth.sections) ? clientAuth.sections : [];
   }
 
+  if (!listing && role === 'client' && !scope.includes('photos')) {
+    return { ok: false };
+  }
   return { ok: true, role, label, scope };
 }
 
@@ -844,7 +848,7 @@ export async function handlePhotoList(request, env, projectId) {
     return cloudProjectDeleted();
   }
 
-  const access = await resolvePhotoAccess(request, env, projectId);
+  const access = await resolvePhotoAccess(request, env, projectId, true);
   if (!access.ok) {
     if (access.ok === 'expired') {
       return json({ ok: false, error: 'code_expired', expiresAt: access.expiresAt }, 403);

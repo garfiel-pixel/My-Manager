@@ -132,7 +132,8 @@ const EXACT = {
   // FAB) and the calculator gained its static boot overlay; the old 1.5 KB
   // headroom could not absorb ~10 KB of layout rules, so the raise tracks the
   // real file and leaves ~4.4 KB.
-  'css/mmgr.css': 689000,
+  // Twelve palette variants, matte chat, larger controls and independent Kanban lanes.
+  'css/mmgr.css': 698000,
   // 2026-11-10 (Wave 6): raised 160000 -> 163000 for the sign-in two-column
   // layout, the per-letter MMGRWP hover and the mobile stack.
   // 2026-11-10 (Wave L closeout): raised 163000 -> 166000 for the audience ring

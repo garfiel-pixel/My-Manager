@@ -1593,3 +1593,158 @@ dialog:is(.drive-review, .chat-review, .calc-review)::backdrop {
   min-height: 44px;
   min-width: 96px;
 }
+
+/* Keep the sticky activity cell opaque when overdue rows scroll under it. */
+@media (min-width: 820px) {
+  #panel-wbs .dt tbody tr.overdue td:nth-child(2) {
+    background: color-mix(in srgb, rgb(239 68 68) 5%, var(--card));
+  }
+}
+#panel-kan .kb {
+  overflow-y: hidden;
+  grid-template-rows: minmax(0, 1fr);
+}
+#panel-kan .kb .kcol {
+  min-height: 0;
+  max-height: 68vh;
+}
+#panel-kan .kcol > .kcc {
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior-y: contain;
+}
+body.db-page .db-g[data-rail-toggle] {
+  min-height: 48px;
+  margin: 6px 0 0;
+  width: 100%;
+  font-size: 0.875rem;
+}
+body.db-page .db-g[data-rail-toggle] .ico-caret {
+  width: 20px;
+  height: 20px;
+}
+.team-person.team-person-row {
+  flex-wrap: wrap;
+}
+.team-person-row .team-person-id {
+  flex: 1 1 18rem;
+  overflow-wrap: anywhere;
+}
+.team-person-row .team-role-select {
+  width: auto;
+  min-width: min(10rem, 100%);
+  max-width: 100%;
+}
+.ai-accuracy {
+  text-align: center;
+  color: var(--text);
+  font-size: 0.8125rem;
+  line-height: 1.5;
+  margin: 4px auto;
+}
+#ai-win .ai-bot:not(.ai-actions-card) .ai-bot-body,
+#calc-ai-mount .bcp-ai-msg.ai {
+  background: transparent;
+  border: 0;
+  box-shadow: none;
+}
+#ai-win .ai-composer-row,
+#calc-ai-mount .bcp-ai-composer {
+  background: var(--surface-raised);
+  border: 0;
+  box-shadow: none;
+}
+:is(#ai-win, #calc-ai-mount) :is(.ai-composer-row, .bcp-ai-composer):has(:focus-visible) {
+  outline: 2px solid var(--focus-ring);
+  outline-offset: 2px;
+}
+
+@media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
+  :is(.db-new-project, .first-project) {
+    transition: translate 160ms ease-out;
+  }
+}
+body.db-page:not(.dark-mode) #rail-backup {
+  color: var(--precision-ink);
+  background: var(--precision-paper);
+}
+body.db-page:not(.dark-mode)
+  #rail-backup
+  :is(label, select, .db-btn, .drive-status, .db-auto-lbl, .db-pass) {
+  color: var(--precision-ink);
+  background: var(--precision-paper);
+  opacity: 1;
+}
+#rail-backup select {
+  width: 100%;
+}
+#rail-backup .db-backup-auto {
+  flex-wrap: wrap;
+}
+#rail-backup #drive-auto-interval {
+  min-width: 8rem;
+}
+#boot-splash .bs-skel-header {
+  position: relative;
+}
+#boot-splash :is(.bs-skel-nav, .bs-hdr-logo, .bs-vl, .bs-hdr-chip) {
+  display: none;
+}
+#boot-splash .bs-hdr-brand {
+  display: grid;
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -50%);
+  width: min(30vw, 220px);
+  gap: 6px;
+  justify-items: center;
+}
+#boot-splash .bs-hdr-title {
+  width: 100%;
+}
+#boot-splash .bs-hdr-brand::after {
+  content: '';
+  border-radius: 4px;
+  width: 62%;
+  height: 7px;
+  background: var(--border);
+}
+#boot-splash .bs-hdr-menu {
+  order: -1;
+}
+body.db-page.dark-mode[data-skin] {
+  --card: color-mix(in srgb, var(--skin-night), var(--skin-bright) 6%);
+  --surface-raised: color-mix(in srgb, var(--skin-night), var(--skin-bright) 11%);
+  --border: color-mix(in srgb, var(--skin-night), var(--skin-bright) 28%);
+  --text-muted: color-mix(in srgb, var(--skin-bright), #bdc4d0 78%);
+  --text: color-mix(in srgb, var(--skin-bright), #fff 84%);
+  --text-heading: var(--text);
+}
+body.db-page.dark-mode[data-skin='d2'] {
+  --card: #211e19;
+  --surface-raised: #302a20;
+  --text-muted: #cec2ad;
+}
+body.db-page.dark-mode[data-skin='d3'] {
+  --card: #192536;
+  --surface-raised: #253348;
+  --text-muted: #b8cce5;
+}
+body.db-page.dark-mode[data-skin='d4'] {
+  --card: #132826;
+  --surface-raised: #1c3532;
+  --text-muted: #b2cfca;
+}
+#panel-gantt .gr {
+  height: 40px;
+}
+#panel-gantt .gb {
+  height: 22px;
+}
+#panel-gantt .schedule-preview {
+  opacity: 0.75;
+}
+#panel-gantt :is(.gc, .gl) {
+  overscroll-behavior-y: contain;
+}

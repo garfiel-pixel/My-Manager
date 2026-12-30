@@ -2685,6 +2685,20 @@ var MMGR = window.MMGR || {};
     adoptExternal: adoptExternal,
     mergeExternal: mergeExternal,
     replaceExternal: replaceExternal,
+    acknowledgeRevision: function (snapshot, revision) {
+      if (
+        snapshot !== _state ||
+        !Number.isSafeInteger(revision) ||
+        revision <= (_state.revision || 0)
+      ) {
+        return;
+      }
+      _state.revision = revision;
+      journalPut(_state);
+      clearTimeout(_saveTimer);
+      _dirty = true;
+      flushSave();
+    },
     flushSave: flushSave,
     restoreFromJournal: restoreFromJournal,
     journalPut: journalPut,

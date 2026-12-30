@@ -368,6 +368,94 @@ svg.ico use {
   --skin-active: #70e1be;
   --skin-active-ink: #0e2421;
 }
+
+[data-skin='c1'] {
+  --skin-rail: #233452;
+  --skin-canvas: #f7f6f1;
+  --skin-night: #131823;
+  --skin-action: #334a71;
+  --skin-on: #fff;
+  --skin-bright: #b9ceff;
+  --skin-active: #b9ceff;
+  --skin-active-ink: #131823;
+}
+
+[data-skin='c2'] {
+  --skin-rail: #182825;
+  --skin-canvas: #f1f7f4;
+  --skin-night: #101714;
+  --skin-action: #106345;
+  --skin-on: #fff;
+  --skin-bright: #66dfa6;
+  --skin-active: #66dfa6;
+  --skin-active-ink: #101714;
+}
+
+[data-skin='c3'] {
+  --skin-rail: #1f3a2e;
+  --skin-canvas: #f6f2e9;
+  --skin-night: #151c16;
+  --skin-action: #365536;
+  --skin-on: #fff;
+  --skin-bright: #e5cb91;
+  --skin-active: #e5cb91;
+  --skin-active-ink: #151c16;
+}
+
+[data-skin='c4'] {
+  --skin-rail: #402125;
+  --skin-canvas: #fbfaf6;
+  --skin-night: #221518;
+  --skin-action: #923a40;
+  --skin-on: #fff;
+  --skin-bright: #f5a9ab;
+  --skin-active: #f5a9ab;
+  --skin-active-ink: #221518;
+}
+
+[data-skin='c5'] {
+  --skin-rail: #283030;
+  --skin-canvas: #e6e8e4;
+  --skin-night: #151a19;
+  --skin-action: #394944;
+  --skin-on: #fff;
+  --skin-bright: #f0bf74;
+  --skin-active: #f0bf74;
+  --skin-active-ink: #151a19;
+}
+
+[data-skin='c6'] {
+  --skin-rail: #292747;
+  --skin-canvas: #e9ecef;
+  --skin-night: #18182b;
+  --skin-action: #51449e;
+  --skin-on: #fff;
+  --skin-bright: #c1b4ff;
+  --skin-active: #c1b4ff;
+  --skin-active-ink: #18182b;
+}
+
+[data-skin='c7'] {
+  --skin-rail: #35423d;
+  --skin-canvas: #e5e9e1;
+  --skin-night: #111e1d;
+  --skin-action: #445d47;
+  --skin-on: #fff;
+  --skin-bright: #afd9b3;
+  --skin-active: #afd9b3;
+  --skin-active-ink: #111e1d;
+}
+
+[data-skin='c8'] {
+  --skin-rail: #10161f;
+  --skin-canvas: #f0f4fa;
+  --skin-night: #0c1015;
+  --skin-action: #24579a;
+  --skin-on: #fff;
+  --skin-bright: #8ec2ff;
+  --skin-active: #8ec2ff;
+  --skin-active-ink: #0c1015;
+}
 /* ---- Dark Mode (opt-in only) ---- */
 /* OWNER 2026-09-07: dark theme is PURE BLACK & WHITE (rose gold stays a
    light-theme accent; it does not suit the starfield). Neutrals go true
@@ -28764,4 +28852,159 @@ dialog:is(.drive-review, .chat-review, .calc-review)::backdrop {
 :is(.drive-review, .chat-review, .calc-review) .btn {
   min-height: 44px;
   min-width: 96px;
+}
+
+/* Keep the sticky activity cell opaque when overdue rows scroll under it. */
+@media (min-width: 820px) {
+  #panel-wbs .dt tbody tr.overdue td:nth-child(2) {
+    background: color-mix(in srgb, rgb(239 68 68) 5%, var(--card));
+  }
+}
+#panel-kan .kb {
+  overflow-y: hidden;
+  grid-template-rows: minmax(0, 1fr);
+}
+#panel-kan .kb .kcol {
+  min-height: 0;
+  max-height: 68vh;
+}
+#panel-kan .kcol > .kcc {
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior-y: contain;
+}
+body.db-page .db-g[data-rail-toggle] {
+  min-height: 48px;
+  margin: 6px 0 0;
+  width: 100%;
+  font-size: 0.875rem;
+}
+body.db-page .db-g[data-rail-toggle] .ico-caret {
+  width: 20px;
+  height: 20px;
+}
+.team-person.team-person-row {
+  flex-wrap: wrap;
+}
+.team-person-row .team-person-id {
+  flex: 1 1 18rem;
+  overflow-wrap: anywhere;
+}
+.team-person-row .team-role-select {
+  width: auto;
+  min-width: min(10rem, 100%);
+  max-width: 100%;
+}
+.ai-accuracy {
+  text-align: center;
+  color: var(--text);
+  font-size: 0.8125rem;
+  line-height: 1.5;
+  margin: 4px auto;
+}
+#ai-win .ai-bot:not(.ai-actions-card) .ai-bot-body,
+#calc-ai-mount .bcp-ai-msg.ai {
+  background: transparent;
+  border: 0;
+  box-shadow: none;
+}
+#ai-win .ai-composer-row,
+#calc-ai-mount .bcp-ai-composer {
+  background: var(--surface-raised);
+  border: 0;
+  box-shadow: none;
+}
+:is(#ai-win, #calc-ai-mount) :is(.ai-composer-row, .bcp-ai-composer):has(:focus-visible) {
+  outline: 2px solid var(--focus-ring);
+  outline-offset: 2px;
+}
+
+@media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
+  :is(.db-new-project, .first-project) {
+    transition: translate 160ms ease-out;
+  }
+}
+body.db-page:not(.dark-mode) #rail-backup {
+  color: var(--precision-ink);
+  background: var(--precision-paper);
+}
+body.db-page:not(.dark-mode)
+  #rail-backup
+  :is(label, select, .db-btn, .drive-status, .db-auto-lbl, .db-pass) {
+  color: var(--precision-ink);
+  background: var(--precision-paper);
+  opacity: 1;
+}
+#rail-backup select {
+  width: 100%;
+}
+#rail-backup .db-backup-auto {
+  flex-wrap: wrap;
+}
+#rail-backup #drive-auto-interval {
+  min-width: 8rem;
+}
+#boot-splash .bs-skel-header {
+  position: relative;
+}
+#boot-splash :is(.bs-skel-nav, .bs-hdr-logo, .bs-vl, .bs-hdr-chip) {
+  display: none;
+}
+#boot-splash .bs-hdr-brand {
+  display: grid;
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -50%);
+  width: min(30vw, 220px);
+  gap: 6px;
+  justify-items: center;
+}
+#boot-splash .bs-hdr-title {
+  width: 100%;
+}
+#boot-splash .bs-hdr-brand::after {
+  content: '';
+  border-radius: 4px;
+  width: 62%;
+  height: 7px;
+  background: var(--border);
+}
+#boot-splash .bs-hdr-menu {
+  order: -1;
+}
+body.db-page.dark-mode[data-skin] {
+  --card: color-mix(in srgb, var(--skin-night), var(--skin-bright) 6%);
+  --surface-raised: color-mix(in srgb, var(--skin-night), var(--skin-bright) 11%);
+  --border: color-mix(in srgb, var(--skin-night), var(--skin-bright) 28%);
+  --text-muted: color-mix(in srgb, var(--skin-bright), #bdc4d0 78%);
+  --text: color-mix(in srgb, var(--skin-bright), #fff 84%);
+  --text-heading: var(--text);
+}
+body.db-page.dark-mode[data-skin='d2'] {
+  --card: #211e19;
+  --surface-raised: #302a20;
+  --text-muted: #cec2ad;
+}
+body.db-page.dark-mode[data-skin='d3'] {
+  --card: #192536;
+  --surface-raised: #253348;
+  --text-muted: #b8cce5;
+}
+body.db-page.dark-mode[data-skin='d4'] {
+  --card: #132826;
+  --surface-raised: #1c3532;
+  --text-muted: #b2cfca;
+}
+#panel-gantt .gr {
+  height: 40px;
+}
+#panel-gantt .gb {
+  height: 22px;
+}
+#panel-gantt .schedule-preview {
+  opacity: 0.75;
+}
+#panel-gantt :is(.gc, .gl) {
+  overscroll-behavior-y: contain;
 }

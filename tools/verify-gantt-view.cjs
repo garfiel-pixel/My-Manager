@@ -542,9 +542,9 @@ eq('totalDays matches the window', V_GATES.scale.totalDays, 117);
   eq(
     'the next-90 window starts today and runs 90 days',
     [v.window, v.scale.from, v.scale.to],
-    ['next90', '2027-01-20', '2027-04-20']
+    ['next90', '2027-01-20', '2027-04-19']
   );
-  eq('a 91-day window gets week ticks', v.scale.unit, 'week');
+  eq('a 90-day window gets week ticks', v.scale.unit, 'week');
 }
 {
   // THE BUG THIS CATCHES: js/mmgr-utils.js addDays returns a Date. If one

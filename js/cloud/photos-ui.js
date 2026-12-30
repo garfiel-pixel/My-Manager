@@ -105,6 +105,10 @@ var MMGR = window.MMGR || {};
   // still be able to remove a photo to free quota, while the Add button stays
   // visible and explains the upgrade instead of disappearing.
   function roleCanEdit() {
+    var membership = C._activeCredential ? C._activeCredential() : null;
+    if ((membership && membership.teamRole === 'client') || _role === 'client') {
+      return false;
+    }
     if (_roleCanUpload) {
       return true;
     }
@@ -136,7 +140,7 @@ var MMGR = window.MMGR || {};
     if (cred.header === 'X-View-Code') {
       return 'Viewer codes are read-only: they can see photos but not add them.';
     }
-    if (cred.header === 'X-Client-Code') {
+    if (cred.teamRole === 'client' || cred.header === 'X-Client-Code') {
       return 'Client codes are read-only: they can see photos but not add them.';
     }
     if (_upgradeRequired) {
@@ -220,7 +224,13 @@ var MMGR = window.MMGR || {};
     return 'Photos could not be loaded. Check the connection and try again.';
   }
 
+  var retryAt = 0;
+  var retryTimer;
   async function fetchPhotos() {
+    if (Date.now() < retryAt) {
+      return false;
+    }
+    clearTimeout(retryTimer);
     if (_loading) {
       return false;
     }
@@ -243,7 +253,24 @@ var MMGR = window.MMGR || {};
       });
       if (!res.ok || !data || !data.ok) {
         var msg = errorSentence(data && data.error, loadFailureSentence(res.status));
-        _photos = [];
+        if (res.status === 429) {
+          var wait = Math.max(1, Number(res.headers.get('Retry-After')) || 60);
+          retryAt = Date.now() + wait * 1000;
+          msg = 'Photo refresh paused. Retrying in ' + wait + ' seconds.';
+          retryTimer = setTimeout(
+            function () {
+              if ($('panel-photos')?.classList.contains('active')) {
+                fetchPhotos();
+              }
+            },
+            wait * 1000 + 50
+          );
+        } else if (res.status < 500) {
+          _photos = [];
+          _usage = null;
+          _roleCanUpload = false;
+          Object.keys(_thumbs).forEach(forgetThumb);
+        }
         _canUpload = false;
         _note = { text: msg, kind: 'warn', retry: true };
         if (C._setStatus) {
@@ -269,9 +296,9 @@ var MMGR = window.MMGR || {};
       return true;
     } catch (e) {
       var detail = (e && (e.message || e.name || String(e))) || 'unknown';
-      _photos = [];
       _canUpload = false;
       _note = {
+        retry: true,
         text: 'Cloud is unavailable on this host, so photos cannot load. [' + detail + ']',
         kind: 'warn'
       };
@@ -782,6 +809,9 @@ var MMGR = window.MMGR || {};
       if (!isCloudProject()) {
         return '<div class="photo-empty">' + esc(uploadGateMessage()) + '</div>';
       }
+      if (_note && _note.retry) {
+        return '';
+      }
       return '<div class="photo-empty">No photos yet. Add before and after shots so the record shows how the work changed.</div>';
     }
     var groups = groupsOf(_photos);
@@ -918,7 +948,11 @@ var MMGR = window.MMGR || {};
     }
   }
 
+  var loadingThumbs = new Set();
   function loadThumb(photo) {
+    if (loadingThumbs.has(photo.id)) {
+      return;
+    }
     var slots = document.querySelectorAll('[data-photo-thumb="' + photo.id + '"]');
     if (!slots.length) {
       return;
@@ -931,6 +965,7 @@ var MMGR = window.MMGR || {};
     if (!url) {
       return;
     }
+    loadingThumbs.add(photo.id);
     fetch(url, { method: 'GET', credentials: 'same-origin', headers: credHeaders(false) })
       .then(function (res) {
         if (!res.ok) {
@@ -944,7 +979,10 @@ var MMGR = window.MMGR || {};
         fillThumbs(photo.id, obj);
       })
       .catch(function () {
-        /* the sprite placeholder stays, which is the honest state */
+        /* Keep placeholder until the next read. */
+      })
+      .finally(function () {
+        loadingThumbs.delete(photo.id);
       });
   }
 

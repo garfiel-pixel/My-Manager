@@ -1131,7 +1131,7 @@ var MMGR = window.MMGR || {};
       navReady = true;
       var deep = navSectionFromHash(window.location.hash);
       try {
-        window.history.replaceState({ mmgrNav: 1, panel: 'dash', scrollY: 0 }, '');
+        window.history.replaceState({ mmgrNav: 1, panel: deep || 'dash', scrollY: 0 }, '');
       } catch (e) {}
       if (deep && deep !== 'dash') {
         navGoPanel({ panel: deep, history: false });

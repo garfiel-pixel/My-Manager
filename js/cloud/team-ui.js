@@ -1766,6 +1766,12 @@ var MMGR = window.MMGR || {};
           'mmgr_cloud_escope_' + pid,
           JSON.stringify({
             label: 'Team ' + data.teamRole,
+            projectName:
+              (
+                state.memberships.find(function (m) {
+                  return m.projectId === pid;
+                }) || {}
+              ).projectName || '',
             sections: data.teamRole === 'client' ? data.sections || [] : data.scope || [],
             role: data.teamRole === 'client' ? 'client' : 'team',
             teamRole: data.teamRole

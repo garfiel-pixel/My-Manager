@@ -1,0 +1,119 @@
+const { chromium } = require('playwright');
+const assert = require('node:assert/strict');
+(async () => {
+  const browser = await chromium.launch({
+    executablePath: process.env.CHROME_PATH || undefined,
+    args: ['--no-sandbox']
+  });
+  try {
+    const page = await browser.newPage({
+      viewport: { width: 945, height: 842 },
+      serviceWorkers: 'block'
+    });
+    page.on('pageerror', e => console.error('ERROR', e.message));
+    await page.addInitScript(() => {
+      localStorage.mmgr_unlocked_demo = '1';
+      localStorage['mmgr_unlocked_demo-project'] = '1';
+      localStorage.mmgr_first_project_tour_v1 = '1';
+    });
+    await page.goto(
+      (process.env.QA_BASE || 'http://127.0.0.1:8769') + '/project.html?id=demo-project#kan'
+    );
+    await page.waitForFunction(
+      () => window.MMGR?.Cloud?.autoSaveToCloud && document.querySelector('.panel.active')
+    );
+    await page.waitForTimeout(1200);
+    console.log(
+      'boot',
+      await page.evaluate(() => [
+        location.href,
+        document.querySelector('.panel.active').id,
+        history.state
+      ])
+    );
+    await page.evaluate(() => MMGR.Render.showSection('dash'));
+    console.log('nav', page.url());
+    await page.reload();
+    await page.waitForTimeout(1500);
+    assert.equal(
+      'panel-dash',
+      await page.evaluate(() => document.querySelector('.panel.active').id)
+    );
+    const result = await page.evaluate(async () => {
+      const C = MMGR.Cloud,
+        S = MMGR.State;
+      C.setCode('test-fixture');
+      let rev = 12,
+        bodies = [],
+        release;
+      const barrier = new Promise(r => {
+        release = r;
+      });
+      const old = window.fetch;
+      let conflict = false;
+      window.fetch = async (url, opts) => {
+        if (!String(url).endsWith('/save')) return old(url, opts);
+        if (bodies.length > 5) throw new Error('extra save');
+        const b = JSON.parse(opts.body);
+        bodies.push([b.baseRevision, b.state.projectName]);
+        if (bodies.length === 1) await barrier;
+        return conflict
+          ? Response.json({ code: 'stale_revision', ok: false }, { status: 409 })
+          : Response.json({ ok: true, revision: ++rev, savedAt: new Date().toISOString() });
+      };
+      const state = S.getLiveState();
+      state.revision = rev;
+      state.projectName = 'First';
+      C._markPendingSync();
+      const req = C.autoSaveToCloud();
+      state.projectName = 'Second';
+      C._markPendingSync();
+      release();
+      await req;
+      const synced = C._pushState();
+      conflict = true;
+      state.projectName = 'Keep local';
+      C._markPendingSync();
+      await C.autoSaveToCloud();
+      return { bodies, synced, failed: C._pushState(), name: S.getLiveState().projectName };
+    });
+    assert.equal(result.name, 'Keep local');
+    assert.deepEqual(result.bodies, [
+      [12, 'First'],
+      [13, 'Second'],
+      [14, 'Keep local']
+    ]);
+    assert.equal(result.failed.failed, true);
+    await page.evaluate(() => document.querySelector('[data-action=openDrw]').click());
+    await page.waitForTimeout(500);
+    console.log(
+      'drawer',
+      await page.evaluate(() => [
+        document.querySelector('#db-ctrl').className,
+        ...Array.from(document.querySelectorAll('[data-jump]'), e => e.dataset.jump)
+      ])
+    );
+    await page.evaluate(() => document.querySelector('.settings-index [data-jump=help]')?.click());
+    await page.waitForTimeout(600);
+    console.log(
+      'geom',
+      await page.evaluate(() =>
+        ['drw', 'db-ctrl'].map(id => {
+          let el = document.getElementById(id);
+          return [
+            el.getBoundingClientRect().bottom,
+            el.scrollHeight,
+            el.clientHeight,
+            el.scrollTop
+          ];
+        })
+      )
+    );
+    assert.equal(await page.locator('#drw').evaluate(el => el.getBoundingClientRect().bottom), 842);
+  } finally {
+    await browser.close();
+  }
+})().catch(e => {
+  console.error(e);
+  process.exitCode = 1;
+});

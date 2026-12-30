@@ -469,6 +469,10 @@ var MMGR = window.MMGR || {};
   // the first seconds of a session-owner project carries no bond - benign,
   // the file still round-trips as plain data).
   function hasCloudLink() {
+    const membership = getEScope();
+    if (membership && membership.teamRole) {
+      return true;
+    }
     if (getCode() || getECode()) {
       return true;
     }
@@ -1379,6 +1383,7 @@ var MMGR = window.MMGR || {};
       setStatus('No local project state to save yet.', 'warn');
       return;
     }
+    const generation = editGeneration;
     setStatus('Saving to cloud…', 'busy');
     _settlePush(true, false);
     try {
@@ -1405,26 +1410,18 @@ var MMGR = window.MMGR || {};
       let data = await res.json().catch(function () {
         return {};
       });
-      // F1.4: the project moved on (an accept or another device). Reload the
-      // full cloud state first, then retry once against the fresh base.
+      // A revision conflict requires reconciliation. Never replace unsent edits.
       if (
         res.status === 409 &&
         data &&
         (data.code === 'stale_revision' || data.error === 'stale')
       ) {
-        let reload = null;
-        try {
-          reload = await resyncNow({ force: true, replace: true });
-        } catch (e) {
-          reload = null;
-        }
-        if (reload && reload.ok) {
-          const fresh = readProjectState() || state;
-          res = await sendSave(fresh);
-          data = await res.json().catch(function () {
-            return {};
-          });
-        }
+        _settlePush(false, true);
+        setStatus(
+          'The cloud project changed. Your edits are still on this device. Compare copies before replacing any changes.',
+          'err'
+        );
+        return false;
       }
       // MCP-AGENT-FIRST 2026-11-12 1.6(b): 409 busy means an accept (or another
       // device) wrote between our read and our write. The server re-merged once;
@@ -1467,6 +1464,7 @@ var MMGR = window.MMGR || {};
         setStatus(msg, 'err');
         return;
       }
+      acknowledgeSave(state, data);
       const prevSeen = getLastSeen();
       if (data.savedAt) {
         setLastSeen(data.savedAt);
@@ -1551,8 +1549,8 @@ var MMGR = window.MMGR || {};
       if (data.previousUpdatedAt && prevSeen && data.previousUpdatedAt !== prevSeen) {
         statusMsg += ' Another device saved since you last synced , this save overwrote it.';
       }
-      _settlePush(false, false);
-      setStatus(statusMsg, 'ok');
+      _settlePush(generation !== editGeneration, false);
+      setStatus(generation === editGeneration ? statusMsg : 'More edits waiting to sync.', 'ok');
     } catch (e) {
       var _detail = (e && (e.message || e.name || String(e))) || 'unknown';
       _settlePush(false, !!activeCredential());
@@ -1583,7 +1581,30 @@ var MMGR = window.MMGR || {};
       /* indicator is best-effort */
     }
   }
+  // Store only a retry marker. The regular journal owns the document.
+  function pendingSlot() {
+    return 'mmgr_unsynced_' + pid();
+  }
+  function resumePendingSave() {
+    if (_autoBusy || _pushPending || _pushFailed || !activeCredential()) return;
+    try {
+      const stamp = localStorage.getItem(pendingSlot());
+      if (stamp && stamp === readProjectState()?.updatedAt && getSyncMode() !== 'manual') {
+        _settlePush(true, false);
+        void autoSaveToCloud();
+      }
+    } catch (e) {
+      /* storage blocked */
+    }
+  }
   function _settlePush(pending, failed) {
+    try {
+      const stamp = (pending || failed) && readProjectState()?.updatedAt;
+      if (stamp) localStorage.setItem(pendingSlot(), stamp);
+      else if (!pending && !failed) localStorage.removeItem(pendingSlot());
+    } catch (e) {
+      /* status still works with storage disabled */
+    }
     if (_pushPending === pending && _pushFailed === failed) {
       return;
     }
@@ -1591,7 +1612,14 @@ var MMGR = window.MMGR || {};
     _pushFailed = failed;
     _notifyDirty();
   }
+  let editGeneration = 0;
+  function acknowledgeSave(state, data) {
+    if (Number.isSafeInteger(data.revision) && ns.State && ns.State.acknowledgeRevision) {
+      ns.State.acknowledgeRevision(state, data.revision);
+    }
+  }
   function _markPendingSync() {
+    editGeneration++;
     if (!activeCredential()) {
       return;
     }
@@ -1640,6 +1668,12 @@ var MMGR = window.MMGR || {};
       _settlePush(false, false);
       return false;
     }
+    if (cred.team && cred.teamRole === 'client') {
+      _settlePush(false, false);
+      return false;
+    }
+    const generation = editGeneration;
+    const project = pid();
     _autoBusy = true;
     _settlePush(true, false);
     try {
@@ -1655,7 +1689,7 @@ var MMGR = window.MMGR || {};
           baseRevision: typeof s.revision === 'number' ? s.revision : null
         });
       };
-      let body = buildBody(state);
+      const body = buildBody(state);
       // keepalive:true lets a pagehide flush survive tab close, but keepalive
       // requests are size-capped (~64 KiB), so only use it for small states;
       // large states rely on the idle debounce (which normally already fired).
@@ -1669,31 +1703,22 @@ var MMGR = window.MMGR || {};
           keepalive: useKeepalive
         });
       };
-      let res = await sendBody(body);
-      let data = await res.json().catch(function () {
+      const res = await sendBody(body);
+      const data = await res.json().catch(function () {
         return {};
       });
-      // F1.4: another writer moved the project. Reload the full state, then
-      // retry once against the fresh revision. A background save must never
-      // overwrite an accepted proposal.
+      // Preserve unsent edits and leave resolution to the project owner.
       if (
         res.status === 409 &&
         data &&
         (data.code === 'stale_revision' || data.error === 'stale')
       ) {
-        let reload = null;
-        try {
-          reload = await resyncNow({ force: true, replace: true });
-        } catch (e) {
-          reload = null;
-        }
-        if (reload && reload.ok) {
-          body = buildBody(readProjectState() || state);
-          res = await sendBody(body);
-          data = await res.json().catch(function () {
-            return {};
-          });
-        }
+        _settlePush(false, true);
+        setStatus(
+          'The cloud project changed. Your edits are still on this device. Compare copies before replacing any changes.',
+          'err'
+        );
+        return false;
       }
       if (!res.ok || !data.ok) {
         if (res.status === 403) {
@@ -1711,6 +1736,12 @@ var MMGR = window.MMGR || {};
       }
       if (data.savedAt) {
         setLastSeen(data.savedAt);
+      }
+      acknowledgeSave(state, data);
+      if (generation !== editGeneration && project === pid()) {
+        return Promise.resolve().then(function () {
+          return autoSaveToCloud();
+        });
       }
       _settlePush(false, false);
       return true;
@@ -3849,6 +3880,7 @@ var MMGR = window.MMGR || {};
     // TWO-WAY SYNC (owner 2026-09-19): owner/editor/session links get the
     // cloud-to-local pull watcher (idempotent; read-only codes + unlinked
     // projects are a no-op inside).
+    resumePendingSave();
     startSyncWatcher();
     // The Controls-tab Share & Access card must mirror the same credential
     // state , render it alongside the cloud section on every render pass.
@@ -5190,7 +5222,7 @@ var MMGR = window.MMGR || {};
       }
       // Cloud changed since our last sync , pull. Mid-edit safety: typing
       // into a field wins for now; the next tick (or tab refocus) merges it.
-      if (userMidEdit()) {
+      if (userMidEdit() || _pushPending || _pushFailed) {
         return;
       }
       const cred = activeCredential();
@@ -5208,6 +5240,9 @@ var MMGR = window.MMGR || {};
         return {};
       });
       if (!loadRes.ok || !data.ok || !data.state) {
+        return;
+      }
+      if (_pushPending || _pushFailed || userMidEdit()) {
         return;
       }
       const report = ns.State.mergeExternal(data.state);

@@ -346,6 +346,7 @@
     // button. data-cai hooks are unchanged so every harness still finds them.
     '<form class="bcp-ai-form" data-cai="form" autocomplete="off">' +
     '<input type="file" id="calc-ai-file" data-cai="file" accept=".pdf,.csv,.txt,.md,application/pdf,text/csv,text/plain,text/markdown" hidden>' +
+    '<div class="ai-accuracy">My Manager AI can make mistakes. Check important info.</div>' +
     '<div class="bcp-ai-composer">' +
     '<label class="sr-only" for="calc-ai-input">Ask about this estimate</label>' +
     '<textarea id="calc-ai-input" class="bcp-ai-input" rows="3" data-cai="input" ' +
