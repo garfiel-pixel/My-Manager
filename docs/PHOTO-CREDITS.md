@@ -50,5 +50,5 @@ These first-party desktop screenshots show the My MaNaGeR project interface at 1
 - `images/workspace-kan.webp` shows tasks by status. Each fixture task's `assignedTo` is its example assignee.
 - `images/workspace-risk.webp`, `images/workspace-wbs.webp` and `images/workspace-ai.webp` show sample risks, work packages and the AI Assistant panel with the project's intelligence options.
 - `images/workspace-phone.webp` shows the dashboard in a 390 × 840 phone viewport. The desktop and phone screens use the same synthetic snapshot on 3 February 2027.
-- `images/workspace-*-jm.webp` are the confirmed-JM regional variants for **Kingston Bank Renovation** (JMD). The landing page swaps to them only when `/api/landing-region` answers `jm`; every other visitor keeps the international set.
+- `images/workspace-dash-jm.webp`, `images/workspace-gantt-jm.webp`, `images/workspace-kan-jm.webp`, `images/workspace-risk-jm.webp`, `images/workspace-wbs-jm.webp`, `images/workspace-ai-jm.webp` and `images/workspace-phone-jm.webp` are the confirmed-JM regional variants for **Kingston Bank Renovation** (JMD). The landing page swaps to them only when `/api/landing-region` answers `jm`; every other visitor keeps the international set.
 - `images/readme/workspace-{dash,gantt,kan,wbs}.webp` are copies of the international screens used by the repository README artwork.
