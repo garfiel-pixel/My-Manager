@@ -38,11 +38,62 @@
     return ctrl ? ctrl.querySelector('.ctl-sec-group[data-ctl-group-body="' + key + '"]') : null;
   }
 
+  function markShortcut(key) {
+    ctrl.querySelectorAll('.settings-index button').forEach(button => {
+      if (button.dataset.jump === key) {
+        button.setAttribute('aria-current', 'location');
+        const index = button.parentElement;
+        index.scrollLeft = button.offsetLeft - (index.clientWidth - button.offsetWidth) / 2;
+        index.scrollTop = button.offsetTop - (index.clientHeight - button.offsetHeight) / 2;
+      } else {
+        button.removeAttribute('aria-current');
+      }
+    });
+  }
+
+  function initShortcuts() {
+    const index = ctrl.querySelector('.settings-index');
+    ctrl.querySelectorAll('.ctl-sec[data-ctl-group]:not([data-ctl-static])').forEach(sec => {
+      const button = document.createElement('button');
+      button.type = 'button';
+      button.dataset.jump = keyOf(sec);
+      button.textContent = sec.textContent.trim();
+      index.appendChild(button);
+    });
+    markShortcut('project');
+    index.addEventListener('click', event => {
+      const key = event.target.dataset.jump;
+      if (!key) {
+        return;
+      }
+      if (key === 'project') {
+        markShortcut(key);
+        ctrl.querySelector('.project-config').focus({ preventScroll: true });
+        ctrl.scrollTop = 0;
+      } else {
+        if (window.matchMedia('(max-width: 768px)').matches) {
+          close();
+        }
+        focus(key);
+        const section = secByKey(key);
+        const align = () => {
+          if (document.activeElement === section) {
+            section.scrollIntoView({ block: 'start', behavior: 'instant' });
+          }
+        };
+        align();
+        // Account for the previous group collapsing and new content settling.
+        setTimeout(align, 270);
+      }
+    });
+  }
+
   function initControls() {
     ctrl = document.getElementById('db-ctrl');
     if (!ctrl) {
       return;
     }
+    initShortcuts();
     SECS = Array.prototype.slice.call(ctrl.querySelectorAll('.ctl-sec'));
     SECS.forEach(function (sec) {
       // Caret icon (matches the original exactly).
@@ -121,7 +172,11 @@
     if (!sec || sec.hasAttribute('data-ctl-static')) {
       return;
     }
-    setOpen(key, !sec.classList.contains('open'));
+    const opening = !sec.classList.contains('open');
+    if (opening && window.matchMedia('(max-width: 768px)').matches) {
+      close();
+    }
+    setOpen(key, opening);
   }
 
   function setOpen(key, open) {
@@ -131,6 +186,7 @@
     }
     var group = groupOf(key);
     if (open) {
+      markShortcut(key);
       sec.classList.add('open');
       if (group) {
         group.classList.remove('collapsed');
@@ -232,3 +288,49 @@
     initControls();
   }
 })(window.MMGR || (window.MMGR = {}));
+
+/* The project controls sit above the accordion. All mutations go through
+   the same permission and methodology lock guards as the action dispatcher. */
+(function (ns) {
+  'use strict';
+  const U = ns.Utils;
+  const S = () => ns.State.getState();
+
+  function syncProjectControls() {
+    const select = U.$('project-method');
+    if (!select || !S()) {
+      return;
+    }
+    U.$('config-project').textContent = S().projectName || 'Current project';
+    const editable = ns.App.canConfigure('methodology');
+    const status = ns.App.canConfigure('status');
+    const locked = !!S().methodologyLocked;
+    select.value = S().methodology || 'waterfall';
+    select.disabled = !editable || locked;
+    U.$('status-chip').disabled = !status;
+    U.$('status-chip').title = status ? 'Change project status' : 'Project status is read only';
+    document.querySelector('[data-action="tglLock"]').disabled = !editable;
+    U.$('config-access').textContent = accessMessage(editable, status, locked);
+  }
+
+  function accessMessage(editable, status, locked) {
+    if (!editable) {
+      return status
+        ? 'Methodology requires Charter edit access.'
+        : 'View only for these project settings.';
+    }
+    if (locked) {
+      return 'Methodology is locked. Unlock it under Behaviour.';
+    }
+    return status ? '' : 'Only owners and managers can change the status.';
+  }
+
+  function changeProjectMethod() {
+    ns.App.swMeth(this.value);
+    syncProjectControls();
+  }
+
+  document.getElementById('project-method')?.addEventListener('change', changeProjectMethod);
+
+  ns.AppControls.syncProjectControls = syncProjectControls;
+})(window.MMGR);

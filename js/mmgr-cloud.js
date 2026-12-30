@@ -3825,11 +3825,11 @@ var MMGR = window.MMGR || {};
       // be summoned again from Create (which probes the twin first).
       const offer = bondOfferPending();
       body =
-        '<div class="sr"><span class="sl"><svg class="ico" aria-hidden="true"><use href="css/mmgr-icons.svg#i-folder"></use></svg> Cloud Backup (Owner or Editor Code)</span></div>' +
-        '<div class="sr-hint">Optional , link this project to the cloud so its state JSON lives in your backend (D1 + R2) and can be pulled back on any device. Never required; JSON export/import stays the guaranteed path.</div>' +
+        '<div class="sr"><span class="sl"><svg class="ico" aria-hidden="true"><use href="css/mmgr-icons.svg#i-folder"></use></svg> Cloud backup</span></div>' +
+        '<div class="sr-hint">Save this project online to open it on another device. Automatic sync saves changes after you pause editing. You can also export a local copy.</div>' +
         (offer
           ? '<div class="sr" style="margin-top:6px"><span class="sl"><svg class="ico" aria-hidden="true"><use href="css/mmgr-icons.svg#i-refresh"></use></svg> This project came from the cloud</span></div>' +
-            '<div class="sr-hint">A bond to its cloud copy was stored with the file. Re-sync to pull the latest cloud snapshot into this device (changes merge field by field, newest wins) - or keep working offline and re-sync later.</div>' +
+            '<div class="sr-hint">Sync now to merge this file with its cloud copy. The latest change to each field wins. You can also keep working offline and sync later.</div>' +
             '<div class="exp-row">' +
             '<button class="btn btn-g btn-s" data-action="cloudResync"><svg class="ico" aria-hidden="true"><use href="css/mmgr-icons.svg#i-refresh"></use></svg> Re-sync with its cloud copy</button>' +
             '<button class="btn btn-n btn-s" data-action="cloudBondLater"><svg class="ico" aria-hidden="true"><use href="css/mmgr-icons.svg#i-x"></use></svg> Later</button>' +
@@ -3838,12 +3838,12 @@ var MMGR = window.MMGR || {};
         '<div class="exp-row" style="margin-top:6px"><button class="btn btn-g btn-s" data-action="cloudCreate"><svg class="ico" aria-hidden="true"><use href="css/mmgr-icons.svg#i-upload"></use></svg> ' +
         (offer ? 'Create anyway (checks the cloud copy first)' : 'Create Cloud Project') +
         '</button></div>' +
-        '<div class="sr" style="margin-top:6px"><span class="sl"><svg class="ico" aria-hidden="true"><use href="css/mmgr-icons.svg#i-download"></use></svg> On another device?</span></div>' +
-        '<div class="sr-hint">Enter the owner code you copied when this project was first linked, or an editor code you were given (the code lives only in the creator\u2019s session, so a new device needs it typed in here):</div>' +
+        '<div class="sr" style="margin-top:6px"><span class="sl"><svg class="ico" aria-hidden="true"><use href="css/mmgr-icons.svg#i-download"></use></svg> Open an existing project</span></div>' +
+        '<div class="sr-hint"><label for="cloud-code-in">Enter your owner code or an editor code shared with you.</label></div>' +
         '<div class="exp-row">' +
         '<input type="text" id="cloud-code-in" class="ctl-in w150" placeholder="XXXX-XXXX-XXXX-XXXX" autocomplete="off" spellcheck="false" autocapitalize="characters" style="font-family:ui-monospace,monospace;letter-spacing:.05em">' +
-        '<button type="button" class="code-which" popovertarget="which-code-pop"><svg class="ico" aria-hidden="true"><use href="css/mmgr-icons.svg#i-help"></use></svg> Which code is this?</button>' +
         '<button class="btn btn-n btn-s" data-action="cloudLoadWithCode"><svg class="ico" aria-hidden="true"><use href="css/mmgr-icons.svg#i-download"></use></svg> Load with Code</button>' +
+        '<button type="button" class="code-which" popovertarget="which-code-pop"><svg class="ico" aria-hidden="true"><use href="css/mmgr-icons.svg#i-help"></use></svg> Which code is this?</button>' +
         '</div>';
     } else if (ecode && !code) {
       // EDITOR / VIEWER / CLIENT MODE , scoped access; the server enforces the
@@ -4012,16 +4012,16 @@ var MMGR = window.MMGR || {};
 
     // Google sign-in strip (recovery only; create/save/load never need it).
     body +=
-      '<div class="sr" style="margin-top:8px"><span class="sl"><svg class="ico" aria-hidden="true"><use href="css/mmgr-icons.svg#i-user"></use></svg> Google</span></div>';
+      '<div class="sr" style="margin-top:8px"><span class="sl"><svg class="ico" aria-hidden="true"><use href="css/mmgr-icons.svg#i-user"></use></svg> Code recovery</span></div>';
     if (signedIn) {
       // Provider-neutral: the session may be Google OR email+password ,
       // both issue the same mmgr_session cookie (sub='email:…' vs a
       // numeric Google sub), and recovery is gated on the sub match alone.
       body +=
-        '<div class="sr-hint">Signed in , owner-code recovery is available for a linked project.</div>';
+        '<div class="sr-hint">You can recover the owner code for a linked project while signed in.</div>';
     } else {
       body +=
-        '<div class="sr-hint">Optional , sign in with Google to enable owner-code recovery if the code is ever lost.</div>' +
+        '<div class="sr-hint">Sign in with Google to recover a lost owner code.</div>' +
         '<div class="exp-row"><button class="btn btn-n btn-s" data-action="cloudSignIn"><svg class="ico" aria-hidden="true"><use href="css/mmgr-icons.svg#i-user"></use></svg> Sign in with Google</button></div>' +
         '<div id="cloud-gis-host" class="is-hide"></div>';
     }

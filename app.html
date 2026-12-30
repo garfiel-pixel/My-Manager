@@ -111,6 +111,18 @@ body.glass-premium .wrap{position:relative;z-index:1;}
 .btn{display:inline-flex;align-items:center;justify-content:center;gap:5px;padding:10px 14px;border-radius:var(--radius);border:none;font-size:.82rem;font-weight:600;cursor:pointer;transition:all var(--tr);width:100%;}
 .btn:focus-visible{outline:2px solid var(--gold);outline-offset:2px;}
 .btn-g{background:var(--green);color:#fff;}.btn-g:hover{background:#03644f;}
+#grid .first-project{
+  background:var(--text-heading);color:var(--canvas);border:1px solid var(--text-heading);
+  font-size:.94rem;min-height:48px;padding:12px 22px;white-space:normal;
+}
+#grid .first-project:hover{background:var(--gold);color:var(--lit-night, #111);border-color:var(--gold);}
+@media (prefers-reduced-motion:no-preference){
+  html:not([data-perf="on"]) #grid .first-project{
+    animation:first-invite 2.3s ease-in-out 2;
+    transition:translate .18s ease-out,background-color .2s ease;
+  }
+  @keyframes first-invite{50%{box-shadow:0 0 0 5px color-mix(in srgb,var(--text-heading) 14%,transparent),0 0 28px color-mix(in srgb,var(--text-heading) 20%,transparent);}}
+}
 .btn-g:disabled{opacity:.6;cursor:default;}
 .btn-n{background:transparent;border:1px solid var(--border);color:var(--slate);}
 .btn-n:hover{border-color:var(--slate);color:var(--text);}
@@ -401,12 +413,14 @@ html[data-perf='on'] body.db-page .sidebar-icons{transition:none;}
     <div class="db-sub" id="rail-recover" hidden><div class="db-sub-empty" id="recover-rail-msg">Deleted projects will be shown here for 5 days.</div><div id="recover-rail-list"></div></div>
     <button type="button" class="db-link" data-rail-toggle="rail-backup" aria-expanded="false" aria-controls="rail-backup"><svg class="ico" aria-hidden="true"><use href="css/mmgr-icons.svg#i-refresh"></use></svg> Backup &amp; Restore <svg class="ico ico-caret" aria-hidden="true"><use href="css/mmgr-icons.svg#i-arrow-right"></use></svg></button>
     <div class="db-sub db-backup" id="rail-backup" hidden>
+      <strong>Google Drive backup</strong>
       <div class="db-backup-btns">
         <button type="button" id="btn-drive-backup" class="db-btn" title="Save all workspace data to your Google Drive"><svg class="ico" aria-hidden="true"><use href="css/mmgr-icons.svg#i-upload"></use></svg> Backup</button>
         <button type="button" id="btn-drive-restore" class="db-btn" title="Pull the workspace backup back from Google Drive"><svg class="ico" aria-hidden="true"><use href="css/mmgr-icons.svg#i-download"></use></svg> Restore</button>
       </div>
-      <label class="db-backup-auto" for="drive-auto-interval"><span class="db-auto-lbl">Auto</span><select id="drive-auto-interval" class="drive-auto-select" aria-label="Automatic backup interval"><option value="off">Off</option><option value="15">15 min</option><option value="30">30 min</option><option value="60">60 min</option></select></label>
-      <input type="password" id="drive-pass" class="db-pass" placeholder="Backup passphrase" title="Encrypt backups with a passphrase (optional) -- enter once per browser session" autocomplete="off">
+      <label class="db-backup-auto" for="drive-auto-interval"><span class="db-auto-lbl">Interval</span><select id="drive-auto-interval" class="drive-auto-select" aria-label="Automatic backup interval"><option value="off">Off</option><option value="15">15 min</option><option value="30">30 min</option><option value="60">60 min</option></select></label>
+      <label for="drive-pass">Backup passphrase</label>
+      <input type="password" id="drive-pass" class="db-pass" placeholder="Optional" title="Encrypt backups with a passphrase (optional) -- enter once per browser session" autocomplete="off">
       <span id="drive-sync-status" class="drive-status" role="status" aria-live="polite"></span>
     </div>
     </div>
@@ -551,22 +565,25 @@ html[data-perf='on'] body.db-page .sidebar-icons{transition:none;}
        #btn-drive-backup / ...) are unchanged so js/mmgr-google-auth.js
        wiring keeps working as-is. -->
 
-  <!-- SECTION HEADER (visual-analysis fix 2026-08-14): the local/published
-       grid and the cloud section below are explicitly labeled so the two
-       project lists can never be confused (Cloud vs Local). -->
-  <!-- T10-A (owner 2026-10-10): the aria-label here had no role and the div is
-       an empty layout spacer (its title row was removed 2026-09-05), so the
-       label announced a region that does not exist. The label is gone; the
-       local grid and the cloud section below are labelled where they render. -->
-  <div class="db-sec" style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px;">
-    <!-- Section-title row removed (owner 2026-09-05): the hero title now
-         carries the identity; the redundant "Projects / New Project" pill
-         row between it and the grid is gone. -->
+  <div id="project-tools" role="group" aria-label="Local and published projects" hidden>
+    <span id="project-count" role="status"></span>
+    <select id="project-filter" aria-label="Filter local and published projects by status">
+      <option value="">All statuses</option>
+      <option value="active">Active</option>
+      <option value="planning">Planning</option>
+      <option value="on-hold">On hold</option>
+      <option value="completed">Completed</option>
+    </select>
+    <select id="project-sort" aria-label="Sort local and published projects">
+      <option value="">Local first</option>
+      <option value="az">Name A to Z</option>
+      <option value="za">Name Z to A</option>
+    </select>
+    <div role="group" aria-label="Project layout" class="project-layout">
+      <button type="button" aria-pressed="true" value="cards">Cards</button>
+      <button type="button" aria-pressed="false" value="list">List</button>
+    </div>
   </div>
-  <!-- T10-B (owner 2026-10-10): the label the emptied section header used to
-       carry now lives where the projects actually render, with a role that
-       makes it a landmark - "Projects" (this grid) vs "My Cloud Projects"
-       (the section below), which is what the 2026-08-14 note was for. -->
   <div class="grid view-deck" id="grid" role="region" aria-label="Projects"><!-- user project cards render here --></div>
 
   <!-- DEMO PROJECTS SECTION - REVISED (owner 2026-09-15, second pass): the
@@ -705,25 +722,21 @@ html[data-perf='on'] body.db-page .sidebar-icons{transition:none;}
   </div>
 </div>
 
-<!-- LAUNCHER DELETE (owner 2026-08-17): confirm sheet for deleting a cloud
-     project from the My Cloud Projects launcher. Owner-only action (the
-     session-gated POST /api/cloud/projects/:id/delete enforces it server-
-     side); driven entirely by js/mmgr-cloud-dash.js , zero inline handlers,
-     so the CSP hashes are untouched. Mirror of the #om sheet pattern; the
-     card's 3-dot menu opens it with the project name filled in. -->
-<div id="cdm" role="dialog" aria-modal="true" aria-label="Delete cloud project">
+<!-- Owner-only cloud deletion. The server enforces ownership. -->
+<dialog id="cdm" aria-describedby="cdm-desc cdm-recovery" role="dialog" aria-modal="true" aria-label="Delete cloud project">
   <div class="mb" id="cdm-mb">
     <div class="mh"><span class="mt"><svg class="ico" aria-hidden="true"><use href="css/mmgr-icons.svg#i-trash"></use></svg> Delete cloud project?</span><button type="button" class="dc" data-cdm-close aria-label="Close delete project dialog"><svg class="ico" aria-hidden="true"><use href="css/mmgr-icons.svg#i-x"></use></svg></button></div>
     <div class="mbody">
       <p id="cdm-desc"></p>
+      <p id="cdm-recovery">You can undo this for a few seconds or restore the project from Recover Deleted Projects within 5 days.</p>
       <div class="gerr" id="cdm-err" aria-live="polite"></div>
     </div>
     <div class="mf">
-      <button type="button" class="btn btn-n" data-cdm-close>Cancel</button>
+      <button type="button" class="btn btn-n" data-cdm-close autofocus>Cancel</button>
       <button type="button" class="btn btn-d" id="cdm-confirm" data-cdm-confirm>Delete project</button>
     </div>
   </div>
-</div>
+</dialog>
 
 <!-- ACCOUNT DELETION CONFIRM (owner 2026-09-15): a real popup before the
      point of no return. Says exactly what disappears with the account, and
@@ -911,6 +924,44 @@ function syncChipFor(p){
   return '<span class="pc-sync g"><span class="sdot g"></span>Synced' + (when ? ' ' + when : '') + '</span>';
 }
 
+// Keep filters session-only. A saved filter could conceal new work on return.
+const projectTools = document.getElementById('project-tools');
+const projectFilter = document.getElementById('project-filter');
+const projectSort = document.getElementById('project-sort');
+function projectLayout(mode){
+  document.getElementById('grid').classList.toggle('project-list', mode === 'list');
+  projectTools.querySelectorAll('button').forEach(function(btn){
+    btn.setAttribute('aria-pressed', String(btn.value === mode));
+  });
+}
+function refreshProjectGrid(){
+  projectTools.dispatchEvent(new CustomEvent('project-order-change'));
+  renderCards();
+}
+projectTools.addEventListener('change', refreshProjectGrid);
+projectTools.querySelectorAll('button').forEach(function(btn){
+  btn.addEventListener('click', function(){
+    projectLayout(btn.value);
+    try { localStorage.setItem('mmgr_launcher_layout', btn.value); } catch(e) {}
+  });
+});
+try { if(localStorage.getItem('mmgr_launcher_layout') === 'list') projectLayout('list'); } catch(e) {}
+
+function visibleProjects(items){
+  projectTools.hidden = !items.length;
+  const matches = items.filter(function(p){
+    return !projectFilter.value || (p.status || 'active').toLowerCase() === projectFilter.value;
+  });
+  const count = projectFilter.value ? matches.length + ' of ' + items.length : String(items.length);
+  document.getElementById('project-count').textContent = count + (items.length === 1 ? ' project' : ' projects');
+  if(projectSort.value){
+    const direction = projectSort.value === 'az' ? 1 : -1;
+    const names = new Intl.Collator('en-JM', { numeric: true, sensitivity: 'base' });
+    matches.sort(function(a,b){ return direction * names.compare(a.title, b.title); });
+  }
+  return matches;
+}
+
 function renderCards(){
   const grid = document.getElementById('grid');
   const demoGrid = document.getElementById('demo-grid');
@@ -923,20 +974,28 @@ function renderCards(){
   // Check if demos are hidden by the user
   var demosHidden = false;
   try { demosHidden = localStorage.getItem('mmgr_demos_hidden') === '1'; } catch(e) {}
+  const visible = visibleProjects(userProjects);
   // Render user projects
   if(!userProjects.length){
     grid.innerHTML =
       '<div class="empty empty-first">' +
         '<h2 class="empty-title">Create your first project</h2>' +
-        '<p class="empty-sub">You have no projects yet. Build your workspace in the Admin panel to get started.</p>' +
-        '<button type="button" class="btn btn-g btn-pill" data-nav="admin">' +
+        '<p class="empty-sub">You have no projects yet. Open Settings to name your project and choose where to save it.</p>' +
+        '<button type="button" class="btn first-project btn-pill" data-nav="admin">' +
           '<svg class="ico" aria-hidden="true"><use href="css/mmgr-icons.svg#i-plus"></use></svg>' +
           'Create your first project</button>' +
       '</div>';
     if (hint) hint.hidden = false;
   } else {
     if (hint) hint.hidden = true;
-    grid.innerHTML = userProjects.map(p => {
+    if (!visible.length) {
+      grid.innerHTML = '<div class="project-none">No projects match this status. <button type="button">Clear filter</button></div>';
+      grid.querySelector('button').addEventListener('click', function(){
+        projectFilter.value = '';
+        refreshProjectGrid();
+        projectFilter.focus();
+      });
+    } else grid.innerHTML = visible.map(p => {
       const unlocked = isUnlocked(p.id);
       const local = isLocalProject(p.id);
       const published = isPublishedProject(p.id);
@@ -1183,7 +1242,11 @@ document.addEventListener('keydown', e=>{
     closeModal();
     closeSignIn();
     closeProjectSearch();
-    if (document.body.classList.contains('rail-hover-open')) railHoverDismiss();
+    if (document.body.classList.contains('rail-hover-open')) {
+      var inRail = document.activeElement.closest('#db-sidebar');
+      railHoverDismiss();
+      if (inRail) document.getElementById('db-nav-btn').focus();
+    }
     if (document.body.classList.contains('side-open')){ document.body.classList.remove('side-open'); syncSidebarAria(); syncSidebarIcons(); }
   }
 });
@@ -1307,7 +1370,8 @@ function syncSidebarIcons(){
    only state that shifts the page. Clicking the hamburger INSIDE
    a hover-only rail dismisses it instead of pinning it.
 
-   Keyboard focus on any rail control opens it; Escape closes it;
+   Keyboard focus opens the rail.
+   Escape returns focus to the menu;
    phones and touch tablets keep today's tap-only drawer (the
    strip is hidden below 769px and the media query fails).
    Performance Mode keeps the behaviour and drops the transition.
@@ -1404,9 +1468,7 @@ function railHoverPointer(e){
     railHoverScheduleClose();
   }
 }
-/* Icon-strip clicks need the panel visible without pinning it. On a hover
-   device the overlay is already open (or opens now); on touch the strip is
-   the bottom-edge variant, where the tap keeps opening the drawer. */
+/* Reveal without pinning on hover-capable devices. */
 function ensureRailVisible(){
   if (document.body.classList.contains('side-open')) return;
   if (railHoverCapable()) { railHoverOpen(); return; }
@@ -2397,54 +2459,34 @@ if ('serviceWorker' in navigator &&
     </div>
     <div class="cm-body">
       <section class="cm-sec" aria-labelledby="cm-themes-h">
-        <h3 class="cm-h" id="cm-themes-h">Themes</h3>
-        <p class="cm-sub">Hover a theme to preview it live. Click to apply.</p>
+        <h3 class="cm-h" id="cm-themes-h">Workspace skin</h3>
+        <p class="cm-sub">Hover or focus to preview. Select a skin to save it on this device.</p>
         <div class="theme-grid" id="theme-grid">
-          <button type="button" class="theme-preview" data-skin="vellum" data-skin-preview="vellum" data-skin-set="vellum" aria-pressed="false" aria-label="Vellum - preview and apply">
-            <span class="tp-name">Vellum</span>
-            <span class="tp-card"><span class="tp-bar"></span><span class="tp-ttl">Site Trailer</span><span class="tp-meta"><span class="tp-dot"></span>Active</span><span class="tp-cta">Open</span></span>
+          <button type="button" class="theme-preview" data-skin="d1" data-skin-preview="d1" data-skin-set="d1" aria-pressed="false" aria-label="Obsidian - preview and apply">
+            <span class="tp-name">Obsidian</span>
+            <span class="tp-card"><span class="tp-bar"></span><span class="tp-ttl">Harbour Works</span><span class="tp-meta"><span class="tp-dot"></span>Active</span><span class="tp-cta">Open</span></span>
           </button>
-          <button type="button" class="theme-preview" data-skin="obsidian" data-skin-preview="obsidian" data-skin-set="obsidian" aria-pressed="false" aria-label="Obsidian Gold - preview and apply">
-            <span class="tp-name">Obsidian Gold</span>
-            <span class="tp-card"><span class="tp-bar"></span><span class="tp-ttl">Site Trailer</span><span class="tp-meta"><span class="tp-dot"></span>Active</span><span class="tp-cta">Open</span></span>
+          <button type="button" class="theme-preview" data-skin="d2" data-skin-preview="d2" data-skin-set="d2" aria-pressed="false" aria-label="Black Gold - preview and apply">
+            <span class="tp-name">Black Gold</span>
+            <span class="tp-card"><span class="tp-bar"></span><span class="tp-ttl">Harbour Works</span><span class="tp-meta"><span class="tp-dot"></span>Active</span><span class="tp-cta">Open</span></span>
           </button>
-          <button type="button" class="theme-preview" data-skin="permit" data-skin-preview="permit" data-skin-set="permit" aria-pressed="false" aria-label="Permit Tags - preview and apply">
-            <span class="tp-name">Permit Tags</span>
-            <span class="tp-card"><span class="tp-bar"></span><span class="tp-ttl">Site Trailer</span><span class="tp-meta"><span class="tp-dot"></span>Active</span><span class="tp-cta">Open</span></span>
+          <button type="button" class="theme-preview" data-skin="d3" data-skin-preview="d3" data-skin-set="d3" aria-pressed="false" aria-label="Titanium - preview and apply">
+            <span class="tp-name">Titanium</span>
+            <span class="tp-card"><span class="tp-bar"></span><span class="tp-ttl">Harbour Works</span><span class="tp-meta"><span class="tp-dot"></span>Active</span><span class="tp-cta">Open</span></span>
           </button>
-          <button type="button" class="theme-preview" data-skin="bento" data-skin-preview="bento" data-skin-set="bento" aria-pressed="false" aria-label="Bento Dock - preview and apply">
-            <span class="tp-name">Bento Dock</span>
-            <span class="tp-card"><span class="tp-bar"></span><span class="tp-ttl">Site Trailer</span><span class="tp-meta"><span class="tp-dot"></span>Active</span><span class="tp-cta">Open</span></span>
-          </button>
-          <button type="button" class="theme-preview" data-skin="pegboard" data-skin-preview="pegboard" data-skin-set="pegboard" aria-pressed="false" aria-label="Workshop Pegboard - preview and apply">
-            <span class="tp-name">Pegboard</span>
-            <span class="tp-card"><span class="tp-bar"></span><span class="tp-ttl">Site Trailer</span><span class="tp-meta"><span class="tp-dot"></span>Active</span><span class="tp-cta">Open</span></span>
-          </button>
-          <button type="button" class="theme-preview" data-skin="editorial" data-skin-preview="editorial" data-skin-set="editorial" aria-pressed="false" aria-label="Editorial Masthead - preview and apply">
-            <span class="tp-name">Editorial</span>
-            <span class="tp-card"><span class="tp-bar"></span><span class="tp-ttl">Site Trailer</span><span class="tp-meta"><span class="tp-dot"></span>Active</span><span class="tp-cta">Open</span></span>
-          </button>
-          <button type="button" class="theme-preview" data-skin="departure" data-skin-preview="departure" data-skin-set="departure" aria-pressed="false" aria-label="Departure Board - preview and apply">
-            <span class="tp-name">Departure Board</span>
-            <span class="tp-card"><span class="tp-bar"></span><span class="tp-ttl">Site Trailer</span><span class="tp-meta"><span class="tp-dot"></span>Active</span><span class="tp-cta">Open</span></span>
-          </button>
-          <button type="button" class="theme-preview" data-skin="guild" data-skin-preview="guild" data-skin-set="guild" aria-pressed="false" aria-label="Carved Timber - preview and apply">
-            <span class="tp-name">Carved Timber</span>
-            <span class="tp-card"><span class="tp-bar"></span><span class="tp-ttl">Site Trailer</span><span class="tp-meta"><span class="tp-dot"></span>Active</span><span class="tp-cta">Open</span></span>
-          </button>
-          <button type="button" class="theme-preview theme-preview-default" data-skin-set="" aria-pressed="false" aria-label="Default theme - preview and apply">
-            <span class="tp-name">Default</span>
-            <span class="tp-card"><span class="tp-bar"></span><span class="tp-ttl">Site Trailer</span><span class="tp-meta"><span class="tp-dot"></span>Active</span><span class="tp-cta">Open</span></span>
+          <button type="button" class="theme-preview" data-skin="d4" data-skin-preview="d4" data-skin-set="d4" aria-pressed="false" aria-label="Carbon - preview and apply">
+            <span class="tp-name">Carbon</span>
+            <span class="tp-card"><span class="tp-bar"></span><span class="tp-ttl">Harbour Works</span><span class="tp-meta"><span class="tp-dot"></span>Active</span><span class="tp-cta">Open</span></span>
           </button>
         </div>
-        <h3 class="cm-h cm-h-accent">Accent &amp; Mode</h3>
-        <p class="cm-sub">Pick a light or dark base, then an accent colour. Shows live.</p>
+        <div class="skin-reset"><span role="status" id="skin-status"></span>
+          <button type="button" class="btn btn-n btn-s" data-skin-set="">Use default</button>
+        </div>
+        <h3 class="cm-h cm-h-accent">Appearance mode</h3>
         <div class="pal-row" role="group" aria-label="Appearance mode">
           <button type="button" class="pal-btn" data-pal="light" aria-pressed="false">Light</button>
           <button type="button" class="pal-btn" data-pal="dark" aria-pressed="false">Dark</button>
           <button type="button" class="pal-btn" data-pal="system" aria-pressed="false">System</button>
-          <button type="button" class="pal-btn" data-pal="cyan" aria-pressed="false">Cyan</button>
-          <button type="button" class="pal-btn" data-pal="magenta" aria-pressed="false">Magenta</button>
         </div>
       </section>
       <section class="cm-sec" aria-labelledby="cm-appear-h">
@@ -2456,8 +2498,6 @@ if ('serviceWorker' in navigator &&
             <option value="light">Light</option>
             <option value="dark">Dark</option>
             <option value="system">System</option>
-            <option value="cyan">Cyan</option>
-            <option value="magenta">Magenta</option>
           </select>
         </div>
         <div class="cm-row">

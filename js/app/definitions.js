@@ -8,6 +8,47 @@ var MMGR = window.MMGR || {};
 (function (ns) {
   'use strict';
 
+  const toggle = document.getElementById('definition-hints');
+  let enabled = true;
+  try {
+    enabled = localStorage.getItem('mmgr_definition_hints') !== 'off';
+  } catch (e) {
+    /* session only */
+  }
+
+  function changeHints(on) {
+    enabled = on;
+    if (toggle) {
+      toggle.checked = on;
+    }
+    try {
+      localStorage.setItem('mmgr_definition_hints', on ? 'on' : 'off');
+    } catch (e) {
+      /* session only */
+    }
+    document.getElementById('def-tooltip')?.classList.remove('vis');
+    ns.Components.showToast(
+      on ? 'Definition popups enabled.' : 'Popups off. Restore them in Definitions.',
+      'ok'
+    );
+  }
+
+  if (toggle) {
+    toggle.checked = enabled;
+    toggle.addEventListener('change', () => changeHints(toggle.checked));
+  }
+
+  document.getElementById('stop-method-hints')?.addEventListener('click', () => {
+    changeHints(false);
+    ns.App.closeMLC();
+  });
+
+  ns.definitionHints = { enabled: () => enabled, set: changeHints };
+})(MMGR);
+
+(function (ns) {
+  'use strict';
+
   const U = ns.Utils;
 
   let _defTipEl = null;
@@ -23,7 +64,7 @@ var MMGR = window.MMGR || {};
 
   function showDefTip(el, term) {
     const entry = defTipFor(term);
-    if (!entry) {
+    if (!ns.definitionHints.enabled() || !entry) {
       return;
     }
     if (_defTipTimer) {
@@ -34,12 +75,19 @@ var MMGR = window.MMGR || {};
       _defTipEl = document.createElement('div');
       _defTipEl.id = 'def-tooltip';
       _defTipEl.className = 'def-tooltip';
+      _defTipEl.addEventListener('mouseenter', () => clearTimeout(_defTipTimer));
+      _defTipEl.addEventListener('mouseleave', hideDefTip);
+      _defTipEl.addEventListener('click', e => {
+        if (e.target.closest('button')) {
+          ns.definitionHints.set(false);
+        }
+      });
       document.body.appendChild(_defTipEl);
     }
     // UI-WAVE 2026-11-20 B: keep the term + meaning only; the taxonomy group
     // pill (Execution / Scheduling / ...) is noise the owner asked to drop.
     _defTipEl.innerHTML =
-      '<div class="dt-term">' +
+      '<button type="button" class="stop-hints">Turn off all definition popups</button><div class="dt-term">' +
       U.escapeHtml(entry.term) +
       '</div>' +
       '<div class="dt-body">' +
@@ -47,17 +95,24 @@ var MMGR = window.MMGR || {};
       '</div>';
     _defTipEl.classList.add('vis');
     const r = el.getBoundingClientRect();
-    _defTipEl.style.left = Math.min(r.left, window.innerWidth - 280) + 'px';
-    _defTipEl.style.top = r.bottom + 8 + 'px';
+    _defTipEl.style.left = Math.max(8, Math.min(r.left, window.innerWidth - 288)) + 'px';
+    const h = _defTipEl.offsetHeight;
+    _defTipEl.style.top =
+      Math.max(8, r.bottom + h + 8 > window.innerHeight ? r.top - h - 6 : r.bottom + 6) + 'px';
   }
 
-  function hideDefTip() {
+  function hideDefTip(event) {
     if (_defTipTimer) {
       clearTimeout(_defTipTimer);
       _defTipTimer = null;
     }
+    // Leaving the window dismisses immediately. Inside it, allow time to reach the popup.
+    if (!event?.relatedTarget) {
+      _defTipEl?.classList.remove('vis');
+      return;
+    }
     if (_defTipEl) {
-      _defTipEl.classList.remove('vis');
+      _defTipTimer = setTimeout(() => _defTipEl.classList.remove('vis'), 320);
     }
   }
 

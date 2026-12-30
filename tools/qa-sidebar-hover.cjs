@@ -153,12 +153,19 @@ async function stripBox(page, index) {
 
     // Keyboard focus opens it.
     await page.evaluate(() => {
-      const b = document.querySelector('#sidebar-icons .sidebar-icon');
+      const b = document.querySelector('#sidebar-icons [data-nav="admin"]');
       if (b) b.focus();
     });
     await page.waitForTimeout(80);
     if (await openRail(page)) ok('focus-opens');
     else bad('focus-opens', 'focusing a strip icon did not open the rail');
+
+    await page.waitForTimeout(350);
+    if (await page.locator('#db-sidebar a[href="/admin"]:focus').count()) {
+      ok('settings-focus');
+    } else {
+      bad('settings-focus', 'the Settings link lost focus during expansion');
+    }
 
     // Escape closes it.
     await page.keyboard.press('Escape');

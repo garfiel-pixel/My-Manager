@@ -1190,6 +1190,7 @@ async function assistantDiagnosis(page) {
     const clear = document.querySelector('[data-action="calcBoqClear"]');
     if (clear) {
       clear.click();
+      document.querySelector('dialog.calc-review[open] .btn-d')?.click();
     }
     const sel = document.getElementById('calc-work');
     const works = Array.from(sel.options)

@@ -65,8 +65,8 @@ async function newPage(browser, opts) {
     await page.evaluate(() => window.scrollTo(0, 900));
     await page.waitForTimeout(400);
     const hiddenDown = await page.$eval('.site-header', h => h.getAttribute('data-hidden'));
-    if (hiddenDown === 'true') ok('header-hides-on-scroll-down');
-    else bad('header-hides-on-scroll-down', 'data-hidden=' + hiddenDown);
+    if (hiddenDown === 'false') ok('header-stays-on-scroll-down');
+    else bad('header-stays-on-scroll-down', 'data-hidden=' + hiddenDown);
 
     // scroll up
     await page.evaluate(() => window.scrollTo(0, 400));

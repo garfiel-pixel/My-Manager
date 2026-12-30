@@ -126,7 +126,7 @@ async function newPage(browser, projectId, routes, opts) {
       items: document.querySelectorAll('#status-pop [data-status]').length
     };
   });
-  check('S1 the workspace header carries a status chip', !!chip, JSON.stringify(chip));
+  check('S1 the project settings carry a status control', !!chip, JSON.stringify(chip));
   check('S2 it starts on Active', !!chip && chip.label === 'Active', chip && chip.label);
   check(
     'S3 the chip opens a four-state menu',
@@ -134,6 +134,7 @@ async function newPage(browser, projectId, routes, opts) {
     chip && chip.hasPop + '/' + chip.items
   );
 
+  await a.click('[aria-label="Open settings"]');
   await a.click('#status-chip');
   const opened = await a.evaluate(() => {
     const p = document.getElementById('status-pop');
@@ -166,6 +167,7 @@ async function newPage(browser, projectId, routes, opts) {
     String(afterClick.popOpen)
   );
 
+  await a.evaluate(() => window.MMGR.App.closeDrw());
   const mirror = await a.evaluate(() => {
     const list = JSON.parse(localStorage.getItem('mmgr_admin_projects') || '[]');
     const row = list.find(p => p.id === 'qa-identity-a');

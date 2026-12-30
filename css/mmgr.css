@@ -313,6 +313,61 @@ svg.ico use {
     --card-pad-x: 16px;
   }
 }
+
+/* Precision workspace. Shared card surfaces keep chart contrast identical
+   across the four skins. Brand and status colours have separate roles. */
+:root {
+  --precision-night: #101113;
+  --precision-ink: #202226;
+  --precision-paper: #ffffff;
+  --precision-gold: #ffbf28;
+  --precision-fog: #f3f4f6;
+  --precision-edge: #dadde2;
+  --precision-muted: #545a63;
+  --precision-dim: #b7bdc6;
+  --precision-dark-edge: #393c43;
+  --precision-raised: #24262c;
+}
+[data-skin='d1'] {
+  --skin-rail: var(--precision-night);
+  --skin-canvas: var(--precision-fog);
+  --skin-night: #0e0f11;
+  --skin-action: #191a1d;
+  --skin-on: var(--precision-paper);
+  --skin-bright: #eef0f4;
+  --skin-active: #34363c;
+  --skin-active-ink: var(--precision-paper);
+}
+[data-skin='d2'] {
+  --skin-rail: #1e1913;
+  --skin-canvas: #f7f4ee;
+  --skin-night: #141210;
+  --skin-action: var(--precision-gold);
+  --skin-on: var(--precision-night);
+  --skin-bright: var(--precision-gold);
+  --skin-active: var(--precision-gold);
+  --skin-active-ink: var(--precision-night);
+}
+[data-skin='d3'] {
+  --skin-rail: #20344b;
+  --skin-canvas: #edf2f8;
+  --skin-night: #101722;
+  --skin-action: #2458ae;
+  --skin-on: var(--precision-paper);
+  --skin-bright: #98c5ff;
+  --skin-active: #d6e8ff;
+  --skin-active-ink: #142436;
+}
+[data-skin='d4'] {
+  --skin-rail: #103431;
+  --skin-canvas: #eef5f3;
+  --skin-night: #0b191a;
+  --skin-action: #086658;
+  --skin-on: var(--precision-paper);
+  --skin-bright: #70e1be;
+  --skin-active: #70e1be;
+  --skin-active-ink: #0e2421;
+}
 /* ---- Dark Mode (opt-in only) ---- */
 /* OWNER 2026-09-07: dark theme is PURE BLACK & WHITE (rose gold stays a
    light-theme accent; it does not suit the starfield). Neutrals go true
@@ -7602,16 +7657,13 @@ body.dark-mode #team-access-banner {
   display: flex;
   flex-direction: column;
   gap: 8px;
-  padding: 12px;
+  padding: clamp(10px, 3vw, 18px);
   overflow: auto;
   background: var(--card);
-  border: var(--glass-border);
+  border: 1px solid var(--border);
   border-radius: var(--squircle-md);
-  box-shadow:
-    var(--glass-rim),
-    0 12px 32px rgba(0, 0, 0, 0.22);
-  backdrop-filter: blur(var(--glass-blur)) saturate(var(--glass-saturate));
-  -webkit-backdrop-filter: blur(var(--glass-blur)) saturate(var(--glass-saturate));
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.22);
+  overflow-wrap: anywhere;
 }
 .team-pop[hidden] {
   display: none;
@@ -7627,8 +7679,9 @@ body.dark-mode #team-access-banner {
   white-space: nowrap;
 }
 .team-pop .btn-s {
+  min-height: 40px;
   padding: 6px 12px;
-  font-size: 0.78rem;
+  font-size: 0.875rem;
 }
 .team-pop-head {
   display: flex;
@@ -7645,12 +7698,15 @@ body.dark-mode #team-access-banner {
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  padding: 5px 10px;
+  padding: 6px;
+  min-height: 42px;
+  justify-content: center;
+  flex: 1;
   border: 1px solid var(--border);
   border-radius: 100px;
   background: transparent;
   color: var(--slate);
-  font-size: 0.72rem;
+  font-size: 0.875rem;
   font-weight: 700;
   cursor: pointer;
   white-space: nowrap;
@@ -7672,7 +7728,7 @@ body.dark-mode #team-access-banner {
   border-radius: 100px;
   background: var(--gold);
   color: #111;
-  font-size: 0.6rem;
+  font-size: 0.875rem;
   line-height: 16px;
   text-align: center;
 }
@@ -7680,8 +7736,8 @@ body.dark-mode #team-access-banner {
   display: flex;
   align-items: center;
   justify-content: center;
-  width: 28px;
-  height: 28px;
+  flex: 0 0 36px;
+  height: 40px;
   border: none;
   background: none;
   color: var(--slate);
@@ -7696,26 +7752,27 @@ body.dark-mode #team-access-banner {
   gap: 8px;
 }
 .team-card {
-  padding: 10px;
+  padding: 16px;
   border: 1px solid var(--border);
   border-radius: var(--radius);
   background: var(--tile-bg);
 }
 .team-card-top {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
   gap: 8px;
 }
 .team-card-top b {
-  font-size: 0.82rem;
+  font-size: 1rem;
   color: var(--text-heading);
   overflow-wrap: anywhere;
 }
 .team-card-sub,
 .team-card-scope {
-  margin: 4px 0 0;
-  font-size: 0.7rem;
+  margin: 8px 0 0;
+  font-size: 0.875rem;
   color: var(--slate);
   line-height: 1.45;
 }
@@ -7726,11 +7783,11 @@ body.dark-mode #team-access-banner {
   display: flex;
   align-items: center;
   gap: 8px;
-  margin-top: 8px;
+  margin-top: 14px;
   flex-wrap: wrap;
 }
 .team-ok {
-  font-size: 0.72rem;
+  font-size: 0.875rem;
   font-weight: 700;
   color: var(--green);
 }
@@ -7742,7 +7799,7 @@ body.dark-mode .team-ok {
   padding: 2px 8px;
   border: 1px solid var(--border);
   border-radius: 100px;
-  font-size: 0.62rem;
+  font-size: 0.875rem;
   font-weight: 800;
   letter-spacing: 0.4px;
   text-transform: uppercase;
@@ -7775,12 +7832,12 @@ body.dark-mode .team-role-client {
 }
 .team-empty p {
   margin: 6px 0 0;
-  font-size: 0.78rem;
+  font-size: 0.875rem;
   color: var(--text-heading);
 }
 .team-empty-sub {
   margin: 6px 0 0;
-  font-size: 0.7rem;
+  font-size: 0.875rem;
   color: var(--slate);
   line-height: 1.45;
 }
@@ -7791,7 +7848,7 @@ body.dark-mode .team-role-client {
 }
 .team-block h4 {
   margin: 0 0 6px;
-  font-size: 0.68rem;
+  font-size: 0.875rem;
   letter-spacing: 0.5px;
   text-transform: uppercase;
   color: var(--slate);
@@ -7819,7 +7876,7 @@ body.dark-mode .team-role-client {
 }
 .team-person-sub {
   display: block;
-  font-size: 0.7rem;
+  font-size: 0.875rem;
   color: var(--slate);
   line-height: 1.4;
 }
@@ -7848,14 +7905,14 @@ body.dark-mode .team-role-client {
   border-radius: var(--radius);
   background: var(--tile-bg);
   color: var(--text);
-  font-size: 0.7rem;
+  font-size: 0.875rem;
 }
 .team-approver {
   display: inline-flex;
   align-items: center;
   gap: 5px;
   color: var(--text-secondary);
-  font-size: 0.7rem;
+  font-size: 0.875rem;
   white-space: nowrap;
 }
 .team-approver input {
@@ -7871,7 +7928,7 @@ body.dark-mode .team-role-client {
   border: none;
   background: none;
   color: var(--gold-ink);
-  font-size: 0.7rem;
+  font-size: 0.875rem;
   font-weight: 700;
   cursor: pointer;
   text-decoration: underline;
@@ -7885,6 +7942,24 @@ body.dark-mode .team-link-danger {
 }
 .team-people {
   padding: 2px 0 8px;
+}
+@media (max-width: 400px) {
+  .team-pop-head {
+    align-items: flex-start;
+  }
+  .team-tabs {
+    flex-wrap: wrap;
+  }
+  .team-tab {
+    flex-basis: 100%;
+  }
+  .team-person,
+  .team-project-row {
+    flex-wrap: wrap;
+  }
+  .team-person-id {
+    flex-basis: 100%;
+  }
 }
 .team-people[hidden] {
   display: none;
@@ -10534,14 +10609,7 @@ body.dark-mode .kqa-in {
   padding: 0 12px 12px;
 }
 
-/* ---- Settings Row ----
-   OWNER 2026-09-09 RESTORE: commit 8e4b8df gutted this rule to bare
-   display:flex, which collapsed the row structure (no padding, no border,
-   no margins) and let labels "kiss" their controls - the regression the
-   owner flagged in the Controls tab. The Aug 31 structure (bordered row,
-   11px padding, 7px rhythm, space-between) is restored and merged with the
-   right-edge alignment law (label flexes, control pins right via auto
-   margin - the .rail-ctl-row .pal-switch pattern). */
+/* Settings rows (owner 2026-09-09). Preserve the border, padding and gap. Let labels shrink before controls. */
 .sr {
   display: flex;
   align-items: center;
@@ -11076,13 +11144,7 @@ select {
   border-radius: var(--radius);
   padding: 4px 26px 4px 8px;
   font-size: 0.78rem;
-  /* FONT-INDEPENDENT WIDTH: a select is as wide as its widest <option>, so
-     a long work-item or country name gave these a min-content of 452-542px
-     against 288px of room at 320 - invisible in a narrow font, sideways
-     scroll in a wide one (the Linux QA runner). min-width:0 clears the flex
-     automatic minimum (min-width:auto = min-content, which beats max-width)
-     and max-width caps it at its column; the native control then truncates
-     its own label. No effect when there is room. */
+  /* Select widths follow the longest option. Clear the flex minimum so wide fonts fit a 320px viewport. */
   min-width: 0;
   max-width: 100%;
   cursor: pointer;
@@ -12076,16 +12138,7 @@ body.dark-mode .wbs-alert-item {
   .sb-peek {
     display: none !important;
   }
-  /* OWNER 2026-10-22: THE STAR FIELD NEVER PRINTS. With performance mode off
-     the Premium Glass engine mounts a full-viewport WebGL starfield
-     (#glass-canvas, position:fixed, z-index 0) plus its cursor glow, and a
-     position:fixed element is anchored to the PAGE box - so Chromium repeated
-     the starfield on every printed sheet and every PDF exported from Print /
-     PDF carried the deep-space background instead of white paper. It is
-     decoration for a screen and nothing else, so it is removed for paper here
-     (body's background below is already forced white, the canvas was painting
-     over it). Same rule covers the estimate sheet, which scopes its own print
-     styles to body.print-estimate. */
+  /* OWNER 2026-10-22. Hide fixed starfield and glow when printing or Chromium repeats them on every page. */
   #glass-canvas,
   .mouse-glow {
     display: none !important;
@@ -12393,19 +12446,7 @@ body.dark-mode .wbs-alert-item {
   }
 }
 
-/* Phase F - project.html layout utilities
-   - .mb-*, .m0a      spacing: margin-top/bottom in px; m0a = no
-                      margin + centered text
-   - .t-sm .t-xs .t-xxs .t-md .t78   muted text tiers; .txt-sl
-                      bare color; .stat, .mlc-t figures; .dsec, .dsec4
-                      section labels; .amber-b emphasis
-   - .w38 ... w180    fixed table column widths
-   - .ctl-in, .sp-in, .bud-in   controls-drawer / sprint / budget
-                      envelope inputs
-   - .mlc-card/.mlc-body/.mlc-when  methodology popover
-   - .n3              next-3 priority list
-   - .hide            display:none (JS toggled in most cases)
-   ============================================================ */
+/* Phase F project layout utilities. m0a centers text without margins. Width and spacing numbers use px. */
 /* full-width centered buttons (drawer/controls) */
 .btn.full {
   width: 100%;
@@ -12635,13 +12676,7 @@ body.dark-mode .wbs-alert-item {
   font-size: 0.74rem;
   color: var(--slate);
 }
-/* TYPOGRAPHY-UTILITY-WAVE (owner 2026-09-22): the scale step the admin page had
-   hand-inlined most often (.76rem) plus the weight/line-height companions those
-   same inline styles carried. Only the steps this wave actually needed are
-   defined - a utility nothing references is churn, not a scale.
-   NOTE: no margin shorthand utility is defined here on purpose - a shorthand
-   (margin:0) combined with a longhand utility (mb8) is cascade-order fragile,
-   which is exactly what the CSS-ALIGNMENT-FIX note above had to repair. */
+/* Typography utilities (owner 2026-09-22). Preserve the shared scale. */
 .t-body {
   font-size: 0.76rem;
   color: var(--slate);
@@ -12831,9 +12866,26 @@ body.dark-mode .wbs-alert-item {
 }
 .bud-grid5 {
   display: grid;
-  grid-template-columns: repeat(5, 1fr);
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 185px), 1fr));
   gap: 12px;
   margin-bottom: 14px;
+}
+.bud-grid5 > .card {
+  min-width: 0;
+  overflow-wrap: anywhere;
+  font-variant-numeric: tabular-nums;
+}
+@media screen and (max-width: 560px) {
+  .bud-grid5 {
+    gap: 6px;
+  }
+  .bud-grid5 > .card {
+    padding: 12px;
+    text-align: left;
+  }
+  .bud-grid5 .card-title {
+    margin-bottom: 4px;
+  }
 }
 .lbl-up {
   font-size: 0.68rem;
@@ -13052,15 +13104,7 @@ header {
 .btn-warn:hover {
   background: #92400e;
 }
-/* OWNER 2026-11-01: "why do we have a white outline in the light theme? it
-   does not need one - the background is already white." The shared .btn rule
-   gives every button the pale glass edge (--glass-border is 1px solid #e5e7eb
-   in light mode), which is invisible on a white fill and reads as a WHITE
-   OUTLINE around a filled accent button - the green admin buttons and the
-   green New project door. A filled button has no edge to trace: its fill is
-   the edge. Text and neutral buttons keep the hairline because on them it is
-   the only boundary there is. Dark mode is untouched (its own body.dark-mode
-   rules define the edge it wants). */
+/* OWNER 2026-11-01. Suppress the pale glass edge on filled buttons so it never forms a white outline. */
 body:not(.dark-mode) .btn-g,
 body:not(.dark-mode) .btn-o,
 body:not(.dark-mode) .btn-warn {
@@ -13234,18 +13278,7 @@ body.dark-mode .btn-warn:hover {
      an unlock reward. It used to live on .unlocked only, so a new project and
      every demo card looked like a different component. It now sits on .pcard
      and every variant inherits it; .unlocked keeps a stronger edge instead. */
-  /* OWNER 2026-11-19 (surface-language): the band now also says WHICH KIND of
-     card this is, so a glance separates the three lists:
-       local project  -> band on the TOP    (this rule, the default)
-       cloud project  -> band on the BOTTOM (.pc-band-b)
-       shared with me -> band on the LEFT   (.pc-band-l)
-     --pc-band stays a composite shadow LAYER, so every existing
-     `box-shadow: var(--pc-band), ...` list keeps working untouched and only
-     the direction changes. --pc-band-color is the single tint hook the skins
-     override; --pc-band-strong is the unlocked (thicker) twin, so an unlocked
-     card keeps the band on the same edge instead of snapping back to the top.
-     Keep this block in step with the inline twin in app.html - the launcher's
-     cards are styled by that one, not by this file. */
+  /* OWNER 2026-11-19. Local cards carry a top band, cloud cards a bottom band and shared cards a left band. Keep the band composable with other shadows. */
   --pc-band-color: var(--gold);
   --pc-band: inset 0 3px 0 var(--pc-band-color);
   --pc-band-strong: inset 0 4px 0 var(--pc-band-color);
@@ -14456,9 +14489,6 @@ body.dark-mode .ltr-roll td {
   }
 }
 /* ---- AI Assistant window (chat-style) ---- */
-/* TRACK B3: distinct visual presence - the AI is the strongest
-   differentiator and its entry point should feel like one.  A persistent
-   breathing glow + hover label sets it apart from every other chrome. */
 .ai-fab {
   position: fixed;
   right: 22px;
@@ -15013,14 +15043,13 @@ body.dark-mode .ai-api-pill[data-state='error'] {
   border-radius: 0;
   background: none;
   color: var(--slate);
-  font-size: 0.74rem;
+  font-size: 0.84rem;
   font-weight: 700;
   font-family: inherit;
   cursor: pointer;
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  transition: color var(--tr);
 }
 .ai-seg-btn::after {
   content: '';
@@ -15207,9 +15236,7 @@ body.dark-mode .ai-api-pill[data-state='error'] {
   margin-top: 8px;
   line-height: 1.6;
 }
-/* D-1 step 5 + REFACTOR 2026-11-23: the empty state. A centred greeting that
-   names the project, then the same four presets as the chip strip as soft
-   pill-shaped prompt chips stacked vertically. */
+/* Project review starters load editable prompts. */
 .ai-welcome {
   align-self: stretch;
   display: block;
@@ -15218,72 +15245,45 @@ body.dark-mode .ai-api-pill[data-state='error'] {
   padding: 8px 0;
 }
 .ai-welcome-inner {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 14px;
-  text-align: center;
+  max-width: 520px;
+  margin-inline: auto;
+  text-align: left;
 }
 .ai-welcome-mark {
-  width: 40px;
-  height: 40px;
-  border-radius: var(--squircle-sm);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  background: color-mix(in oklch, var(--gold) 12%, transparent);
-  color: var(--gold-text);
-}
-.ai-welcome-mark .ico {
-  width: 20px;
-  height: 20px;
+  color: var(--text-muted);
+  font-size: 0.83rem;
+  font-weight: 600;
 }
 .ai-welcome-title {
-  margin: 0;
-  max-width: 30ch;
-  font-size: 1.08rem;
-  line-height: 1.35;
-  font-weight: 800;
-  color: var(--text);
-  text-wrap: balance;
+  margin: 6px 0 18px;
+  font-size: 1.25rem;
+  line-height: 1.3;
+  font-weight: 700;
+  color: var(--text-heading);
+  overflow-wrap: anywhere;
 }
 .ai-welcome-rows {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
+  display: grid;
   gap: 8px;
-  width: 100%;
-  max-width: 400px;
-  margin-top: 2px;
 }
 .ai-welcome-row {
-  display: inline-flex;
+  display: flex;
   align-items: center;
-  justify-content: center;
+  justify-content: space-between;
   gap: 8px;
-  max-width: 100%;
-  padding: 9px 18px;
+  padding: 13px 14px;
   border: 1px solid var(--border);
   border-radius: 999px;
   background: var(--card);
   color: var(--text);
-  font-family: inherit;
-  font-size: 0.82rem;
+  font: inherit;
+  font-size: 0.875rem;
   font-weight: 600;
-  text-align: center;
+  text-align: left;
   cursor: pointer;
-  transition: var(--tr-ui);
 }
-.ai-welcome-row span {
-  min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-/* The pill carries the prompt text alone; the decorative icons would double
-   the noise on a centred chip. */
 .ai-welcome-row .ico {
-  display: none;
+  flex: none;
 }
 .ai-welcome-row:hover {
   border-color: var(--gold);
@@ -15521,9 +15521,7 @@ body.dark-mode .ai-api-pill[data-state='error'] {
   transform: scale(1.12);
 }
 
-/* advanced panel: project context + engine settings (collapsed by default) */
-/* D-1 step 6: one collapsed line under the composer. No border box, no fill;
-   the chevron on the right rotates when the panel is open. */
+/* Assistant context and provider setup */
 .ai-adv {
   border: 0;
   background: transparent;
@@ -15534,12 +15532,11 @@ body.dark-mode .ai-api-pill[data-state='error'] {
   display: flex;
   align-items: center;
   gap: 6px;
-  padding: 2px 2px 2px;
-  font-size: 0.68rem;
+  padding: 5px 2px;
+  font-size: 0.82rem;
   font-weight: 600;
   color: var(--slate);
   user-select: none;
-  transition: color var(--tr);
 }
 .ai-adv summary .ico {
   width: 13px;
@@ -15578,14 +15575,15 @@ body.dark-mode .ai-api-pill[data-state='error'] {
   border: 1px solid var(--border);
   border-radius: 8px;
   color: var(--text);
-  font-size: 0.74rem;
+  font-size: 0.94rem;
   padding: 9px 11px;
   font-family: inherit;
   resize: vertical;
   box-sizing: border-box;
 }
 .ai-ctx {
-  min-height: 130px;
+  min-height: 108px;
+  line-height: 1.5;
 }
 .ai-out {
   display: none;
@@ -15593,13 +15591,16 @@ body.dark-mode .ai-api-pill[data-state='error'] {
 .ai-trace {
   display: none;
 } /* trace is rendered inside the bot bubble */
-.ai-actions {
-  display: flex;
-  gap: 8px;
-  margin-top: 8px;
-  flex-wrap: wrap;
+.ai-adv .ai-actions {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
 }
-/* AI-CLOUD-CONNECT-UI (DIR-1): */
+.ai-adv .btn {
+  min-height: 42px;
+  padding: 6px;
+  font-size: 0.875rem;
+  white-space: normal;
+}
 .ai-conn-row {
   display: flex;
   flex-wrap: wrap;
@@ -15609,8 +15610,6 @@ body.dark-mode .ai-api-pill[data-state='error'] {
   border-bottom: 1px solid var(--border);
   background: var(--tile-bg);
 }
-/* D-1 step 3: a one-line banner, only on screen when the Cloud tier still
-   needs a key. Gold text at banner weight, never a gold fill. */
 .ai-conn-banner {
   position: relative;
   padding: 8px 12px;
@@ -15675,46 +15674,41 @@ body.dark-mode .ai-api-pill[data-state='error'] {
   border-color: var(--gold);
   transform: rotate(25deg);
 }
-/* D-1 step 7: absolute, never fixed (the banner sits inside .ai-main's
-   containment). Anchored to the banner, inset so it can never leave the
-   window edge. */
 .ai-byo-pop {
   position: absolute;
-  top: calc(100% + 4px);
-  left: 12px;
-  right: 12px;
+  inset: 100% 10px auto;
   z-index: 35;
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 7px;
-  margin-top: 0;
-  padding: 9px 10px;
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 9px;
+  padding: 16px;
+  max-height: min(52dvh, 400px);
+  overflow: auto;
   border: 1px solid var(--border);
   border-radius: var(--radius-control);
   background: var(--card);
-  box-shadow: 0 18px 40px var(--lit-black-35);
+  box-shadow: 0 12px 24px var(--lit-black-35);
 }
-.ai-byo-pop .ai-byo-key {
-  flex: 1;
-  min-width: 190px;
+.ai-byo-pop :is(label, select, input, p) {
+  grid-column: 1/-1;
+  font-size: 0.9rem;
 }
-body.dark-mode .ai-conn-row {
-  background: rgba(0, 0, 0, 0.12);
+.ai-byo-pop :is(input, select) {
+  width: 100%;
+  min-width: 0;
+  min-height: 42px;
+  padding: 8px;
+  color: var(--text);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--tile-bg);
 }
-body.dark-mode .ai-byo-pop {
-  background: var(--lit-black-18);
-}
-/* BYO-AI-KEY-SESSION-ONLY-v1 - Connect flow (STEP-2): session-only key input,
-   security copy, and the send gate.
-   UI-WAVE 2026-11-20 C: the status chip (.ai-byo-status / .ai-byo-dot) was
-   removed; the connect banner's visibility and the Send gate carry the state. */
-.ai-byo-key {
-  width: 190px;
+.ai-byo-pop .btn {
+  min-height: 42px;
+  white-space: normal;
 }
 .ai-byo-sec {
-  font-size: 0.6rem;
-  color: var(--slate);
+  color: var(--text-muted);
   line-height: 1.5;
   margin: 3px 0 0;
   flex-basis: 100%;
@@ -15759,9 +15753,9 @@ body.dark-mode .ai-byo-pop {
   color: var(--slate);
   background: transparent;
 }
-.ai-note {
-  font-size: 0.64rem;
-  color: var(--slate);
+.ai-adv .ai-note {
+  font-size: 0.9rem;
+  color: var(--text-muted);
   margin-top: 10px;
   line-height: 1.5;
 }
@@ -15796,40 +15790,20 @@ body.dark-mode .ai-byo-pop {
   border: 0;
 }
 .bcp-top {
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
   display: flex;
   align-items: center;
   justify-content: space-between;
-  /* UI-4 (REFINEMENT-DIRECTIVE-2026-10-24, rule 1.4 consistency by reference):
-     this bar mirrors the app page's bar (body.db-page .top) on the four
-     properties the directive names - height, radius, background, shadow - plus
-     its gap. The app bar has no fixed height: what it DOES fix is the band its
-     own controls sit in (padding-top 56px, "top row = corner controls, h1 sits
-     below"), so 56px is the shared number. The box is border-box, so 7px + the
-     40px controls + 7px plus the 1px border each side lands on 56px exactly.
-     The background, hairline, glass blur and lift below are the app bar's
-     light values copied token for token, not re-invented here. */
+  /* Keep launcher geometry with an opaque surface over scrolling estimates. */
   gap: 18px;
   min-height: 56px;
   margin-bottom: 18px;
   padding: 7px 22px;
-  background:
-    radial-gradient(
-      120% 90% at 16% 0%,
-      color-mix(in oklch, var(--gold) 8%, transparent) 0%,
-      transparent 55%
-    ),
-    linear-gradient(
-      180deg,
-      color-mix(in oklch, var(--card) 97%, transparent),
-      color-mix(in oklch, var(--card) 84%, transparent)
-    );
-  backdrop-filter: blur(14px) saturate(150%);
-  -webkit-backdrop-filter: blur(14px) saturate(150%);
-  border: 1px solid color-mix(in oklch, var(--border) 65%, var(--gold) 35%);
+  background: var(--card);
+  border: 1px solid color-mix(in srgb, var(--border) 80%, var(--text));
   border-radius: var(--squircle-md);
-  box-shadow:
-    inset 0 1px 0 var(--lit-white-70),
-    0 14px 34px -22px rgba(16, 24, 40, 0.3);
+  box-shadow: 0 4px 12px -6px rgba(0, 0, 0, 0.22);
 }
 /* Wide windows: .bcp-main lifts its cap at 1200px (the owner's screen-fill
    rule), and without this the bar ran the whole window as one long band - the
@@ -16187,6 +16161,7 @@ body.dark-mode .bcp-ico-moon {
     font-size: 0.92rem;
   }
   .bcp-title-page {
+    white-space: normal;
     font-size: 0.85rem;
   }
   .bcp-back,
@@ -16360,9 +16335,12 @@ body.dark-mode .bcp-ico-moon {
   gap: 5px;
   min-width: 0;
 }
+.bcp-field + .bcp-field:has(#calc-work) {
+  margin-top: 12px;
+}
 .bcp-field label {
-  font-size: 0.72rem;
-  color: var(--slate);
+  font-size: 0.82rem;
+  color: var(--text);
   font-weight: 600;
   letter-spacing: 0.02em;
 }
@@ -16508,7 +16486,7 @@ body.dark-mode .bcp-ico-moon {
   border-radius: var(--radius);
   color: var(--text);
   padding: 7px 10px;
-  font-size: 0.82rem;
+  font-size: 0.875rem;
   font-family: inherit;
 }
 .bcp-sheets-bar input:focus {
@@ -16523,7 +16501,7 @@ body.dark-mode .bcp-ico-moon {
   border-radius: var(--radius);
   color: var(--text);
   padding: 7px 10px;
-  font-size: 0.8rem;
+  font-size: 0.875rem;
   font-family: inherit;
 }
 .bcp-sheet-row {
@@ -16562,15 +16540,15 @@ body.dark-mode .bcp-ico-moon {
    ink is near-black: the pulse is a glow + brightness cycle on the button, never
    a colour that drops the label under 4.5:1 at any point in the cycle. Light
    mode keeps its green run button. */
-body.dark-mode .bcp-run {
+body.dark-mode .bcp-run[data-action='calcRun'] {
   background: linear-gradient(180deg, #f2c94c 0%, #d4a017 100%);
   border-color: transparent;
   color: #1a1204;
   font-weight: 700;
   animation: bcp-run-gold 2.8s ease-in-out infinite;
 }
-body.dark-mode .bcp-run:hover,
-body.dark-mode .bcp-run:focus-visible {
+body.dark-mode .bcp-run[data-action='calcRun']:hover,
+body.dark-mode .bcp-run[data-action='calcRun']:focus-visible {
   background: linear-gradient(180deg, #ffd869 0%, #e0ad1c 100%);
 }
 @keyframes bcp-run-gold {
@@ -16692,7 +16670,7 @@ body.dark-mode .bcp-run:focus-visible {
   border: 1px solid var(--border);
   border-radius: 10px;
   padding: 10px 12px;
-  font-size: 0.82rem;
+  font-size: 0.875rem;
   min-width: 0;
   margin-bottom: 8px;
 }
@@ -16800,9 +16778,9 @@ body.dark-mode .bcp-run:focus-visible {
   margin-bottom: 10px;
 }
 .bcp-hist-note {
-  color: var(--slate);
+  color: var(--text-secondary);
   font-weight: 400;
-  font-size: 0.78rem;
+  font-size: 0.875rem;
 }
 /* T-17: the second-level row inside a Saved estimates tab (the hint + the
    tab's own action). Same flex row, quieter, separated from the list. */
@@ -17282,23 +17260,16 @@ html.mmgr-tour-active .bcp-tour-nudge {
 }
 .set-name {
   display: block;
-  font-size: 0.8rem;
+  font-size: 0.92rem;
   font-weight: 600;
-  color: var(--slate);
-  letter-spacing: 0.02em;
+  color: var(--text);
 }
 .set-hint {
   display: block;
   color: var(--slate);
-  /* NO opacity. The 0.82 that used to be here composited --slate (#666666)
-     down to #828282 on a white card, which is 3.84:1 at this 0.74rem size -
-     under AA for body text, and axe caught it on every setting hint on the
-     calculator (measured-manual, tax-toggle, on-cost). --slate alone is
-     5.74:1 on white and 5.5:1 on the dark card, so the hint stays quiet by
-     size and colour rather than by being made see-through. */
-  font-size: 0.74rem;
-  line-height: 1.45;
-  margin-top: 2px;
+  font-size: 0.875rem;
+  line-height: 1.5;
+  margin-top: 4px;
 }
 .set-row > .tgl {
   flex-shrink: 0;
@@ -17592,11 +17563,14 @@ html.mmgr-tour-active .bcp-tour-nudge {
 .bcp-hint {
   display: block;
   font-size: 0.78rem;
-  color: var(--ink-soft, inherit);
-  opacity: 0.75;
+  color: var(--text-muted);
+  line-height: 1.5;
   margin-top: 4px;
 }
 /* W3 business details card + document-row inputs. */
+#calc-brand-card {
+  scroll-margin-top: calc(var(--bcp-topbar-h, 64px) + 72px);
+}
 .bcp-brand-body {
   margin-top: 10px;
 }
@@ -17605,9 +17579,25 @@ html.mmgr-tour-active .bcp-tour-nudge {
 }
 .bcp-brand-grid {
   display: grid;
-  grid-template-columns: minmax(180px, 240px) 1fr 1fr;
+  grid-template-columns: minmax(180px, 240px) repeat(2, minmax(0, 1fr));
   gap: 14px;
   align-items: start;
+}
+.bcp-brand-grid label {
+  font-size: 0.9rem;
+  font-weight: 600;
+  color: var(--text);
+}
+.bcp-brand-grid input + label {
+  margin-top: 8px;
+}
+.bcp-brand-grid input[type='text'] {
+  min-height: 44px;
+  font-size: 1rem;
+  background: var(--tile-bg);
+}
+.bcp-brand-grid > div {
+  min-width: 0;
 }
 .bcp-brand-logo {
   display: flex;
@@ -17624,8 +17614,8 @@ html.mmgr-tour-active .bcp-tour-nudge {
   padding: 4px;
 }
 .bcp-brand-logo input[type='file'] {
-  font-size: 0.78rem;
-  max-width: 220px;
+  font-size: 0.875rem;
+  max-width: 100%;
 }
 .bcp-logo-note {
   font-size: 0.75rem;
@@ -17651,10 +17641,35 @@ html.mmgr-tour-active .bcp-tour-nudge {
   min-width: 0;
   flex-wrap: wrap;
 }
-.bcp-doc-row input {
-  flex: 1;
+.bcp-entry {
+  display: grid;
+  gap: 6px;
+  flex: 1 1 170px;
   min-width: 0;
+  color: var(--text);
+  font-size: 0.875rem;
+  font-weight: 600;
 }
+.bcp-entry :is(input, select) {
+  width: 100%;
+  max-width: none;
+  min-width: 0;
+  min-height: 42px;
+  font-weight: 400;
+}
+.bcp-sheets-bar:has(.bcp-entry) {
+  align-items: end;
+  margin-block: 18px;
+}
+.bcp-sheets-bar:has(.bcp-entry) .btn,
+#calc-boq-project,
+#calc-hist-card .bcp-tab {
+  min-height: 40px;
+}
+#calc-hist-card .bcp-tabs {
+  flex-wrap: wrap;
+}
+
 /* W2 companion chips (one-tap add-on work suggestions). */
 .bcp-cp-row {
   display: flex;
@@ -17722,8 +17737,28 @@ html.mmgr-tour-active .bcp-tour-nudge {
   }
 }
 /* Shared result + history render names (page only; see block header). */
+.rate-links {
+  display: none;
+}
+@media screen {
+  .bcp-grid:has(#calc-fx-note:not([hidden])) #calc-output:has(.calc-empty) + .rate-links {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0 16px;
+  }
+  .rate-links a {
+    color: var(--text);
+    font-weight: 600;
+    line-height: 44px;
+    text-underline-offset: 4px;
+  }
+  #calc-rate-lab,
+  #calc-fx-code {
+    scroll-margin-top: calc(var(--bcp-topbar-h, 64px) + 72px);
+  }
+}
 .calc-empty {
-  color: var(--slate);
+  color: var(--text);
   font-size: 0.86rem;
   line-height: 1.5;
   padding: 10px 0;
@@ -17803,12 +17838,12 @@ html.mmgr-tour-active .bcp-tour-nudge {
   border: 1px solid var(--border);
   border-radius: 10px;
   padding: 8px 12px;
-  font-size: 0.82rem;
+  font-size: 0.875rem;
   min-width: 0;
 }
 .calc-hist-date {
   color: var(--slate);
-  font-size: 0.72rem;
+  font-size: 0.875rem;
   min-width: 74px;
 }
 .calc-hist-work {
@@ -18643,11 +18678,10 @@ body.dark-mode .ai-hist-when {
   border-radius: var(--radius-control);
   background: transparent;
   color: var(--slate);
-  font-size: 0.7rem;
+  font-size: 0.8rem;
   font-weight: 700;
   padding: 0 8px;
   cursor: pointer;
-  transition: var(--tr-ui);
 }
 #ai-win .ai-tier-badge:hover {
   color: var(--gold-text);
@@ -18870,9 +18904,6 @@ body.dark-mode .vp-prompt {
 }
 body.dark-mode .panel.vp-simple table.dt tr {
   background: var(--lit-white-04);
-}
-.ai-ctx {
-  min-height: 150px;
 }
 .ai-actions {
   display: flex;
@@ -22313,7 +22344,7 @@ body.db-page .cd-menu-pop:not([hidden]) {
   top: 44px;
   right: 10px;
   z-index: 5;
-  min-width: 210px;
+  width: min(238px, calc(100% - 20px));
   background: var(--card);
   border: 1px solid var(--border);
   border-radius: 12px;
@@ -22324,12 +22355,13 @@ body.db-page .cd-menu-pop:not([hidden]) {
   gap: 2px;
 }
 body.db-page .cd-menu-item {
+  min-height: 44px;
   display: flex;
   align-items: center;
   gap: 8px;
   width: 100%;
   font: inherit;
-  font-size: 0.76rem;
+  font-size: 0.875rem;
   font-weight: 600;
   text-align: left;
   cursor: pointer;
@@ -22372,7 +22404,7 @@ body.db-page .cd-disc {
   margin-top: 10px;
   padding: 9px 11px;
   border-radius: 10px;
-  font-size: 0.7rem;
+  font-size: 0.875rem;
   line-height: 1.45;
   color: var(--danger);
   background: color-mix(in oklch, var(--danger) 9%, transparent);
@@ -22421,21 +22453,32 @@ body.dark-mode.db-page .cd-menu-danger:hover {
 }
 /* ---- LAUNCHER DELETE confirm sheet (#cdm) - mirror of the #siom pattern ---- */
 #cdm {
-  display: none;
-  position: fixed;
-  inset: 0;
-  background: var(--lit-black-75);
-  z-index: 2000;
-  align-items: center;
-  justify-content: center;
+  margin: auto;
+  width: min(440px, calc(100% - 32px));
+  max-height: 90dvh;
+  background: var(--card);
+  color: var(--text);
+  border: 1px solid var(--border);
+  border-radius: 18px;
+  padding: 0;
 }
-#cdm.open {
-  display: flex;
+#cdm::backdrop {
+  background: var(--lit-black-75);
 }
 #cdm .mb {
-  width: 440px;
+  width: 100%;
   max-width: 100%;
-  max-height: 82vh;
+  max-height: none;
+  background: var(--card);
+  backdrop-filter: none;
+  box-shadow: none;
+  border: 0;
+}
+#cdm .btn {
+  min-height: 44px;
+}
+#cdm .gerr:empty {
+  display: none;
 }
 #cdm .mbody {
   padding: 18px 22px;
@@ -22445,11 +22488,13 @@ body.dark-mode.db-page .cd-menu-danger:hover {
 }
 #cdm .mbody p {
   margin: 0;
-  font-size: 0.78rem;
+  font-size: 0.96rem;
+  overflow-wrap: anywhere;
   line-height: 1.55;
   color: var(--text);
 }
 #cdm .mf {
+  flex-wrap: wrap;
   display: flex;
   justify-content: flex-end;
   gap: 10px;
@@ -22805,6 +22850,29 @@ body.dark-mode.db-page .db-auto-lbl {
     transition-duration: 0s !important;
     animation-duration: 0s !important;
   }
+}
+
+body.db-page #rail-backup {
+  gap: 10px;
+  padding: 12px;
+  font-size: 0.875rem;
+  background: var(--card);
+  color: var(--text);
+}
+#rail-backup .db-backup-btns {
+  flex-wrap: wrap;
+}
+#rail-backup :is(.db-btn, .db-backup-auto, .drive-status) {
+  font-size: 0.875rem;
+}
+#rail-backup :is(.db-btn, select, .db-pass) {
+  min-height: 42px;
+}
+#rail-backup :is(select, .db-pass) {
+  font-size: 1rem;
+}
+#rail-backup .drive-status:empty {
+  display: none;
 }
 /* ============================================================
    FLOATING CALCULATOR (2026-09-01)
@@ -23628,558 +23696,12 @@ body.view-3d .view-deck {
   color: var(--slate);
 }
 /* ============================================================
-   My MaNaGeR — Skin: Bento Dock (light)
-   ------------------------------------------------------------
-   Soft rounded tiles, no borders, gentle shadow, 6-col grid.
-   Status as a CSS ring (solid = active, dashed = planning,
-   amber/green inherit the app dot colours). Rail relocates to a
-   floating pill dock at bottom-centre. Pill action buttons.
-   ============================================================ */
-body.db-page[data-skin='bento'],
-.theme-preview[data-skin='bento'] {
-  --canvas: #e9ecef;
-  --surface: #ffffff;
-  --card: #ffffff;
-  --surface-raised: #f4f6f8;
-  --border: #d8dde2;
-  --text: #16181d;
-  --text-heading: #0f1115;
-  --text-muted: #6a717b;
-  --brand: #17633f;
-  --brand-hover: #125032;
-  --brand-on: #ffffff;
-  --gold: #17633f; /* forest-green accent (reference art) */
-  --gold-rgb: 23, 99, 63;
-  --on-gold: #ffffff;
-  --gold-ink: #17633f;
-  --tile-bg: #f1f3f6;
-  --track-bg: #e2e7ec;
-  --glass-fill-dark: #ffffff;
-  --glass-fill-dark-hover: #f6f8fa;
-  --glass-fill-dark-active: #eef1f5;
-  --glass-border: 1px solid transparent;
-  --glass-rim: none;
-  --glass-shadow: 0 1px 2px rgba(20, 24, 30, 0.06);
-  --glass-blur: 0px;
-  --glass-saturate: 1;
-  --focus-ring: 2px solid #17633f;
-  --radius: 22px;
-  --squircle-md: 22px;
-  --squircle-lg: 22px;
-  --font-head: 'Figtree', 'Segoe UI', system-ui, sans-serif;
-  --font-body: 'Figtree', 'Segoe UI', system-ui, sans-serif;
-  /* Theme parity tokens. Dot hues stay at the app defaults; both flat
-     attention aliases (--dot-amber/--dot-yellow) were undefined until this
-     block, leaving bento's status ring/dots unresolved. */
-  --sidebar: #f1f5f9;
-  --sidebar-border: #d8dde2;
-  --text-secondary: #6a717b;
-  --gold-text: #7a5a0b;
-  --dot-green: #2e7d32;
-  --dot-amber: #e65100;
-  --dot-yellow: #e65100;
-  --dot-red: #d63a3a;
-  --dot-blue: #1565c0;
-}
-
-/* Cards: no border, rounded, soft shadow. */
-body.db-page[data-skin='bento'] .pcard {
-  --pc-band-color: var(--brand);
-  border: none;
-  border-radius: 22px;
-  box-shadow:
-    var(--pc-band),
-    0 1px 3px rgba(20, 24, 30, 0.08);
-}
-body.db-page[data-skin='bento'] .pcard.unlocked {
-  box-shadow: var(--pc-band-strong);
-}
-body.db-page[data-skin='bento'] .pcard:hover {
-  transform: translateY(-3px);
-}
-
-/* Status ring: 14px circle, solid for active/completed, dashed for planning. */
-body.db-page[data-skin='bento'] .pc-status .sdot {
-  width: 14px;
-  height: 14px;
-  background: transparent !important;
-  border: 3px solid currentColor;
-}
-body.db-page[data-skin='bento'] .pc-status .sdot.g {
-  color: var(--dot-green);
-}
-body.db-page[data-skin='bento'] .pc-status .sdot.b {
-  color: var(--dot-blue);
-  border-style: dashed;
-}
-body.db-page[data-skin='bento'] .pc-status .sdot.a {
-  color: var(--dot-amber);
-}
-
-/* Pill action button with arrow in a circle. */
-body.db-page[data-skin='bento'] .pc-cta,
-body.db-page[data-skin='bento'] .btn,
-body.db-page[data-skin='bento'] .db-new-project {
-  border-radius: 999px;
-  background: var(--brand);
-  color: var(--brand-on);
-  border: none;
-}
-
-/* Rail -> floating pill dock, bottom-centre, horizontal. */
-body.db-page[data-skin='bento'] .sidebar-icons {
-  position: fixed;
-  left: 50%;
-  bottom: 18px;
-  top: auto;
-  transform: translateX(-50%);
-  display: flex;
-  flex-direction: row;
-  gap: 8px;
-  padding: 8px 12px;
-  background: var(--surface);
-  border-radius: 999px;
-  box-shadow: 0 8px 24px rgba(20, 24, 30, 0.18);
-  z-index: 96;
-}
-body.db-page[data-skin='bento'] .sidebar-icon {
-  border-radius: 50%;
-  border: 1px solid var(--border);
-}
-body.db-page[data-skin='bento'] .sidebar-icon.is-active,
-body.db-page[data-skin='bento'] .sidebar-icon[aria-current='true'] {
-  background: var(--brand);
-  border-color: var(--brand);
-}
-body.db-page[data-skin='bento'] .sidebar-icon.is-active .ico,
-body.db-page[data-skin='bento'] .sidebar-icon[aria-current='true'] .ico {
-  color: #fff;
-}
-/* ============================================================
-   My MaNaGeR — Skin: Departure Board (dark)
-   ------------------------------------------------------------
-   No cards: each project is a full-width board row (number |
-   project | status | action). Mono type, amber accent. Status
-   shown as tiles (real word kept accessible). Rail icons stay
-   icons; active icon sits on a solid amber block. Status dot
-   colour preserved (used to tint the status tile text).
-   ============================================================ */
-body.db-page[data-skin='departure'],
-.theme-preview[data-skin='departure'] {
-  --canvas: #101214;
-  --surface: #181b1e;
-  /* Major-task chart slots: this skin's card is dark, so it takes the dark
-     steps of the same eight hues (UX-2026-11-19 B2). */
-  --major-1: #3ddc84;
-  --major-2: #6db3ff;
-  --major-3: #ff5f56;
-  --major-4: #ffc53d;
-  --major-5: #e6b85f;
-  --major-6: #c9c9cf;
-  --major-7: #50e8f4;
-  --major-8: #aeb8ad;
-  --major-9: #fca5a5;
-  --major-10: #38bdf8;
-  --major-11: #fbbf24;
-  --major-12: #22c55e;
-  --major-13: #d0b7ac;
-  --major-14: #b9bdc2;
-  --major-15: #fde68a;
-  --major-16: #c4b9a2;
-  --major-other: #8f8f97;
-  --card: #181b1e;
-  --surface-raised: #1d2124;
-  --border: #2a2f33;
-  --text: #e9e7e1;
-  --text-heading: #f4f2ec;
-  --text-muted: #7d8186;
-  --brand: #f5c344;
-  --brand-hover: #ffd45c;
-  --brand-on: #1a1405;
-  --gold: #f5c344; /* amber accent (reference art) */
-  --gold-rgb: 245, 195, 68;
-  --on-gold: #1a1405;
-  --gold-ink: #f5c344;
-  --tile-bg: #15181b;
-  --track-bg: #23282c;
-  --glass-fill-dark: #181b1e;
-  --glass-fill-dark-hover: #1f2428;
-  --glass-fill-dark-active: #23282c;
-  --glass-border: 1px solid #2a2f33;
-  --glass-rim: none;
-  --glass-shadow: none;
-  --glass-blur: 0px;
-  --glass-saturate: 1;
-  --focus-ring: 2px solid #f0b429;
-  --radius: 0px;
-  --squircle-md: 0px;
-  --squircle-lg: 0px;
-  --font-head: 'DM Mono', 'SFMono-Regular', ui-monospace, monospace;
-  --font-body: 'DM Mono', 'SFMono-Regular', ui-monospace, monospace;
-  /* Theme parity tokens. Dot hues are the dark-theme bright steps (owner:
-     true hue in both themes); both flat attention aliases (--dot-amber/
-     --dot-yellow) were undefined until this block. */
-  --sidebar: #0e131a;
-  --sidebar-border: #2a2f33;
-  --text-secondary: #b9bdc2;
-  --gold-text: #f5c344;
-  --dot-green: #3ddc84;
-  --dot-amber: #ffc53d;
-  --dot-yellow: #ffc53d;
-  --dot-red: #ff5f56;
-  --dot-blue: #6db3ff;
-}
-
-/* Cards -> alternating full-width board rows, no box. */
-body.db-page[data-skin='departure'] .pcard {
-  --pc-band-color: var(--brand);
-  flex-direction: row;
-  align-items: center;
-  gap: 16px;
-  border: none;
-  border-bottom: 1px solid var(--border);
-  border-radius: 0;
-  box-shadow: var(--pc-band);
-  background: var(--card);
-  padding: 14px 16px;
-}
-body.db-page[data-skin='departure'] .pcard:nth-child(even) {
-  background: #15181b;
-}
-body.db-page[data-skin='departure'] .pcard.unlocked {
-  box-shadow: var(--pc-band-strong);
-}
-body.db-page[data-skin='departure'] .pcard:hover {
-  transform: none;
-  background: var(--glass-fill-dark-hover);
-}
-
-/* Status tiles: real word, amber (active) / muted (planning). Dot kept. */
-body.db-page[data-skin='departure'] .pc-status {
-  font-family: var(--font-body);
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-  border: 1px solid var(--border);
-  padding: 2px 10px;
-}
-body.db-page[data-skin='departure'] .pc-status .sdot.g {
-  color: var(--brand);
-}
-body.db-page[data-skin='departure'] .pc-status .sdot.b {
-  color: var(--text-muted);
-}
-
-/* Action: outlined amber with the arrow; hover fills. */
-body.db-page[data-skin='departure'] .pc-cta,
-body.db-page[data-skin='departure'] .btn,
-body.db-page[data-skin='departure'] .db-new-project {
-  background: transparent;
-  color: var(--brand);
-  border: 1px solid var(--brand);
-  border-radius: 0;
-}
-body.db-page[data-skin='departure'] .pc-cta:hover,
-body.db-page[data-skin='departure'] .btn:hover,
-body.db-page[data-skin='departure'] .db-new-project:hover {
-  background: var(--brand);
-  color: var(--brand-on);
-}
-
-/* Rail: 8 icons stay icons; active icon on a solid amber block. */
-body.db-page[data-skin='departure'] .sidebar-icon.is-active,
-body.db-page[data-skin='departure'] .sidebar-icon[aria-current='true'] {
-  background: var(--brand);
-  border-radius: 4px;
-}
-body.db-page[data-skin='departure'] .sidebar-icon.is-active .ico,
-body.db-page[data-skin='departure'] .sidebar-icon[aria-current='true'] .ico {
-  color: var(--brand-on);
-}
-
-/* Inputs: one mono line with a blinking amber caret. */
-body.db-page[data-skin='departure'] input,
-body.db-page[data-skin='departure'] select,
-body.db-page[data-skin='departure'] textarea {
-  border: 1px solid var(--border);
-  border-radius: 0;
-  background: #0d0f11;
-  color: var(--text);
-  font-family: var(--font-body);
-  caret-color: var(--brand);
-}
-/* ============================================================
-   My MaNaGeR — Skin: Editorial Masthead (light)
-   ------------------------------------------------------------
-   Serif masthead with thick-over-thin rule, centred top rail
-   (icons only), single-column list rows separated by hairlines.
-   Status italic + accent period. Buttons are text with a growing
-   underline (no boxes). Status dot colour preserved.
-   ============================================================ */
-body.db-page[data-skin='editorial'],
-.theme-preview[data-skin='editorial'] {
-  --canvas: #fbfaf6;
-  --surface: #ffffff;
-  --card: #ffffff;
-  --surface-raised: #f5f3ec;
-  --border: #d9d4c8;
-  --text: #161513;
-  --text-heading: #0f0e0c;
-  --text-muted: #6e6a62;
-  --brand: #6f2025;
-  --brand-hover: #581a1e;
-  --brand-on: #ffffff;
-  --gold: #6f2025; /* oxblood accent (reference art) */
-  --gold-rgb: 111, 32, 37;
-  --on-gold: #ffffff;
-  --gold-ink: #6f2025;
-  --tile-bg: #f4f1e9;
-  --track-bg: #e7e2d6;
-  --glass-fill-dark: #ffffff;
-  --glass-fill-dark-hover: #f7f5ef;
-  --glass-fill-dark-active: #efebe2;
-  --glass-border: 1px solid #d9d4c8;
-  --glass-rim: none;
-  --glass-shadow: none;
-  --glass-blur: 0px;
-  --glass-saturate: 1;
-  --focus-ring: 2px solid #6f2025;
-  --radius: 0px;
-  --squircle-md: 0px;
-  --squircle-lg: 0px;
-  --font-head: 'Playfair Display', 'Iowan Old Style', Georgia, serif;
-  --font-body: 'Source Serif 4', Georgia, 'Times New Roman', serif;
-  /* Theme parity tokens. Dot hues stay at the app defaults (owner rule). */
-  --sidebar: #f5f2eb;
-  --sidebar-border: #d9d4c8;
-  --text-secondary: #6e6a62;
-  --gold-text: #7a5a0b;
-  --dot-green: #2e7d32;
-  --dot-amber: #e65100;
-  --dot-yellow: #e65100;
-  --dot-red: #d63a3a;
-  --dot-blue: #1565c0;
-}
-
-/* Masthead: thick-over-thin rule under the hero title. */
-body.db-page[data-skin='editorial'] .db-hero-title {
-  font-family: var(--font-head);
-  font-weight: 800;
-  font-size: 2rem;
-  border-bottom: 4px solid var(--text);
-  box-shadow: 0 2px 0 -1px var(--text);
-  padding-bottom: 8px;
-}
-
-/* Cards become single-column list rows, no box, hairline divider. */
-body.db-page[data-skin='editorial'] .pcard {
-  --pc-band-color: var(--brand);
-  border: none;
-  border-bottom: 1px solid var(--border);
-  border-radius: 0;
-  box-shadow: var(--pc-band);
-  background: transparent;
-  padding: 14px 4px;
-}
-body.db-page[data-skin='editorial'] .pcard.unlocked {
-  box-shadow: var(--pc-band-strong);
-}
-body.db-page[data-skin='editorial'] .pcard:hover {
-  transform: none;
-  background: var(--tile-bg);
-}
-
-/* Status: italic word followed by an accent period. */
-body.db-page[data-skin='editorial'] .pc-status {
-  font-style: italic;
-  font-family: var(--font-body);
-}
-body.db-page[data-skin='editorial'] .pc-status::after {
-  content: '.';
-  color: var(--brand);
-  font-style: normal;
-  font-weight: 700;
-  margin-left: 2px;
-}
-
-/* Buttons: text + 2px accent underline that grows on hover (no boxes). */
-body.db-page[data-skin='editorial'] .btn,
-body.db-page[data-skin='editorial'] .db-new-project,
-body.db-page[data-skin='editorial'] .pc-cta {
-  background: transparent;
-  color: var(--brand);
-  border: none;
-  border-bottom: 2px solid var(--brand);
-  border-radius: 0;
-  padding: 2px 2px 3px;
-  transition:
-    border-bottom-width 0.18s,
-    letter-spacing 0.18s;
-}
-body.db-page[data-skin='editorial'] .btn:hover,
-body.db-page[data-skin='editorial'] .db-new-project:hover,
-body.db-page[data-skin='editorial'] .pc-cta:hover {
-  border-bottom-width: 4px;
-}
-
-/* Rail -> centred top row, icons only. */
-body.db-page[data-skin='editorial'] .sidebar-icons {
-  position: fixed;
-  left: 50%;
-  top: 8px;
-  bottom: auto;
-  transform: translateX(-50%);
-  flex-direction: row;
-  gap: 6px;
-  background: transparent;
-  z-index: 96;
-}
-body.db-page[data-skin='editorial'] .sidebar-icon {
-  border-radius: 0;
-  border: none;
-}
-body.db-page[data-skin='editorial'] .sidebar-icon.is-active .ico,
-body.db-page[data-skin='editorial'] .sidebar-icon[aria-current='true'] .ico {
-  color: var(--brand);
-}
-
-/* Inputs: large serif field, bottom rule only. */
-body.db-page[data-skin='editorial'] input,
-body.db-page[data-skin='editorial'] select,
-body.db-page[data-skin='editorial'] textarea {
-  border: none;
-  border-bottom: 2px solid var(--text);
-  border-radius: 0;
-  font-family: var(--font-body);
-}
-/* ============================================================
-   My MaNaGeR — Skin: Carved Timber (dark)
-   ------------------------------------------------------------
-   CSS-only restrained interpretation (no painted illustration).
-   Deep-green wood-grain canvas, parchment cards on timber frames
-   with a curled corner, faceted gem status, brass-bordered
-   timber buttons. Status dot colour preserved (tints the gem).
-   ============================================================ */
-body.db-page[data-skin='guild'],
-.theme-preview[data-skin='guild'] {
-  --canvas: #1f3a2e;
-  --surface: #3a2818;
-  /* Major-task chart slots on the parchment card: four of the light steps
-     fall under 3:1 here, so those four take the deep step of the SAME hue
-     (UX-2026-11-19 B2). */
-  --major-4: #c24700;
-  --major-6: #7a6b72;
-  --major-other: #555555;
-  --card: #e8d5a8;
-  --surface-raised: #4a3322;
-  --border: #2a1d12;
-  --text: #2a2118;
-  --text-heading: #1c140c;
-  --text-muted: #6f6757;
-  --brand: #b68b3b;
-  --brand-hover: #c79a4e;
-  --brand-on: #2a1d12;
-  --gold: #b68b3b; /* brass accent (reference art) */
-  --gold-rgb: 182, 139, 59;
-  --on-gold: #2a1d12;
-  --gold-ink: #b68b3b;
-  --tile-bg: #d8c193;
-  --track-bg: #4a3322;
-  --glass-fill-dark: #e8d5a8;
-  --glass-fill-dark-hover: #efe0bc;
-  --glass-fill-dark-active: #e0cda0;
-  --glass-border: 1px solid #2a1d12;
-  --glass-rim: inset 0 1px 0 rgba(255, 255, 255, 0.15);
-  --glass-shadow: 0 6px 14px rgba(0, 0, 0, 0.4);
-  --glass-blur: 0px;
-  --glass-saturate: 1;
-  --focus-ring: 2px solid #b68b3b;
-  --radius: 6px;
-  --squircle-md: 6px;
-  --squircle-lg: 6px;
-  --font-head: 'Cinzel', 'Trajan Pro', Georgia, serif;
-  --font-body: 'Source Serif 4', Georgia, 'Times New Roman', serif;
-  /* Theme parity tokens. Guild's card is parchment (light) on a dark timber
-     canvas, so its dot hues stay the deep app steps that read on parchment;
-     --gold-text is a deep brass that clears AA on the parchment card. */
-  --sidebar: #141917;
-  --sidebar-border: #2a1d12;
-  --text-secondary: #6f6757;
-  --gold-text: #6b4a12;
-  --dot-green: #2e7d32;
-  --dot-amber: #b45309;
-  --dot-yellow: #b45309;
-  --dot-red: #b91c1c;
-  --dot-blue: #1565c0;
-  background-color: #1f3a2e;
-  background-image:
-    repeating-linear-gradient(90deg, rgba(0, 0, 0, 0.1) 0 2px, transparent 2px 7px),
-    repeating-linear-gradient(0deg, rgba(255, 255, 255, 0.03) 0 1px, transparent 1px 9px);
-  background-attachment: fixed;
-}
-
-/* Parchment card on a timber frame, one corner curled. */
-body.db-page[data-skin='guild'] .pcard {
-  --pc-band-color: var(--brand);
-  border: 6px solid #4a3322;
-  border-radius: 6px;
-  box-shadow: var(--pc-band), var(--glass-shadow);
-  clip-path: polygon(0 0, 100% 0, 100% 86%, 92% 100%, 0 100%);
-}
-body.db-page[data-skin='guild'] .pcard.unlocked {
-  box-shadow: var(--pc-band-strong), var(--glass-shadow);
-}
-
-/* Status: faceted gem (clip-path) beside the real word; dot colour tints it. */
-body.db-page[data-skin='guild'] .pc-status .sdot {
-  width: 12px;
-  height: 12px;
-  background: currentColor !important;
-  border: none;
-  clip-path: polygon(50% 0, 100% 38%, 82% 100%, 18% 100%, 0 38%);
-}
-body.db-page[data-skin='guild'] .pc-status .sdot.g {
-  color: var(--dot-green);
-}
-body.db-page[data-skin='guild'] .pc-status .sdot.b {
-  color: var(--dot-blue);
-}
-body.db-page[data-skin='guild'] .pc-status .sdot.a {
-  color: var(--dot-amber);
-}
-
-/* Buttons: timber plate, brass border, cream text. */
-body.db-page[data-skin='guild'] .btn,
-body.db-page[data-skin='guild'] .db-new-project,
-body.db-page[data-skin='guild'] .pc-cta {
-  background: #4a3322;
-  color: #f3e6c8;
-  border: 1px solid var(--brand);
-  border-radius: 4px;
-}
-body.db-page[data-skin='guild'] .btn:hover,
-body.db-page[data-skin='guild'] .db-new-project:hover,
-body.db-page[data-skin='guild'] .pc-cta:hover {
-  background: #5a4029;
-}
-
-/* Rail: timber panels with brass inset border. */
-body.db-page[data-skin='guild'] .sidebar-icons {
-  background: #3a2818;
-  border: 1px solid var(--brand);
-  border-radius: 10px;
-}
-body.db-page[data-skin='guild'] .sidebar-icon.is-active,
-body.db-page[data-skin='guild'] .sidebar-icon[aria-current='true'] {
-  background: #4a3322;
-  border: 1px solid var(--brand);
-}
-/* ============================================================
    My MaNaGeR — Customize modal + theme-preview grid
    ------------------------------------------------------------
    Neutral chrome for the Customize dialog (OWNER 2026-11-10
    theme pack). Scoped to #customize-modal so it cannot leak
    into project/admin/marketing pages. Each theme's own skin
-   lives in its own 86-theme-<slug>.css.
+   uses the shared workspace tokens.
    ============================================================ */
 
 #customize-modal {
@@ -24390,7 +23912,7 @@ body.db-page[data-skin='guild'] .sidebar-icon[aria-current='true'] {
   color: var(--brand-on, #fff);
 }
 
-/* Visible appearance-mode chips (cyan / magenta / light / dark / system)
+/* Visible appearance-mode chips (light / dark / system)
    surfaced at the top of the Themes section, beside the skin grid. */
 .pal-row {
   display: flex;
@@ -24420,503 +23942,6 @@ body.db-page[data-skin='guild'] .sidebar-icon[aria-current='true'] {
   --accent: #3aa657;
   --surface: #fff;
   --font-head: system-ui, sans-serif;
-}
-/* ============================================================
-   My MaNaGeR — Skin: Obsidian Gold (dark)
-   ------------------------------------------------------------
-   Closest to the default structure: change the skin only.
-   Flat near-black canvas, soft radial vignette, thin gold
-   borders, gold text links. Status dot colours unchanged.
-   ============================================================ */
-body.db-page[data-skin='obsidian'],
-.theme-preview[data-skin='obsidian'] {
-  --canvas: #0c1015;
-  --surface: rgba(18, 24, 31, 0.82);
-  /* Major-task chart slots: this skin's card is dark, so it takes the dark
-     steps of the same eight hues (UX-2026-11-19 B2). */
-  --major-1: #3ddc84;
-  --major-2: #6db3ff;
-  --major-3: #ff5f56;
-  --major-4: #ffc53d;
-  --major-5: #e6b85f;
-  --major-6: #c9c9cf;
-  --major-7: #50e8f4;
-  --major-8: #aeb8ad;
-  --major-9: #fca5a5;
-  --major-10: #38bdf8;
-  --major-11: #fbbf24;
-  --major-12: #22c55e;
-  --major-13: #d0b7ac;
-  --major-14: #b9bdc2;
-  --major-15: #fde68a;
-  --major-16: #c4b9a2;
-  --major-other: #8f8f97;
-  /* UI/spatial parity spec §3.2 Step C: content cards must be opaque, or the
-     canvas bleeds through dense tables in BOTH perf modes (perf-on already
-     forces background: var(--card), so a translucent token defeats it). */
-  --card: #161d25;
-  --surface-raised: #1c242e;
-  --border: rgba(212, 162, 76, 0.45);
-  --text: #f0e6d2;
-  --text-heading: #fbf2dd;
-  --text-muted: #9a8f78;
-  --brand: #e6b85f;
-  --brand-hover: #f0c878;
-  --brand-on: #1a1305;
-  --gold: #e6b85f;
-  --gold-rgb: 230, 184, 95;
-  /* gold as WORDS on this near-black canvas: the light-page bronze
-     (#7a5a0b) is unreadable here, so the skin's own accent is the ink. */
-  --gold-text: #e6b85f;
-  --on-gold: #1a1305;
-  --gold-ink: #e6b85f;
-  --tile-bg: rgba(28, 36, 46, 0.7);
-  --track-bg: rgba(212, 162, 76, 0.18);
-  --glass-fill-dark: rgba(22, 29, 37, 0.9);
-  --glass-fill-dark-hover: rgba(30, 39, 50, 0.94);
-  --glass-fill-dark-active: rgba(36, 46, 58, 0.96);
-  --glass-border: 1px solid rgba(212, 162, 76, 0.45);
-  --glass-rim: inset 0 1px 0 rgba(255, 255, 255, 0.04);
-  --glass-shadow: 0 10px 30px rgba(0, 0, 0, 0.5);
-  --glass-blur: 8px;
-  --glass-saturate: 1.1;
-  --focus-ring: 2px solid #e6b85f;
-  --radius: 16px;
-  --squircle-md: 16px;
-  --squircle-lg: 16px;
-  --font-head: 'Inter Tight', 'Inter', system-ui, sans-serif;
-  --font-body: 'Inter Tight', 'Inter', system-ui, sans-serif;
-  /* Theme parity tokens. --gold-text is already defined above. Dot hues are
-     the dark-theme bright steps (owner: true hue in both themes). */
-  --sidebar: #11161d;
-  --sidebar-border: rgba(212, 162, 76, 0.45);
-  --text-secondary: #c4b9a2;
-  --dot-green: #3ddc84;
-  --dot-amber: #ffc53d;
-  --dot-yellow: #ffc53d;
-  --dot-red: #ff5f56;
-  --dot-blue: #6db3ff;
-  background-image: radial-gradient(120% 80% at 50% 0%, rgba(212, 162, 76, 0.06), transparent 60%);
-  background-attachment: fixed;
-}
-
-/* Thin gold border on cards (gradient border in two gold tones). */
-body.db-page[data-skin='obsidian'] .pcard {
-  --pc-band-color: #e6b85f;
-  border: 1px solid transparent;
-  background-image:
-    linear-gradient(var(--card), var(--card)), linear-gradient(135deg, #e6b85f, #8a6a2e);
-  background-origin: border-box;
-  background-clip: padding-box, border-box;
-  border-radius: 16px;
-  box-shadow: var(--pc-band);
-}
-body.db-page[data-skin='obsidian'] .pcard.unlocked {
-  box-shadow: var(--pc-band-strong);
-}
-
-/* Gold text links with the existing arrow. */
-body.db-page[data-skin='obsidian'] .pc-cta,
-body.db-page[data-skin='obsidian'] .db-link {
-  color: var(--gold-text);
-}
-
-/* Primary button: gold fill, dark text, restrained shadow (no neon). */
-body.db-page[data-skin='obsidian'] .btn,
-body.db-page[data-skin='obsidian'] .db-new-project {
-  background: linear-gradient(180deg, #e6b85f, #d4a24c);
-  color: #1a1305;
-  border: 1px solid #b8893a;
-  box-shadow: 0 2px 10px rgba(212, 162, 76, 0.25);
-}
-body.db-page[data-skin='obsidian'] .btn:hover,
-body.db-page[data-skin='obsidian'] .db-new-project:hover {
-  background: linear-gradient(180deg, #f0c46e, #e0ad57);
-}
-
-/* Rail: circular buttons with gold hairline borders. */
-body.db-page[data-skin='obsidian'] .sidebar-icon {
-  border: 1px solid rgba(212, 162, 76, 0.45);
-  border-radius: 50%;
-}
-body.db-page[data-skin='obsidian'] .sidebar-icon.is-active,
-body.db-page[data-skin='obsidian'] .sidebar-icon[aria-current='true'] {
-  border-color: var(--gold);
-  box-shadow: 0 0 0 1px rgba(212, 162, 76, 0.4);
-}
-
-/* Inputs: dark field, gold hairline. */
-body.db-page[data-skin='obsidian'] input,
-body.db-page[data-skin='obsidian'] select,
-body.db-page[data-skin='obsidian'] textarea {
-  border: 1px solid rgba(212, 162, 76, 0.45);
-  background: rgba(12, 16, 21, 0.7);
-  color: var(--text);
-}
-/* ============================================================
-   My MaNaGeR — Skin: Workshop Pegboard (light)
-   ------------------------------------------------------------
-   Pegboard background (tiled radial-gradient holes), label cards
-   with corner hooks, tape-style status and action, bottom row of
-   round rail plates. Status dot colour preserved.
-   ============================================================ */
-body.db-page[data-skin='pegboard'],
-.theme-preview[data-skin='pegboard'] {
-  --canvas: #aeb8ad;
-  --surface: #fbfaf5;
-  --card: #fbfaf5;
-  --surface-raised: #f1efe6;
-  --border: #8b958a;
-  --text: #232623;
-  --text-heading: #1a1c1a;
-  --text-muted: #5f6860;
-  --brand: #075aa7;
-  --brand-hover: #064c8c;
-  --brand-on: #ffffff;
-  --gold: #075aa7; /* steel-blue accent (reference art) */
-  --gold-rgb: 7, 90, 167;
-  --on-gold: #ffffff;
-  --gold-ink: #075aa7;
-  --tile-bg: #eef0ea;
-  --track-bg: #dfe3da;
-  --glass-fill-dark: #fbfaf5;
-  --glass-fill-dark-hover: #f4f3ea;
-  --glass-fill-dark-active: #ebeae0;
-  --glass-border: 1px solid #8b958a;
-  --glass-rim: none;
-  --glass-shadow: 0 4px 10px rgba(20, 30, 24, 0.14);
-  --glass-blur: 0px;
-  --glass-saturate: 1;
-  --focus-ring: 2px solid #075aa7;
-  --radius: 4px;
-  --squircle-md: 4px;
-  --squircle-lg: 4px;
-  --font-head: 'Chivo', 'Segoe UI', system-ui, sans-serif;
-  --font-body: 'Chivo', 'Segoe UI', system-ui, sans-serif;
-  /* Theme parity tokens. Dot hues stay at the app defaults (owner rule). */
-  --sidebar: #f3efe8;
-  --sidebar-border: #8b958a;
-  --text-secondary: #5f6860;
-  --gold-text: #7a5a0b;
-  --dot-green: #2e7d32;
-  --dot-amber: #e65100;
-  --dot-yellow: #e65100;
-  --dot-red: #d63a3a;
-  --dot-blue: #1565c0;
-  background-color: #aeb8ad;
-  background-image: radial-gradient(rgba(125, 136, 124, 0.55) 1.4px, transparent 1.6px);
-  background-size: 18px 18px;
-  background-attachment: fixed;
-}
-
-/* Label card with two corner hooks. */
-body.db-page[data-skin='pegboard'] .pcard {
-  --pc-band-color: var(--brand);
-  border: 1px solid var(--border);
-  border-radius: 4px;
-  box-shadow: var(--pc-band), var(--glass-shadow);
-}
-body.db-page[data-skin='pegboard'] .pcard::before,
-body.db-page[data-skin='pegboard'] .pcard::after {
-  content: '';
-  position: absolute;
-  top: 6px;
-  width: 8px;
-  height: 8px;
-  border-radius: 50%;
-  background: #8b958a;
-}
-body.db-page[data-skin='pegboard'] .pcard::before {
-  left: 8px;
-}
-body.db-page[data-skin='pegboard'] .pcard::after {
-  right: 8px;
-}
-body.db-page[data-skin='pegboard'] .pcard.unlocked {
-  box-shadow: var(--pc-band-strong), var(--glass-shadow);
-}
-
-/* Status: label-maker tape (real word, dot colour preserved). */
-body.db-page[data-skin='pegboard'] .pc-status {
-  background: #151515;
-  color: #fff;
-  padding: 2px 10px;
-  border-radius: 2px;
-  font: 700 0.7rem/1.3 var(--font-body);
-  text-transform: uppercase;
-  letter-spacing: 0.04em;
-}
-body.db-page[data-skin='pegboard'] .pc-status .sdot {
-  background: #fff !important;
-}
-
-/* Action: blue tape strip, right end cut at an angle. */
-body.db-page[data-skin='pegboard'] .pc-cta,
-body.db-page[data-skin='pegboard'] .btn,
-body.db-page[data-skin='pegboard'] .db-new-project {
-  background: var(--brand);
-  color: var(--brand-on);
-  border: none;
-  clip-path: polygon(0 0, 100% 0, 92% 100%, 0 100%);
-  padding-right: 18px;
-}
-
-/* Rail -> bottom row of 40px round plates. */
-body.db-page[data-skin='pegboard'] .sidebar-icons {
-  position: fixed;
-  left: 50%;
-  bottom: 16px;
-  top: auto;
-  transform: translateX(-50%);
-  display: flex;
-  flex-direction: row;
-  gap: 10px;
-  background: transparent;
-  z-index: 96;
-}
-body.db-page[data-skin='pegboard'] .sidebar-icon {
-  width: 40px;
-  height: 40px;
-  border-radius: 50%;
-  border: 2px solid var(--surface);
-  background: var(--surface);
-  box-shadow: 0 2px 6px rgba(20, 30, 24, 0.2);
-}
-body.db-page[data-skin='pegboard'] .sidebar-icon.is-active,
-body.db-page[data-skin='pegboard'] .sidebar-icon[aria-current='true'] {
-  background: var(--brand);
-  border-color: var(--brand);
-}
-body.db-page[data-skin='pegboard'] .sidebar-icon.is-active .ico,
-body.db-page[data-skin='pegboard'] .sidebar-icon[aria-current='true'] .ico {
-  color: #fff;
-}
-/* ============================================================
-   My MaNaGeR — Skin: Permit Tags (light)
-   ------------------------------------------------------------
-   Municipal permit aesthetic: ink left band on cards, 2px border,
-   hanging clip-path status tag carrying the real word (the dot
-   colour is preserved per the owner rule). Navy primary (navy blueprint reference art).
-   ============================================================ */
-body.db-page[data-skin='permit'],
-.theme-preview[data-skin='permit'] {
-  --canvas: #e6e8e4;
-  --surface: #ffffff;
-  --card: #ffffff;
-  --surface-raised: #f3f5f2;
-  --border: #c7ccc4;
-  --text: #1b1e1c;
-  --text-heading: #121614;
-  --text-muted: #6a706b;
-  --brand: #21374f;
-  --brand-hover: #1a2c3e;
-  --brand-on: #ffffff;
-  --gold: #21374f; /* navy accent (reference art) */
-  --gold-rgb: 33, 55, 79;
-  --on-gold: #ffffff;
-  --gold-ink: #21374f;
-  --tile-bg: #eef1ec;
-  --track-bg: #dfe4dd;
-  --glass-fill-dark: #ffffff;
-  --glass-fill-dark-hover: #f4f7f4;
-  --glass-fill-dark-active: #e9eee9;
-  --glass-border: 1px solid #c7ccc4;
-  --glass-rim: none;
-  --glass-shadow: 0 1px 2px rgba(20, 30, 24, 0.08);
-  --glass-blur: 2px;
-  --glass-saturate: 1;
-  --focus-ring: 2px solid #21374f;
-  --radius: 2px;
-  --squircle-md: 2px;
-  --squircle-lg: 2px;
-  --font-head: 'Public Sans', 'Segoe UI', system-ui, sans-serif;
-  --font-body: 'Public Sans', 'Segoe UI', system-ui, sans-serif;
-  /* Theme parity tokens. Dot hues stay at the app defaults (owner rule). */
-  --sidebar: #eff3f6;
-  --sidebar-border: #c7ccc4;
-  --text-secondary: #6a706b;
-  --gold-text: #7a5a0b;
-  --dot-green: #2e7d32;
-  --dot-amber: #e65100;
-  --dot-yellow: #e65100;
-  --dot-red: #d63a3a;
-  --dot-blue: #1565c0;
-}
-
-/* Card: 6px ink left band, 2px border, 2px radius, same size for all. */
-body.db-page[data-skin='permit'] .pcard {
-  --pc-band-color: var(--brand);
-  border: 2px solid var(--border);
-  border-left: 6px solid var(--text);
-  border-radius: 2px;
-  box-shadow: var(--pc-band), var(--glass-shadow);
-}
-body.db-page[data-skin='permit'] .pcard.unlocked {
-  box-shadow: var(--pc-band-strong), var(--glass-shadow);
-  border-left-color: var(--brand);
-}
-
-/* Status: hanging tag (clip-path) carrying the real word. Dot colour kept. */
-body.db-page[data-skin='permit'] .pc-status {
-  display: inline-flex;
-  align-items: center;
-  gap: 5px;
-  padding: 2px 12px 2px 10px;
-  background: var(--surface);
-  border: 1.5px solid var(--text);
-  border-radius: 3px 3px 3px 3px;
-  clip-path: polygon(8px 0, 100% 0, 100% 100%, 8px 100%, 0 50%);
-  font: 600 0.72rem/1.3 var(--font-body);
-  text-transform: uppercase;
-  letter-spacing: 0.05em;
-}
-
-/* Buttons: green square block + label; action buttons share the family. */
-body.db-page[data-skin='permit'] .btn,
-body.db-page[data-skin='permit'] .db-new-project {
-  background: var(--brand);
-  color: var(--brand-on);
-  border: 2px solid var(--brand);
-  border-radius: 2px;
-}
-body.db-page[data-skin='permit'] .btn:hover,
-body.db-page[data-skin='permit'] .db-new-project:hover {
-  background: var(--brand-hover);
-  border-color: var(--brand-hover);
-}
-
-/* Rail: 44px squares, 2px borders; active filled ink. */
-body.db-page[data-skin='permit'] .sidebar-icon {
-  width: 44px;
-  height: 44px;
-  border: 2px solid var(--border);
-  border-radius: 2px;
-}
-body.db-page[data-skin='permit'] .sidebar-icon.is-active,
-body.db-page[data-skin='permit'] .sidebar-icon[aria-current='true'] {
-  background: var(--text);
-  border-color: var(--text);
-}
-body.db-page[data-skin='permit'] .sidebar-icon.is-active .ico,
-body.db-page[data-skin='permit'] .sidebar-icon[aria-current='true'] .ico {
-  color: #fff;
-}
-/* ============================================================
-   My MaNaGeR — Skin: Vellum (Drafting Vellum, light)
-   ------------------------------------------------------------
-   Flat drafting-sheet look: warm paper, navy ink, hairlines,
-   no shadows, no radius. Tokens first, then component skins.
-   Status dot colours are LEFT AS THE APP DEFAULTS (owner rule).
-   Fonts: named family first with a system serif fallback so the
-   look holds even before web fonts load (no external fetch -> no
-   CSP churn).
-   ============================================================ */
-body.db-page[data-skin='vellum'],
-.theme-preview[data-skin='vellum'] {
-  --canvas: #f7f6f1;
-  --surface: #fdfcf8;
-  --card: #fdfcf8;
-  --surface-raised: #f3f1ea;
-  --border: #c8cfdb;
-  --text: #1d3557;
-  --text-heading: #16263f;
-  --text-muted: #5d6f8a;
-  --brand: #7a3039;
-  --brand-hover: #642231;
-  --brand-on: #fdfcf8;
-  --gold: #7a3039; /* burgundy accent (reference art) */
-  --gold-rgb: 122, 48, 57;
-  --on-gold: #fdfcf8;
-  --gold-ink: #7a3039;
-  --tile-bg: #f1eee6;
-  --track-bg: #e7e3d8;
-  --glass-fill-dark: #fdfcf8;
-  --glass-fill-dark-hover: #f4f1e9;
-  --glass-fill-dark-active: #ece8dd;
-  --glass-border: 1px solid #c8cfdb;
-  --glass-rim: none;
-  --glass-shadow: none;
-  --glass-blur: 0px;
-  --glass-saturate: 1;
-  --focus-ring: 2px solid #7a3039;
-  --radius: 0px;
-  --squircle-md: 0px;
-  --squircle-lg: 0px;
-  --font-head: 'Newsreader', 'Iowan Old Style', Georgia, 'Times New Roman', serif;
-  --font-body: 'Newsreader', Georgia, 'Times New Roman', serif;
-  /* Theme parity tokens (all 8 skins define the same semantic set). Dot hues
-     are the app defaults on purpose - this skin keeps the owner's true-hue
-     status dots; both flat attention aliases (--dot-amber/--dot-yellow) are
-     defined so every status-dot consumer resolves the same hue. */
-  --sidebar: #f4efe6;
-  --sidebar-border: #c8cfdb;
-  --text-secondary: #5d6f8a;
-  --gold-text: #7a5a0b;
-  --dot-green: #2e7d32;
-  --dot-amber: #e65100;
-  --dot-yellow: #e65100;
-  --dot-red: #d63a3a;
-  --dot-blue: #1565c0;
-}
-
-/* Drawing-sheet title block: double rule under the hero title. */
-body.db-page[data-skin='vellum'] .db-hero-title {
-  font-family: var(--font-head);
-  letter-spacing: 0.01em;
-  border-bottom: 3px double var(--border);
-  padding-bottom: 6px;
-}
-
-/* Flat square cards, 1px hairline. */
-body.db-page[data-skin='vellum'] .pcard {
-  --pc-band-color: var(--brand);
-  border-radius: 0;
-  box-shadow: var(--pc-band);
-  border: 1px solid var(--border);
-}
-body.db-page[data-skin='vellum'] .pcard:hover {
-  transform: none;
-  border-width: 2px;
-}
-body.db-page[data-skin='vellum'] .pcard.unlocked {
-  border: 1px solid var(--border);
-  box-shadow: var(--pc-band-strong);
-}
-
-/* Status: small-caps word beside the (unchanged) dot. */
-body.db-page[data-skin='vellum'] .pc-status {
-  font-variant: small-caps;
-  letter-spacing: 0.04em;
-}
-
-/* Buttons: solid navy rectangle, uppercase, tracked; hover inverts. */
-body.db-page[data-skin='vellum'] .btn,
-body.db-page[data-skin='vellum'] .db-new-project {
-  border-radius: 0;
-  text-transform: uppercase;
-  letter-spacing: 0.06em;
-  background: var(--brand);
-  color: var(--brand-on);
-  border: 1px solid var(--brand);
-}
-body.db-page[data-skin='vellum'] .btn:hover,
-body.db-page[data-skin='vellum'] .db-new-project:hover {
-  background: transparent;
-  color: var(--brand);
-}
-
-/* Rail: bare icons; active item gets a 2px red-pencil bar on the left. */
-body.db-page[data-skin='vellum'] .sidebar-icon.is-active,
-body.db-page[data-skin='vellum'] .sidebar-icon[aria-current='true'] {
-  box-shadow: inset 2px 0 0 #a8323e;
-}
-
-/* Inputs: fully boxed 1px, label tab above (kept simple). */
-body.db-page[data-skin='vellum'] input,
-body.db-page[data-skin='vellum'] select,
-body.db-page[data-skin='vellum'] textarea {
-  border-radius: 0;
-  border: 1px solid var(--border);
 }
 /* ---- SIGN-IN-POLISH (owner 2026-09-19): trust line + legal links ---- */
 .email-auth-trust {
@@ -25993,24 +25018,6 @@ body.calculator-page {
   body.calculator-page:not(.dark-mode)::before {
     transition: none;
   }
-}
-
-/* ---- (13) THE APP BAR'S SURFACE, ON THE CALCULATOR (UI-4) -------
-   An earlier pass tinted this bar with its own gold gradient, which is exactly
-   what UI-4 calls "does not mirror the app bar": the two bars read as different
-   products. The light surface now comes from .bcp-top itself (the app bar's own
-   values, copied), and this block only carries the DARK half of the same
-   mirror - background, glass blur, hairline and lift, taken from
-   body.dark-mode.db-page .top. Both themes are checked against the app bar by
-   computed style in tools/qa-calc-controls.cjs (the UI-4 family). */
-body.dark-mode.calculator-page .bcp-top {
-  background: var(--glass-fill-dark);
-  backdrop-filter: blur(var(--glass-blur)) saturate(var(--glass-saturate));
-  -webkit-backdrop-filter: blur(var(--glass-blur)) saturate(var(--glass-saturate));
-  border-color: var(--glass-border);
-  box-shadow:
-    inset 0 1px 0 var(--lit-white-06),
-    0 14px 34px -18px rgba(0, 0, 0, 0.55);
 }
 
 /* ---- (11) NO PILL ICONS ANYWHERE ON THIS PAGE -----------------
@@ -27101,19 +26108,7 @@ body.rr-open {
   /* gold on white measured 3.45:1 - the text step carries it (T10-A). */
   color: var(--gold-ink);
 }
-/* ============================================
-   v78: DESIGN-SYSTEM CARD + CHART SPEC
-   (vendor UI/UX task 5 - dashboard card + chart label tokens)
-   Scope note from project review 2026-10-06:
-   The served app currently renders dashboard cards as .card / .evm-tile
-   and does NOT ship .dashboard-card / .chart-legend / .chart-axis-label /
-   .chart-container anywhere in app.html / admin.html / project.html or
-   the dashboard JS. This block defines the requested selectors so they bind
-   as soon as any downstream dashboard component adopts them, and is inert
-   until then. --accent-primary is referenced here ONLY (the live marketing
-   identity stays warm gold; the amber accent is a design-token-only addition
-   on the marketing :root).
-   ============================================ */
+/* v78 dashboard card and chart tokens. Opt-in selectors only. The marketing identity keeps its warm gold. */
 
 /* 5.1 Dashboard overlay cards - elevation, border, radius, padding */
 .dashboard-card {
@@ -27163,22 +26158,7 @@ body.dark-mode .dashboard-card {
   z-index: 1;
 }
 
-/* ============================================================
-   TOUCH TARGETS - 44 x 44 on every coarse pointer
-   (UX-2026-11-19 A4)
-   ------------------------------------------------------------
-   Testers said some controls were small to tap (the Performance Mode
-   switch, drawer items, the tour buttons) and that text was "almost cut
-   off". The tour buttons get a real 44px height in the calculator layer;
-   everywhere else the visual must stay compact - the header is capped at
-   44px on short screens - so the hit area is EXTENDED with a transparent
-   ::after box centred on the control. It paints nothing, adds no layout,
-   and takes no part in the flex/grid sizing.
-
-   Only controls whose ::after is free are listed: `.btn` and friends never
-   define one, and `.tgl`'s knob lives on `.tsl::before`. Inline links
-   inside a paragraph are deliberately exempt (the directive's own rule).
-   ============================================================ */
+/* UX-2026-11-19 A4. Extend coarse-pointer targets to 44px via a transparent centred ::after without growing compact headers. Reserve for controls with a free ::after. Exclude inline links. Calculator tour buttons use real height. */
 @media (pointer: coarse) {
   .btn,
   .tab-btn,
@@ -28135,4 +27115,1599 @@ body.is-scrubbing * {
 [data-perf='on'] [data-scrub],
 [data-perf='on'] [data-smart-time] {
   transition: none;
+}
+/* Apply after legacy component layers. Only workspace pages load the skin helper. */
+body.db-page[data-skin] {
+  --canvas: var(--skin-canvas);
+  --sidebar: var(--card);
+  --surface: var(--card);
+  --surface-raised: var(--canvas);
+  --tile-bg: var(--canvas);
+  --track-bg: var(--border);
+  --text-heading: var(--precision-night);
+  --text: var(--precision-ink);
+  --text-muted: var(--precision-muted);
+  --text-secondary: var(--text-muted);
+  --slate: var(--text-muted);
+  --border: var(--precision-edge);
+  --brand: var(--skin-action);
+  --brand-on: var(--skin-on);
+  --focus-edge: var(--brand);
+  --radius-card: 12px;
+  --radius-control: 7px;
+  background-color: var(--canvas);
+  color: var(--text);
+}
+body.db-page[data-skin='d2'] {
+  --focus-edge: var(--gold-ink);
+}
+body.db-page.dark-mode[data-skin] {
+  --canvas: var(--skin-night);
+  --border: var(--precision-dark-edge);
+  --surface-raised: var(--precision-raised);
+  --tile-bg: var(--surface-raised);
+  --text: var(--precision-fog);
+  --text-heading: var(--precision-paper);
+  --text-muted: var(--precision-dim);
+  --brand: var(--skin-bright);
+  --brand-on: var(--precision-night);
+  --focus-edge: var(--brand);
+  --db-canvas: var(--canvas);
+  --db-surface: var(--card);
+  --db-surface-raised: var(--surface-raised);
+  --db-border: var(--border);
+  --db-text-secondary: var(--text-muted);
+  --db-accent: var(--brand);
+}
+body.db-page[data-skin] :is(.card, .pcard, .calc-card) {
+  border-radius: var(--radius-card);
+  border-color: var(--border);
+}
+body.db-page[data-skin] :is(h1, h2, .pc-name, .card-title) {
+  letter-spacing: -0.025em;
+}
+body.db-page[data-skin] :is(.btn, .db-link, .sec-btn, .db-new-project) {
+  font-family: inherit;
+  border-radius: var(--radius-control);
+}
+body.db-page[data-skin] .db-new-project {
+  background: var(--brand);
+  color: var(--brand-on);
+  border-color: var(--brand);
+  box-shadow: none;
+}
+body.db-page[data-skin] .db-new-project:hover {
+  background: color-mix(in srgb, var(--brand) 92%, var(--brand-on));
+}
+body.db-page[data-skin] :is(.db-side, #app-sidebar) {
+  background: var(--skin-rail);
+  --text: var(--precision-paper);
+  --text-heading: var(--text);
+  --text-secondary: var(--precision-dim);
+  --text-muted: var(--precision-dim);
+  --slate: var(--precision-dim);
+  --border: color-mix(in srgb, var(--precision-paper) 19%, transparent);
+  --gold-text: var(--precision-gold);
+  --focus-edge: var(--precision-paper);
+  color: var(--text);
+}
+body.db-page[data-skin]
+  :is(.db-side, #app-sidebar)
+  :is(.db-brand, .db-link, .sec-btn, .db-side-close, .db-g, .sec-group) {
+  color: var(--precision-fog);
+}
+body.db-page[data-skin] :is(.db-side, #app-sidebar) :is(.db-link, .sec-btn, .db-g):hover {
+  background: var(--lit-white-10);
+  color: var(--precision-paper);
+}
+body.db-page[data-skin]
+  :is(.db-side, #app-sidebar)
+  :is(.db-link.active, .sec-btn.active, [aria-current='page']) {
+  background: var(--skin-active);
+  color: var(--skin-active-ink);
+}
+body.db-page[data-skin] #app-sidebar .sec-btn :is(.ic-svg, path) {
+  color: inherit;
+}
+body.db-page[data-skin] .theme-preview[data-skin] {
+  background: var(--precision-paper);
+  color: var(--precision-ink);
+  --tile-bg: var(--skin-canvas);
+  --brand: var(--skin-action);
+  --brand-on: var(--skin-on);
+  --gold: var(--skin-rail);
+  --text-muted: var(--precision-muted);
+}
+.theme-preview[data-skin] .tp-bar {
+  height: 13px;
+}
+#theme-grid .theme-preview:is(.is-selected, :focus-visible) {
+  border-color: var(--precision-night);
+  outline: 2px solid var(--precision-gold);
+  outline-offset: 1px;
+}
+.skin-reset {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+  justify-content: space-between;
+  margin-top: 14px;
+  font-size: 0.82rem;
+}
+#customize-modal .skin-reset button {
+  background: var(--precision-fog);
+  color: var(--precision-ink);
+}
+@media (max-width: 540px) {
+  #theme-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  #theme-grid .theme-preview {
+    min-width: 0;
+    padding: 6px;
+  }
+}
+
+/* Navigation is a dark surface in both modes. Keep inherited controls legible. */
+body.db-page[data-skin] #app-sidebar {
+  --sidebar: var(--skin-rail);
+  --gold-ink: var(--precision-gold);
+}
+body.db-page[data-skin] #app-sidebar .sec-btn:not(.active):not(:hover),
+body.db-page[data-skin] #app-sidebar .sb-close:not(:hover) {
+  background: transparent;
+  border-color: transparent;
+  color: var(--precision-fog);
+  box-shadow: none;
+}
+body.db-page[data-skin] #app-sidebar .sec-btn.active {
+  border-color: transparent;
+  box-shadow: inset 3px 0 0 var(--skin-bright);
+}
+body.db-page[data-skin] #app-sidebar .rail-label {
+  font-size: 0.68rem;
+  letter-spacing: 0.08em;
+}
+body.db-page[data-skin] :is(.db-side, #app-sidebar) button:focus-visible {
+  outline: 2px solid var(--precision-paper);
+  outline-offset: 2px;
+}
+body.db-page[data-skin] .skin-reset .btn {
+  width: auto;
+  min-height: 36px;
+}
+body.db-page[data-skin]:not(.dark-mode) .top h1 .mark {
+  color: var(--gold-ink);
+}
+body.db-page[data-skin] .db-side .plan-badge {
+  color: var(--precision-gold);
+  background: transparent;
+  border: none;
+}
+body.db-page[data-skin] .db-side .plan-badge:hover {
+  background: var(--lit-white-10);
+}
+body.db-page[data-skin]:not(.dark-mode) .db-side .plan-pop {
+  --text: var(--precision-ink);
+  --text-heading: var(--precision-night);
+  --text-secondary: var(--precision-muted);
+  --slate: var(--precision-muted);
+  --text-muted: var(--precision-muted);
+  --gold-text: var(--gold-ink);
+  color: var(--text);
+}
+
+/* Launcher. Keep the directional bands and native card hit areas intact. */
+body.db-page[data-skin] .top .db-hero-title {
+  font-size: clamp(1.45rem, 2.6vw, 2rem);
+  letter-spacing: -0.035em;
+}
+#project-tools:not([hidden]),
+.project-layout {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+#project-tools {
+  flex-wrap: wrap;
+  margin: 22px 0 16px;
+}
+#project-count {
+  font-size: 0.9rem;
+  font-weight: 700;
+  margin-right: auto;
+  font-variant-numeric: tabular-nums;
+}
+#project-tools select,
+#project-tools button,
+.project-none button {
+  width: auto;
+  min-height: 38px;
+  margin: 0;
+  padding: 6px 11px;
+  border-radius: var(--radius-control);
+  font-weight: 600;
+  font-family: inherit;
+  font-size: 0.82rem;
+  color: var(--text);
+  background-color: var(--card);
+  border: 1px solid var(--border);
+  cursor: pointer;
+}
+.project-layout {
+  gap: 2px;
+}
+#project-tools button[aria-pressed='true'] {
+  background: var(--brand);
+  color: var(--brand-on);
+  border-color: var(--brand);
+}
+#project-tools :is(button, select):focus-visible,
+.project-none button:focus-visible {
+  outline: 2px solid var(--focus-edge);
+  outline-offset: 3px;
+}
+.project-none {
+  grid-column: 1 / -1;
+  padding-block: 26px;
+}
+body.db-page[data-skin] :is(#grid, #demo-grid, .cd-list) {
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 300px), 1fr));
+  gap: 16px;
+}
+body.db-page[data-skin] .pcard {
+  min-width: 0;
+  gap: 10px;
+  padding: 22px 20px 16px;
+  background: var(--card);
+  color: var(--text);
+  overflow-wrap: anywhere;
+  box-shadow:
+    var(--pc-band),
+    0 2px 4px rgb(0 0 0 / 4%);
+}
+body.db-page[data-skin] .pcard.unlocked {
+  box-shadow:
+    var(--pc-band-strong),
+    0 2px 4px rgb(0 0 0 / 4%);
+}
+body.db-page[data-skin] .pcard:hover {
+  border-color: var(--text-muted);
+  transform: translateY(-1px);
+}
+body.db-page[data-skin] .pcard .pc-title {
+  font-size: 1.09rem;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  color: var(--text-heading);
+}
+body.db-page[data-skin] .pc-desc {
+  color: var(--text-muted);
+  font-size: 0.85rem;
+  line-height: 1.55;
+}
+body.db-page[data-skin] .pc-foot {
+  border-top: 1px solid var(--border);
+  padding-top: 13px;
+  margin-top: auto;
+  font-variant-numeric: tabular-nums;
+}
+body.db-page[data-skin] .pc-status {
+  text-transform: capitalize;
+  font-size: 0.79rem;
+}
+body.db-page[data-skin] .pcard .pc-cta {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  margin-left: auto;
+  font-size: 0.8rem;
+  font-weight: 700;
+  color: var(--text-heading);
+}
+body.db-page[data-skin] #grid.project-list {
+  grid-template-columns: 1fr;
+  gap: 8px;
+}
+#grid.project-list .pcard {
+  padding: 14px 16px;
+}
+#grid.project-list .pc-desc {
+  display: none;
+}
+@media (min-width: 900px) {
+  #grid.project-list .pcard:not(.pg-off) {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(250px, 48%);
+    gap: 20px;
+    align-items: center;
+  }
+  #grid.project-list .pc-foot {
+    margin: 0;
+    padding: 0;
+    border: 0;
+  }
+}
+@media (max-width: 660px) {
+  #project-count {
+    flex-basis: 100%;
+  }
+  #project-tools select {
+    flex: 1;
+    min-width: 0;
+  }
+  #project-tools :is(select, button) {
+    min-height: 44px;
+  }
+  .project-layout {
+    flex-basis: 100%;
+  }
+  .project-layout button {
+    flex: 1;
+  }
+}
+
+/* Four records per page. Avoid stranding the fourth in a row by itself. */
+body.db-page[data-skin] #grid:not(.project-list),
+body.db-page[data-skin] #demo-grid {
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, max(286px, calc(50% - 8px))), 1fr));
+}
+
+/* Project overview. Use the available content width with either rail position. */
+#panel-dash .dash-brief {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 340px), 1fr));
+  gap: 16px;
+  margin: 16px 0;
+}
+#panel-dash .dash-brief > .card {
+  min-width: 0;
+  margin: 0;
+  padding: 18px 20px;
+}
+#panel-dash :is(.dash-brief, .g3) .card-title {
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 8px;
+  flex-wrap: wrap;
+  font-size: 0.95rem;
+  text-transform: none;
+  font-weight: 700;
+  color: var(--text-heading);
+  letter-spacing: -0.012em;
+  margin-bottom: 12px;
+}
+#dash-week-dates {
+  margin-left: auto;
+  color: var(--text-muted);
+  font-size: 0.78rem;
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0;
+}
+#panel-dash .dash-brief .dash-link {
+  min-height: 44px;
+  margin: 0;
+  font-variant-numeric: tabular-nums;
+}
+#panel-dash #attention-body .dash-link + .dash-link {
+  border-top: 1px solid var(--border);
+}
+#panel-dash #attention-body .dash-link {
+  font-size: 0.96rem;
+  font-weight: 600;
+}
+#this-week-card {
+  container-type: inline-size;
+}
+@container (min-width: 330px) {
+  #this-week-body:has(.dash-link) {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  #panel-dash #this-week-body .dash-link {
+    display: flex;
+    flex-direction: column-reverse;
+    align-items: flex-start;
+    justify-content: flex-end;
+    gap: 5px;
+    padding: 4px 12px;
+    border-radius: 0;
+    font-size: 0.79rem;
+    line-height: 1.35;
+  }
+  #this-week-body .dash-link + .dash-link {
+    border-left: 1px solid var(--border);
+  }
+  #this-week-body .dash-end {
+    width: 100%;
+    justify-content: space-between;
+  }
+  #this-week-body .ds-num {
+    font-size: 1.45rem;
+    font-weight: 700;
+    line-height: 1.1;
+  }
+}
+#panel-dash .priority-due {
+  flex: none;
+  color: var(--text-muted);
+  font-size: 0.75rem;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+#panel-dash #n3 li + li {
+  border-top: 1px solid var(--border);
+}
+#panel-dash #health-card .dash-link {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Leave room for the floating field tools on narrow screens. */
+@media (max-width: 600px) {
+  #panel-dash :is(#attention-body, #this-week-body, #health-card) .dash-link {
+    padding-right: 42px;
+  }
+}
+
+/* Project identity stays readable when the rail peeks out. */
+#app-header:has(.project-identity) {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr) minmax(0, 1fr);
+  gap: 8px;
+  padding: 9px 16px;
+}
+#app-header > [role='alert'],
+#app-header > [role='status'],
+#app-header > [id$='banner'] {
+  grid-column: 1/-1;
+}
+#app-header .hdr-right {
+  justify-self: end;
+  gap: 6px;
+}
+.project-identity {
+  min-width: 0;
+  text-align: center;
+}
+#app-header .project-identity .greeting {
+  display: block;
+  font-size: 1.02rem;
+  line-height: 1.4;
+  letter-spacing: -0.02em;
+  max-width: none;
+}
+.project-meta {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  font-size: 0.76rem;
+  font-weight: 500;
+  color: var(--text-muted);
+}
+#project-dot {
+  margin-left: 4px;
+}
+#app-header #lk-ind {
+  display: none;
+}
+.project-config {
+  padding: 16px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-card);
+  margin-bottom: 16px;
+}
+.project-config h2 {
+  font-size: 1rem;
+  margin: 0 0 10px;
+}
+.config-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 0.85rem;
+  min-height: 50px;
+}
+.config-row + .config-row {
+  border-top: 1px solid var(--border);
+}
+.project-config :is(select, #status-chip) {
+  width: 132px;
+  min-height: 38px;
+  border-radius: var(--radius-control);
+  border: 1px solid var(--border);
+  color: var(--text);
+  background: var(--card);
+  font-size: 0.82rem;
+  padding: 6px 10px;
+}
+.project-config :disabled {
+  cursor: not-allowed;
+  color: var(--text-muted);
+}
+#config-access {
+  font-size: 0.8rem;
+  color: var(--text-muted);
+  margin: 8px 0 0;
+}
+#config-access:empty {
+  display: none;
+}
+.definition-choice {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  padding: 14px 0;
+  font-size: 0.9rem;
+}
+.definition-choice input {
+  width: 18px;
+  height: 18px;
+  accent-color: var(--brand);
+}
+#def-tooltip:not(.vis) {
+  visibility: hidden;
+}
+#def-tooltip.vis {
+  pointer-events: auto;
+  max-height: 80vh;
+  overflow: auto;
+}
+.stop-hints {
+  display: block;
+  color: var(--text-muted);
+  font: inherit;
+  text-decoration: underline;
+  background: none;
+  border: none;
+  padding: 4px 0 8px;
+  cursor: pointer;
+}
+/* Keep the toggle anchored next to Projects even while the sidebar is pinned. */
+#app-header #nav-btn {
+  flex: 0 0 40px;
+  height: 40px;
+  color: var(--text-heading);
+}
+body.db-page[data-skin]:has(#app-header) .btn:not(#cfm-ok.btn-d, .chat-review .btn-d) {
+  background: var(--card);
+  color: var(--text-heading);
+  border-color: var(--border);
+  box-shadow: none;
+}
+body.db-page[data-skin]:has(#app-header)
+  .btn:is(.btn-g, .active, [aria-pressed='true'], :enabled:hover):not(
+    #cfm-ok.btn-d,
+    .chat-review .btn-d
+  ) {
+  background: var(--text-heading);
+  color: var(--canvas);
+  border-color: var(--text-heading);
+}
+#cfm-ok.btn-d,
+.chat-review .btn-d,
+.calc-review .btn-d {
+  color: var(--danger);
+  border-color: currentColor;
+  background: var(--card);
+}
+@media (max-width: 1100px) {
+  #app-header:has(.project-identity) {
+    grid-template-columns: 1fr 1.6fr 1fr;
+  }
+  #app-header .hdr-right {
+    flex-wrap: wrap;
+    min-width: 0;
+  }
+}
+@media (max-width: 850px) {
+  #app-header:has(.project-identity) {
+    grid-template-columns: 1fr 1.6fr 1fr;
+    padding: 6px 10px;
+    gap: 4px;
+    max-height: none;
+  }
+  #app-header .hdr-right {
+    grid-column: 1/-1;
+    width: 100%;
+    justify-content: flex-end;
+    padding: 0;
+    gap: 8px;
+    max-height: none;
+  }
+  #app-header .hdr-left {
+    flex-wrap: nowrap;
+    gap: 4px;
+    min-width: 0;
+  }
+  #app-header .nav-btn {
+    order: -1;
+  }
+  #app-header .project-identity .greeting {
+    font-size: 0.9rem;
+  }
+  .project-meta {
+    font-size: 0.7rem;
+    gap: 4px;
+    flex-wrap: wrap;
+  }
+}
+@media (max-width: 560px) {
+  #app-header:has(.project-identity) {
+    grid-template-columns: 88px 1fr 88px;
+  }
+  #app-header .hdr-back {
+    font-size: 0.72rem;
+    padding: 0;
+  }
+  #app-header .hdr-back .ico {
+    display: none;
+  }
+  #app-header .hdr-right {
+    justify-content: space-between;
+  }
+}
+@media (max-width: 520px) and (orientation: portrait) {
+  .toast.ok:not(:has(.toast-act)) {
+    width: auto;
+    min-width: 0;
+    max-width: 90vw;
+    padding: 10px 16px;
+  }
+  .toast.ok:not(:has(.toast-act)) .toast-body > span {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    clip-path: inset(50%);
+    overflow: hidden;
+    white-space: nowrap;
+  }
+  .toast.ok .toast-ico {
+    color: var(--green);
+  }
+}
+
+@media (max-height: 500px) and (min-width: 600px) {
+  #app-header:has(.project-identity) {
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    padding-block: 3px;
+    max-height: 44px;
+  }
+  #app-header .hdr-right {
+    grid-column: auto;
+    flex-wrap: nowrap;
+    gap: 4px;
+  }
+  #app-header .project-identity .greeting {
+    font-size: 0.86rem;
+    line-height: 1.2;
+  }
+  #app-header .project-meta {
+    font-size: 0.7rem;
+    line-height: 1.15;
+  }
+  #app-header:has([id$='banner']:not(.is-hide):not([hidden])) {
+    max-height: none;
+  }
+}
+#stop-method-hints {
+  pointer-events: auto;
+}
+body.db-page[data-skin] :is(#ai-fab, #calc-fab) {
+  background: var(--text-heading);
+  color: var(--canvas);
+  border-color: var(--border);
+}
+/* Keep the action, deadline and destination together on narrow cards. */
+#panel-dash #n3 .n3-link {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 5px 10px;
+  padding: 12px 0;
+  min-height: 44px;
+}
+#panel-dash #n3 .n3-link > span:first-child {
+  white-space: normal;
+  overflow-wrap: anywhere;
+  line-height: 1.4;
+  color: var(--text-heading);
+  font-weight: 600;
+}
+#panel-dash #n3 .priority-due {
+  grid-column: 1;
+}
+#panel-dash #n3 .priority-due.late {
+  color: var(--danger-ink);
+  font-weight: 600;
+}
+#panel-dash #n3 .dash-chev {
+  grid-column: 2;
+  grid-row: 1 / span 2;
+}
+#panel-dash #attention-card:has(.dash-link) {
+  border-inline-start: 3px solid var(--focus-edge);
+}
+@media (min-width: 1200px) {
+  #panel-dash > .g3:has(#health-card) {
+    grid-template-columns: 1fr 1fr 1.25fr;
+  }
+}
+/* Preserve the shared 34px row geometry used for drag and dependency routing. */
+#panel-gantt .gh {
+  background: var(--surface-raised);
+  color: var(--text-heading);
+  font-variant-numeric: tabular-nums;
+}
+#panel-gantt .gd-tick {
+  font-size: 0.7rem;
+  font-weight: 600;
+}
+#panel-gantt .gr {
+  border-bottom-color: var(--border);
+}
+#panel-gantt .gr-phase {
+  background: var(--surface-raised);
+}
+#panel-gantt #gantt-labels .gr {
+  font-size: 0.8rem;
+}
+#panel-gantt .gb:not(.gb-base, .od, .leadtime, .recurring, .gb-invalid) {
+  background-color: var(--text-heading);
+  color: var(--canvas);
+  border-radius: 4px;
+  font-size: 0.72rem;
+  font-weight: 600;
+}
+#panel-gantt .gb.crit:not(.gb-base, .od, .leadtime, .recurring, .gb-invalid) {
+  background:
+    repeating-linear-gradient(120deg, transparent 0 6px, var(--lit-white-14) 6px 9px),
+    var(--precision-gold);
+  color: var(--precision-night);
+}
+#panel-gantt .gb.dn:not(.gb-base) {
+  opacity: 0.75;
+}
+#panel-gantt .gb-ms-label {
+  color: var(--text-heading);
+  font-size: 0.75rem;
+  font-weight: 600;
+}
+#panel-gantt .gb-milestone {
+  outline: 1px solid var(--text-heading);
+}
+#panel-gantt .gantt-arrows line {
+  stroke: var(--text-heading);
+  stroke-width: 1.75;
+}
+#panel-gantt .gantt-arrows marker path {
+  fill: var(--text-heading);
+}
+/* Switch ink and surface together. Interpolating an inverted pair briefly
+   renders matching foreground and background colours on theme or hover. */
+body.db-page[data-skin] #panel-dash .card,
+body.db-page[data-skin]:has(#app-header) .btn {
+  transition-property: border-color, box-shadow, transform;
+}
+
+/* Settings has a persistent index and one scrolling content surface. */
+@media (min-width: 820px) {
+  #drw:has(#db-ctrl:not(.is-hide)) {
+    --drw-w: min(760px, 86vw);
+  }
+  #drw #db-ctrl {
+    padding: 24px 24px 36px 214px;
+  }
+  #drw .settings-index {
+    position: absolute;
+    left: 0;
+    width: 192px;
+    bottom: 0;
+    margin-top: -24px;
+    align-content: start;
+    border-right: 1px solid var(--border);
+    height: calc(100% - 108px);
+  }
+}
+.settings-index {
+  display: grid;
+  padding: 14px 10px;
+  background: var(--canvas);
+  gap: 4px;
+  z-index: 2;
+}
+.settings-index button {
+  font: inherit;
+  font-size: 0.87rem;
+  font-weight: 600;
+  text-align: left;
+  border: none;
+  border-radius: var(--radius-control);
+  background: transparent;
+  color: var(--text);
+  padding: 12px;
+  cursor: pointer;
+}
+.settings-index button:is(:hover, [aria-current]) {
+  background: var(--card);
+  color: var(--text-heading);
+  box-shadow: inset 3px 0 var(--focus-edge);
+}
+#drw #db-ctrl {
+  background: var(--surface-raised);
+}
+#drw .project-config {
+  padding: clamp(16px, 2vw, 26px);
+  background: var(--card);
+}
+#config-project {
+  color: var(--text-muted);
+  font-size: 0.83rem;
+  overflow-wrap: anywhere;
+}
+#drw .project-config h2 {
+  font-size: 1.45rem;
+  letter-spacing: -0.035em;
+  margin: 4px 0 18px;
+}
+#drw .config-row {
+  min-height: 54px;
+  border-top: 1px solid var(--border);
+}
+#drw #db-ctrl .ctl-sec {
+  padding: 16px;
+  margin: 8px 0 0;
+  color: var(--text-heading);
+  background: var(--card);
+  border-radius: var(--radius-control);
+  font-size: 0.92rem;
+  text-transform: none;
+  letter-spacing: normal;
+}
+#drw #db-ctrl .ctl-sec-group:not(.collapsed) {
+  padding: 0 14px 12px;
+  background: var(--card);
+}
+#drw .ctl-sec-group.collapsed {
+  visibility: hidden;
+}
+@media (max-width: 819px) {
+  #drw .settings-index {
+    display: flex;
+    position: sticky;
+    top: -16px;
+    margin: -16px -16px 16px;
+    overflow-x: auto;
+    white-space: nowrap;
+  }
+  #drw .ctl-sec {
+    scroll-margin-top: 78px;
+  }
+}
+body:has(#drw.open:not(.float-mode)) :is(#calc-fab, #ai-fab) {
+  visibility: hidden;
+}
+
+/* One solid surface per dashboard card, including the dynamic layout. */
+body.db-page[data-skin] #panel-dash .card {
+  background: var(--card);
+  color: var(--text);
+  border-color: var(--border);
+  box-shadow: none;
+  backdrop-filter: none;
+}
+body.db-page.dark-mode[data-skin] #panel-dash .card {
+  border-color: transparent;
+}
+body.db-page[data-skin] #panel-dash .card-title {
+  color: var(--text-heading);
+  font-size: 1rem;
+  font-weight: 650;
+  text-transform: none;
+  letter-spacing: -0.015em;
+}
+#panel-dash :is(.major-row, .dash-link, .t-sm, .priority-due, .hb-toggle) {
+  font-size: 0.85rem;
+  line-height: 1.45;
+}
+#panel-dash :is(.ds-num, .hs-num, .stat-xl, .major-count, .major-pts) {
+  font-variant-numeric: tabular-nums;
+}
+#panel-dash :is(.hs-num, .stat-xl) {
+  color: var(--text-heading);
+}
+#panel-dash .hb-toggle {
+  min-height: 36px;
+  line-height: 36px;
+}
+#panel-dash .major-row {
+  grid-template-columns: 10px minmax(0, 1fr) auto 14px;
+  grid-template-areas:
+    'dot name name next'
+    '. count points next'
+    '. bar bar next';
+  gap: 4px 9px;
+  padding: 9px 6px;
+}
+#panel-dash .major-dot {
+  grid-area: dot;
+}
+#panel-dash .major-name {
+  grid-area: name;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  color: var(--text-heading);
+}
+#panel-dash .major-count {
+  grid-area: count;
+}
+#panel-dash .major-pts {
+  grid-area: points;
+}
+#panel-dash .major-bar {
+  grid-area: bar;
+  display: block;
+  margin-top: 3px;
+}
+#panel-dash .major-chev {
+  grid-area: next;
+}
+#panel-dash :is(.major-row, .dash-link, .n3-link):focus-visible {
+  outline: 2px solid var(--focus-edge);
+  outline-offset: -2px;
+}
+
+/* Schedule and board share the dashboard's solid work surfaces. */
+body.db-page[data-skin] :is(#panel-gantt, #panel-kan, #panel-risk, #panel-wbs) > .card {
+  background: var(--card);
+  box-shadow: none;
+  border-color: var(--border);
+}
+#panel-gantt > .card:first-child > .card-title,
+:is(#panel-kan, #panel-risk, #panel-wbs) > .card > .card-title {
+  color: var(--text-heading);
+  font-size: 1.12rem;
+  letter-spacing: -0.02em;
+  text-transform: none;
+  align-items: flex-start;
+  flex-direction: column;
+  gap: 14px;
+}
+:is(#panel-gantt, #panel-kan, #panel-wbs, #panel-risk) .card-title .g6 {
+  align-items: center;
+  width: 100%;
+  margin: 0;
+  gap: 8px;
+}
+:is(#panel-gantt, #panel-kan, #panel-wbs, #panel-risk)
+  .card-title
+  :is(.btn, select, input[type='date']) {
+  min-height: 34px;
+  font-size: 0.8rem;
+  font-weight: 550;
+  font-variant-numeric: tabular-nums;
+}
+#panel-kan .card-title [data-action='startHold'] {
+  margin-inline-start: auto;
+}
+.schedule-context {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 20px;
+  align-items: baseline;
+  color: var(--text-muted);
+  font-size: 0.8rem;
+  margin-block: 10px 14px;
+  overflow-wrap: anywhere;
+}
+#schedule-period {
+  font-weight: 650;
+  color: var(--text-heading);
+}
+#panel-gantt .gw {
+  grid-template-columns: clamp(220px, 25%, 360px) minmax(0, 1fr);
+  --schedule-head: 34px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  overflow: hidden;
+}
+#panel-gantt .gw:has(.gl:empty) {
+  grid-template-columns: 0 minmax(0, 1fr);
+}
+#panel-gantt .gl {
+  overflow-y: auto;
+  scrollbar-width: none;
+  border-right: 1px solid var(--border);
+}
+#panel-gantt .gl:not(:empty)::before {
+  content: 'Activity';
+  display: flex;
+  align-items: center;
+  padding-inline: 10px;
+  font-size: 0.8rem;
+  font-weight: 650;
+}
+#panel-gantt .gl:not(:empty)::before,
+#panel-gantt .gh {
+  box-sizing: border-box;
+  height: var(--schedule-head);
+  position: sticky;
+  top: 0;
+  z-index: 6;
+  background: var(--surface-raised);
+  color: var(--text-heading);
+  border-bottom: 1px solid var(--border);
+}
+#panel-gantt .gh {
+  width: max-content;
+  min-width: 100%;
+}
+#panel-gantt .gd {
+  flex: none;
+  line-height: 18px;
+}
+#panel-gantt .gr {
+  min-width: 0;
+}
+#panel-gantt .gr-group {
+  background: var(--surface-raised);
+}
+#panel-gantt .activity-name {
+  min-width: 0;
+  font: inherit;
+  color: var(--text);
+  border: 0;
+  background: none;
+  padding: 0;
+  line-height: 30px;
+  text-align: start;
+  cursor: pointer;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  overflow: hidden;
+}
+#panel-gantt .gr-phase .activity-name {
+  font-weight: 700;
+  color: var(--text-heading);
+}
+#panel-gantt .activity-name:hover {
+  text-decoration: underline;
+}
+#panel-gantt .gl .gr:is(:hover, :focus-within) {
+  background: var(--tile-bg);
+}
+#panel-gantt .gb {
+  container-type: inline-size;
+}
+#panel-gantt .bar-name {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  pointer-events: none;
+}
+@container (max-width:44px) {
+  #panel-gantt .bar-name {
+    visibility: hidden;
+  }
+}
+#panel-gantt .gb.dn:not(.gb-base, .od, .crit, .leadtime, .recurring) {
+  background: color-mix(in srgb, var(--text-muted) 44%, var(--card));
+  color: var(--text-heading);
+  opacity: 1;
+}
+#panel-gantt .gb:has(.bar-name) {
+  padding-inline: min(5px, 1%);
+}
+#panel-gantt #schedule-today {
+  color: var(--text);
+  font-weight: 600;
+}
+#panel-gantt #schedule-today:disabled {
+  opacity: 0.65;
+  cursor: default;
+}
+#panel-gantt .gv-key-line,
+#panel-gantt .gantt-today {
+  background: var(--brand);
+}
+#panel-gantt .gantt-today::before {
+  border-top-color: var(--brand);
+}
+#panel-gantt :is(.activity-name, .gc):focus-visible,
+#panel-kan .board-jump button:focus-visible {
+  outline: 2px solid var(--focus-edge);
+  outline-offset: -2px;
+}
+#panel-kan .kb {
+  display: grid;
+  grid-template-columns: none;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(238px, 1fr);
+  overflow: auto;
+  max-height: 72vh;
+  gap: 12px;
+  padding-bottom: 6px;
+  scroll-snap-type: x proximity;
+}
+#panel-kan .kcol {
+  min-width: 0;
+  scroll-snap-align: start;
+  background: var(--canvas);
+  border-radius: 12px;
+}
+#panel-kan .kch {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  background: var(--canvas);
+  border-radius: 12px 12px 0 0;
+  padding: 14px;
+}
+#panel-kan .kct {
+  font-size: 0.92rem;
+  color: var(--text-heading);
+  text-transform: none;
+  letter-spacing: -0.01em;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+#panel-kan .kct::before {
+  content: '';
+  width: 8px;
+  height: 8px;
+  border: 2px solid var(--text-muted);
+  border-radius: 50%;
+}
+#panel-kan .col-ip .kct::before {
+  border-color: var(--brand);
+  background: linear-gradient(90deg, var(--brand) 50%, transparent 50%);
+}
+#panel-kan .col-bl .kct::before {
+  border-color: var(--danger);
+  border-radius: 2px;
+}
+#panel-kan .col-dn .kct::before {
+  background: var(--text-heading);
+  border-color: var(--text-heading);
+}
+#panel-kan .kc {
+  background: var(--card);
+  box-shadow: none;
+  padding: 14px;
+  border-radius: 10px;
+  color: var(--text);
+  overflow-wrap: anywhere;
+}
+#panel-kan .kc:not(.overdue, .pls, .leadtime, .recurring, .wex, .drop-before) {
+  border-inline-start-width: 1px;
+  border-inline-start-color: var(--border);
+}
+#panel-kan .kc:hover {
+  background: var(--surface-raised);
+}
+#panel-kan .cn {
+  font-size: 0.9rem;
+  color: var(--text-heading);
+  line-height: 1.4;
+  margin-bottom: 10px;
+}
+#panel-kan .cm,
+#panel-kan .card-parent {
+  color: var(--text-muted);
+  font-size: 0.77rem;
+  line-height: 1.45;
+}
+#panel-kan .card-parent {
+  margin-bottom: 6px;
+}
+#panel-kan .card-timing {
+  margin-left: auto;
+  font-variant-numeric: tabular-nums;
+}
+#panel-kan .overdue .card-timing {
+  font-weight: 700;
+  color: var(--text-heading);
+}
+#panel-kan .kqa-add {
+  color: var(--text-muted);
+  min-height: 40px;
+}
+.board-jump {
+  display: none;
+}
+@media (max-width: 1250px) {
+  #panel-kan .board-jump {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 5px;
+    margin-block: 10px;
+  }
+  .board-jump button {
+    font: inherit;
+    font-size: 0.8rem;
+    border: 0;
+    border-radius: 6px;
+    padding: 6px 10px;
+    min-height: 40px;
+    background: var(--canvas);
+    color: var(--text);
+    cursor: pointer;
+  }
+  .board-jump button:hover {
+    background: var(--surface-raised);
+  }
+  #panel-kan:has(#col-leadtime.is-hide) [aria-controls='col-leadtime'] {
+    display: none;
+  }
+}
+@media (max-width: 768px) {
+  #panel-gantt .gw {
+    grid-template-columns: 43% minmax(0, 1fr);
+  }
+  #panel-gantt #gantt-labels .gr {
+    padding-inline: 6px;
+    font-size: 0.77rem;
+  }
+  #panel-gantt .gl .gr > :not(.activity-name, .gr-group-name, .ms-diamond) {
+    display: none;
+  }
+  #panel-gantt .activity-name {
+    line-height: 1.18;
+    white-space: normal;
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow-wrap: anywhere;
+  }
+  #panel-kan .kb {
+    grid-auto-columns: min(91%, 306px);
+  }
+  #panel-kan .kch {
+    padding: 12px;
+  }
+  #panel-kan .board-jump button {
+    padding: 5px 6px;
+    flex: auto;
+  }
+  :is(#panel-kan, #panel-gantt) > .card:first-child {
+    padding: 12px;
+  }
+}
+
+.work-title {
+  display: flex;
+  width: 100%;
+  gap: 8px;
+  align-items: center;
+  flex-wrap: wrap;
+}
+.work-title > span {
+  margin-inline-end: auto;
+}
+.work-title .work-toggle {
+  display: none;
+}
+#panel-gantt .activity-name[aria-current='true'] {
+  font-weight: 700;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+#panel-gantt .activity-name {
+  scroll-margin-block-start: 38px;
+}
+#panel-kan .kc {
+  scroll-margin-block-start: 62px;
+}
+#panel-kan .kcol:focus-visible {
+  outline: 2px solid var(--focus-edge);
+  outline-offset: -2px;
+}
+#panel-kan .wip:not(.over) {
+  background: var(--card);
+  color: var(--text);
+}
+#panel-kan .kb.is-dragging {
+  scroll-snap-type: none;
+}
+@media (max-width: 768px) {
+  .work-title .work-toggle {
+    display: inline-flex;
+  }
+  :is(#panel-kan, #panel-gantt, #panel-wbs, #panel-risk)
+    .work-title:has([aria-expanded='false'])
+    + .g6 {
+    display: none;
+  }
+  #panel-kan .card-title,
+  #panel-gantt .card-title {
+    margin-bottom: 8px;
+  }
+  #panel-kan .card-title .btn,
+  #panel-gantt .card-title .btn {
+    min-height: 40px;
+  }
+  #panel-gantt .schedule-context {
+    margin-block: 6px 12px;
+  }
+  #panel-gantt .gw {
+    --schedule-head: 36px;
+  }
+}
+
+/* Every shortcut uses the same name as the section it opens. */
+#drw .settings-index {
+  overflow: auto;
+  overscroll-behavior: contain;
+}
+#drw .settings-index button {
+  min-height: 44px;
+}
+#drw #db-ctrl .ctl-sec.open {
+  border-radius: var(--radius-control) var(--radius-control) 0 0;
+}
+#drw #db-ctrl .ctl-sec-group:not(.collapsed) {
+  border-radius: 0 0 var(--radius-control) var(--radius-control);
+}
+#drw #db-ctrl .dtabs {
+  flex-wrap: wrap;
+}
+#drw #db-ctrl .dtab {
+  min-height: 40px;
+  color: var(--text);
+}
+#drw #db-ctrl .dtab.active {
+  color: var(--text-heading);
+  font-weight: 700;
+}
+#drw #config-access:not(:empty) {
+  color: var(--text);
+  line-height: 1.5;
+  margin-top: 12px;
+}
+#drw #config-access:empty {
+  display: none;
+}
+
+/* Keep names readable at the point where the rest of a register scrolls. */
+:is(#panel-wbs:not(.vp-simple), #panel-risk) .ox:has(> .dt) {
+  overflow: auto;
+  max-height: max(320px, 65dvh);
+  scroll-padding-top: 48px;
+}
+:is(#panel-wbs:not(.vp-simple), #panel-risk) .dt {
+  min-width: 1080px;
+  border-collapse: separate;
+  border-spacing: 0;
+}
+:is(#panel-wbs:not(.vp-simple), #panel-risk) .dt th {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  background: var(--surface-raised);
+  color: var(--text-heading);
+  font-size: 0.8rem;
+  letter-spacing: normal;
+  text-transform: none;
+  height: 42px;
+}
+:is(#panel-wbs:not(.vp-simple), #panel-risk) .dt tr > :nth-child(2) {
+  min-width: 240px;
+  overflow-wrap: anywhere;
+}
+#panel-risk #risk-body td:nth-child(5) {
+  min-width: 220px;
+}
+#panel-wbs:not(.vp-simple) .wbs-name {
+  font-size: 0.875rem;
+  line-height: 1.5;
+}
+#panel-risk .risk-matrix {
+  table-layout: fixed;
+  max-width: 660px;
+}
+#panel-risk .risk-matrix th {
+  text-transform: none;
+  font-size: clamp(0.69rem, 2vw, 0.83rem);
+  color: var(--text);
+  letter-spacing: normal;
+  padding: 4px 0;
+  overflow-wrap: anywhere;
+}
+#panel-risk .rm-cell button {
+  display: block;
+  width: 100%;
+  min-height: 44px;
+  background: transparent;
+  border: none;
+  font: inherit;
+  color: inherit;
+  cursor: pointer;
+}
+#panel-risk .rm-cell button:focus-visible {
+  outline: 2px solid var(--text-heading);
+  outline-offset: -3px;
+}
+@media (min-width: 820px) {
+  :is(#panel-wbs, #panel-risk) .dt tr > :nth-child(2) {
+    position: sticky;
+    left: 0;
+    box-shadow: 1px 0 var(--border);
+  }
+  :is(#panel-wbs, #panel-risk) .dt td:nth-child(2) {
+    background: var(--card);
+    z-index: 1;
+  }
+  :is(#panel-wbs, #panel-risk) .dt th:nth-child(2) {
+    z-index: 3;
+  }
+}
+@media (max-width: 768px) {
+  :is(#panel-wbs, #panel-risk) .work-title {
+    flex-wrap: nowrap;
+  }
+  :is(#panel-wbs, #panel-risk) .card-title .btn {
+    min-height: 40px;
+  }
+  :is(#panel-wbs, #panel-risk) > .card {
+    padding: 12px;
+  }
+}
+
+/* Settings content shares one reading scale across the drawer tabs. */
+#db-ctrl .ctl-panel {
+  padding-block: 14px 6px;
+  overflow-wrap: anywhere;
+}
+#db-ctrl .ctl-panel .sr {
+  gap: 12px;
+  flex-wrap: wrap;
+  margin-block: 10px;
+}
+#db-ctrl .ctl-panel .sl {
+  color: var(--text-heading);
+  font-size: 0.95rem;
+  line-height: 1.4;
+}
+#db-ctrl .ctl-panel :is(.sr-hint, .drive-status, .ctl-lead) {
+  color: var(--text-muted);
+  font-size: 0.9rem;
+  line-height: 1.55;
+  margin: 6px 0 14px;
+}
+#db-ctrl .ctl-panel :is(.btn, .ctl-in) {
+  min-height: 42px;
+  max-width: 100%;
+  font-size: 0.875rem;
+}
+#db-ctrl .ctl-panel .exp-row {
+  gap: 10px;
+  margin-bottom: 16px;
+}
+#db-ctrl :is(#cloud-section, #drive-section) > .sr {
+  padding: 0;
+  border: 0;
+  background: none;
+  margin-bottom: 4px;
+}
+#db-ctrl :is(#cloud-section, #drive-section) > .sr:not(:first-child) {
+  border-top: 1px solid var(--border);
+  border-radius: 0;
+  padding-top: 18px;
+}
+#db-ctrl :is(#cloud-section, #drive-section) > .sr:first-child .sl {
+  font-size: 1.18rem;
+  letter-spacing: -0.025em;
+}
+#db-ctrl :is(#cloud-section, #drive-section) > .sr .sl {
+  font-weight: 650;
+}
+#db-ctrl #cloud-code-in {
+  width: 100%;
+  font-size: 1rem;
+  padding: 12px;
+}
+#db-ctrl .code-which {
+  font-size: 0.875rem;
+  color: var(--text);
+}
+#db-ctrl .ctl-panel .drive-status:empty {
+  margin: 0;
+}
+#db-ctrl .ctl-panel .sr:has(+ .sr-hint) {
+  margin-bottom: 6px;
+}
+@media (max-width: 560px) {
+  #db-ctrl .ctl-panel .ctl-in {
+    font-size: 1rem;
+  }
+  #db-ctrl #drive-section .ctl-in {
+    width: 100%;
+  }
+  #db-ctrl .ctl-panel .btn {
+    min-height: 44px;
+    white-space: normal;
+  }
+}
+@media (max-width: 560px) {
+  #drw #db-ctrl [data-ctl-group-body='connect'] > .dtabs {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+body.db-page .mb .btn.btn-g:not(.is-busy),
+body.admin-page .gatewrap .gbox .btn-g:not(.is-busy),
+body.db-page .team-pop .team-card-actions .btn-g {
+  color: var(--canvas);
+  background: var(--text-heading);
+  border-color: var(--text-heading);
+  box-shadow: none;
+}
+body.admin-page .gatewrap .gbox .btn {
+  min-height: 44px;
+  font-size: 0.9rem;
+  white-space: normal;
+}
+#shared-dash .pc-desc {
+  font-size: 0.9rem;
+  line-height: 1.55;
+  overflow-wrap: anywhere;
+}
+#shared-dash .pc-desc strong {
+  color: var(--text-heading);
+}
+.team-pop .team-card-scope {
+  padding-block: 10px;
+  border-block: 1px solid var(--border);
+  color: var(--text);
+}
+body.db-page .mb {
+  background: var(--card);
+  backdrop-filter: none;
+  box-shadow: none;
+}
+body.db-page .mb .btn {
+  min-height: 42px;
+  font-size: 0.875rem;
+}
+body.db-page .mb .mbody :is(.hint, .modal-txt) {
+  line-height: 1.55;
+  font-size: 0.875rem;
+  overflow-wrap: anywhere;
+}
+
+dialog:is(.drive-review, .chat-review, .calc-review) {
+  margin: auto;
+  width: min(420px, calc(100% - 32px));
+  padding: clamp(18px, 4vw, 28px);
+  border-radius: 18px;
+  border: 1px solid var(--border);
+  background: var(--card);
+  color: var(--text);
+}
+dialog:is(.drive-review, .chat-review, .calc-review)::backdrop {
+  background: rgb(0 0 0 / 68%);
+}
+:is(.drive-review, .chat-review, .calc-review) h2 {
+  font-size: 1.25rem;
+  line-height: 1.3;
+}
+:is(.drive-review, .chat-review, .calc-review) p {
+  overflow-wrap: anywhere;
+  margin: 12px 0 24px;
+  font-size: 0.96rem;
+  line-height: 1.55;
+  color: var(--text-muted);
+}
+:is(.drive-review, .chat-review, .calc-review) form > div {
+  display: flex;
+  gap: 10px;
+  justify-content: flex-end;
+}
+:is(.drive-review, .chat-review, .calc-review) .btn {
+  min-height: 44px;
+  min-width: 96px;
 }

@@ -584,7 +584,7 @@ async function sheetAt(page, width, height) {
           const q = document.getElementById('ai-q');
           const tier = document.getElementById('ai-tier');
           const out = {};
-          ['none', 'vellum', 'departure', 'editorial', 'obsidian'].forEach(function (s) {
+          ['none', 'd1', 'd2', 'd3', 'd4'].forEach(function (s) {
             if (s === 'none') {
               document.body.removeAttribute('data-skin');
             } else {
@@ -612,7 +612,7 @@ async function sheetAt(page, width, height) {
           return s.qBorder !== 0 || s.qBg !== 'rgba(0, 0, 0, 0)' || s.tBorder !== 0;
         });
         check(
-          'skins: the composer stays one card on none, vellum, departure, editorial and obsidian',
+          'skins: the composer stays one card on the base and D1 through D4',
           bareSkins.length === 0,
           { failing: bareSkins, skins: skin.skins }
         );

@@ -509,9 +509,7 @@ var MMGR = window.MMGR || {};
       (theme === 'system' &&
         window.matchMedia &&
         window.matchMedia('(prefers-color-scheme: dark)').matches);
-    // Skin polarity wins over the stored theme (spec §3.2).
-    const pol = window.MMGR_SKIN && window.MMGR_SKIN.getPolarity();
-    document.body.classList.toggle('dark-mode', pol ? pol === 'dark' : dark);
+    document.body.classList.toggle('dark-mode', dark);
     if (thmTgl) {
       thmTgl.checked = !dark;
     }
@@ -912,7 +910,7 @@ var MMGR = window.MMGR || {};
     // OWNER 2026-08-15: on desktop the sidebar is the pinned primary nav ,
     // section clicks do NOT close it (only the hamburger / Escape does).
     const btn = U.$('nav-btn');
-    if (btn) {
+    if (btn && window.innerWidth <= 768) {
       btn.setAttribute('aria-expanded', 'false');
     }
   }
@@ -1320,7 +1318,34 @@ var MMGR = window.MMGR || {};
     }
   }
 
+  function canConfigure(field) {
+    if (cloudReadOnly() || !U.$('team-access-banner')?.classList.contains('is-hide')) {
+      return false;
+    }
+    const grant = ns.Cloud?.getEScope?.();
+    if (!grant) {
+      return true;
+    }
+    // Lifecycle status follows the direct save path. Methodology belongs to Charter.
+    if (field === 'status') {
+      return grant.teamRole === 'manager';
+    }
+    return grant.sections.includes('charter');
+  }
+
+  function syncProjectControls() {
+    return ns.AppControls.syncProjectControls();
+  }
+
+  function openProjectSettings() {
+    swDtab('ctrl', document.querySelector('#drw [data-tab="ctrl"]'));
+    openDrw();
+  }
+
   function tglLock() {
+    if (!canConfigure('methodology')) {
+      return;
+    }
     ns.State.updateState(function (s) {
       s.methodologyLocked = !s.methodologyLocked;
     });
@@ -1335,6 +1360,9 @@ var MMGR = window.MMGR || {};
 
   // ---- Methodology ----
   function swMeth(meth, btn) {
+    if (!canConfigure('methodology') || !['waterfall', 'agile', 'hybrid'].includes(meth)) {
+      return;
+    }
     const s = S();
     if (s && s.methodologyLocked) {
       showToast('Methodology is locked. Unlock in Controls to switch.', 'err');
@@ -1419,6 +1447,7 @@ var MMGR = window.MMGR || {};
 
   // ---- Drawer ----
   function openDrw() {
+    syncProjectControls();
     const drw = U.$('drw');
     if (drw) {
       drw.classList.add('open');
@@ -1602,6 +1631,9 @@ var MMGR = window.MMGR || {};
   };
 
   function showMLC(meth) {
+    if (U.$('definition-hints')?.checked === false) {
+      return;
+    }
     const data = MLC_DATA[meth];
     if (!data) {
       return;
@@ -1677,9 +1709,9 @@ var MMGR = window.MMGR || {};
       ns.AppDefs.showDefTip(el, term);
     }
   }
-  function hideDefTip() {
+  function hideDefTip(event) {
     if (ns.AppDefs && ns.AppDefs.hideDefTip) {
-      ns.AppDefs.hideDefTip();
+      ns.AppDefs.hideDefTip(event);
     }
   }
 
@@ -4750,6 +4782,10 @@ var MMGR = window.MMGR || {};
   }
 
   // ---- Backup & Cloud-Sync UI ---- (extracted to js/app/backup.js)
+  function cloudReadOnly() {
+    return ns.AppBackup.cloudReadOnly();
+  }
+
   function cloudLinked() {
     return ns.AppBackup && ns.AppBackup.cloudLinked ? ns.AppBackup.cloudLinked() : false;
   }
@@ -4855,6 +4891,9 @@ var MMGR = window.MMGR || {};
   // The cloud card and the launcher card read the same value, so this is the
   // one control that gives a cloud-only project a lifecycle state at all.
   function setProjStatus(el) {
+    if (!canConfigure('status')) {
+      return;
+    }
     const st = el && el.getAttribute ? String(el.getAttribute('data-status') || '') : '';
     if (['active', 'planning', 'on-hold', 'completed'].indexOf(st) === -1) {
       return;
@@ -6182,9 +6221,12 @@ var MMGR = window.MMGR || {};
     syncDismissSuggest: syncDismissSuggest,
     openSignInModal: openSignInModal,
     closeSignInModal: closeSignInModal,
+    canConfigure: canConfigure,
+    syncProjectControls: syncProjectControls,
     swMeth: swMeth,
     showSec: showSec,
     tglFocusMode: tglFocusMode,
+    openProjectSettings: openProjectSettings,
     openDrw: openDrw,
     // The active project id. Three readers already expected it on this object
     // (mmgr-ai.js MCP toggle + relay, mmgr-app.js row keying); without it they
@@ -7720,7 +7762,7 @@ window.MMGR = MMGR;
       window.MMGR.App.cpOut();
     },
     loadClip: () => window.MMGR.App.loadClip(),
-    openDrw: () => window.MMGR.App.openDrw(),
+    openDrw: () => window.MMGR.App.openProjectSettings(),
     closeDrw: () => window.MMGR.App.closeDrw(),
     // DIR-3: Core-Mode onboarding callout , jump to the pack toggles / dismiss.
     openPacks: () => window.MMGR.App.openPacks(),
@@ -8618,7 +8660,7 @@ window.MMGR = MMGR;
   document.addEventListener('mouseout', function (e) {
     const el = e.target.closest && e.target.closest('[data-def]');
     if (el) {
-      window.MMGR.App.hideDefTip();
+      window.MMGR.App.hideDefTip(e);
     }
   });
 

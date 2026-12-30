@@ -1,132 +1,112 @@
-/* ============================================================
-   My MaNaGeR — App Hub Skin Helper (theme pack)
-   ------------------------------------------------------------
-   Companion to mmgr-theme.js. Applies the chosen launcher skin
-   (data-skin on <html>) before first paint, and drives the
-   Customize modal: open/close, focus trap, live hover preview,
-   and persistence. Device-only, like mmgr_theme.
-
-   Scope: the skin CSS is scoped to body.db-page[data-skin="<slug>"]
-   (plus .theme-preview[data-skin=...] for the modal previews), so a skin
-   reaches every db-page surface - the launcher, the calculator, a project
-   and the admin panel - and never the marketing pages, which do not load
-   this script at all. (OWNER 2026-11-19: the calculator was the one db-page
-   surface left on the default skin; see wire() for the cause.)
-
-   CSP: external <script src> (covered by script-src 'self'); no
-   inline-script hash churn. No emoji (owner hard gate).
-   ============================================================ */
+/* Workspace appearance. Device choices are independent from public branding.
+   An absent preference follows the owner default, even if the owner changes it. */
 (function () {
   'use strict';
 
-  var SKIN_KEY = 'mmgr_skin'; // e.g. 'vellum' | 'obsidian' | '' (default)
-
-  /* Theme-pack skins carry their own intrinsic light/dark appearance. Locking
-     that polarity stops a light skin from inheriting body.dark-mode's
-     white-on-light component rules, and stops a dark skin from inheriting the
-     cream default rail. ONLY the effective appearance is locked: mmgr_theme
-     (the visitor's saved Light/Dark/System choice) is never written here, so
-     returning to the default skin restores exactly what they picked.
-     mmgr-theme.js.apply() consults getPolarity() - one source of truth. */
-  var SKIN_POLARITY = {
-    vellum: 'light',
-    bento: 'light',
-    permit: 'light',
-    pegboard: 'light',
-    editorial: 'light',
-    obsidian: 'dark',
-    departure: 'dark',
-    guild: 'dark'
+  var SKIN_KEY = 'mmgr_skin';
+  var DEFAULT_SKIN = 'd1';
+  var names = { d1: 'Obsidian', d2: 'Black Gold', d3: 'Titanium', d4: 'Carbon' };
+  // Preserve the effective appearance once, then let the mode control take over.
+  var legacy = {
+    obsidian: ['d1', 'dark'],
+    departure: ['d2', 'dark'],
+    guild: ['d4', 'dark'],
+    vellum: ['d2', 'light'],
+    editorial: ['d2', 'light'],
+    permit: ['d4', 'light'],
+    bento: ['d3', 'light'],
+    pegboard: ['d3', 'light']
   };
-  var currentSkin = '';
-  function polarityFor(v) {
-    return SKIN_POLARITY[v] || null;
-  }
-  function getPolarity() {
-    return polarityFor(currentSkin);
+
+  function valid(v) {
+    return Object.prototype.hasOwnProperty.call(names, v);
   }
 
-  function read() {
+  function migrate() {
     try {
-      return localStorage.getItem(SKIN_KEY);
+      var old = localStorage.getItem(SKIN_KEY);
+      var mode = localStorage.getItem('mmgr_theme');
+      if (Object.prototype.hasOwnProperty.call(legacy, old)) {
+        localStorage.setItem('mmgr_theme', legacy[old][1]);
+        localStorage.setItem(SKIN_KEY, legacy[old][0]);
+      } else if (mode === 'cyan' || mode === 'magenta') {
+        if (!valid(old)) {
+          localStorage.setItem(SKIN_KEY, mode === 'cyan' ? 'd3' : 'd2');
+        }
+        localStorage.setItem('mmgr_theme', 'light');
+      }
     } catch (e) {
-      return null;
+      // Storage can be unavailable in private browsing.
+    }
+  }
+  migrate();
+  var temporary = null;
+  function read() {
+    if (temporary !== null) {
+      return temporary;
+    }
+    try {
+      var v = localStorage.getItem(SKIN_KEY);
+      return valid(v) ? v : '';
+    } catch (e) {
+      return '';
     }
   }
 
-  function write(v) {
+  function save(v) {
+    if (v && !valid(v)) {
+      return;
+    }
     try {
       if (v) {
         localStorage.setItem(SKIN_KEY, v);
       } else {
         localStorage.removeItem(SKIN_KEY);
       }
+      temporary = null;
     } catch (e) {
-      /* ignore */
+      temporary = v;
     }
+    refresh();
   }
 
-  // Thin event channel so other subsystems (the WebGL starfield, the
-  // collaboration popover, etc.) can re-skin without a full reload. Listeners
-  // receive CustomEvent('mmgr:skin', { detail: { skin } }) where skin is the
-  // slug or '' for the default. We de-dupe so hover-preview flicker doesn't
-  // spam consumers.
   var lastEmitted;
-  function emit(v) {
-    if (lastEmitted === v) {
-      return;
-    }
-    lastEmitted = v;
-    try {
-      window.dispatchEvent(new CustomEvent('mmgr:skin', { detail: { skin: v || '' } }));
-    } catch (e) {
-      /* ignore */
-    }
-  }
-
   function applySkin(v) {
-    var de = document.documentElement;
-    var b = document.body;
-    currentSkin = v || '';
-    var polarity = getPolarity();
-    // The skin CSS is scoped to body.db-page[data-skin="<slug>"] (plus
-    // .theme-preview[data-skin=...] for the in-modal mini-mocks), so the
-    // attribute MUST live on <body class="db-page"> for a surface to
-    // actually take the skin. We also mirror it on <html> as a harmless
-    // fallback; no skin selector targets <html>, but it keeps any future
-    // html-scoped rule and the head-time paint consistent.
-    if (v) {
-      de.setAttribute('data-skin', v);
-      if (b) {
-        b.setAttribute('data-skin', v);
-      }
-    } else {
-      de.removeAttribute('data-skin');
-      if (b) {
-        b.removeAttribute('data-skin');
-      }
+    var skin = valid(v) ? v : DEFAULT_SKIN;
+    document.documentElement.setAttribute('data-skin', skin);
+    if (document.body) {
+      document.body.setAttribute('data-skin', skin);
     }
-    // Expose the skin's intrinsic polarity as a first-class attribute so CSS
-    // can target it without duplicating the slug list (default skin = none).
-    if (polarity) {
-      de.setAttribute('data-skin-polarity', polarity);
-      if (b) {
-        b.setAttribute('data-skin-polarity', polarity);
-      }
-    } else {
-      de.removeAttribute('data-skin-polarity');
-      if (b) {
-        b.removeAttribute('data-skin-polarity');
-      }
-    }
-    emit(v);
-    // mmgr-theme.js owns body.dark-mode; ask it to recompute now that the
-    // polarity changed. apply() never writes localStorage, so no echo loop.
-    if (window.MMGRTheme && window.MMGRTheme.apply) {
-      window.MMGRTheme.apply();
+    if (lastEmitted !== skin) {
+      lastEmitted = skin;
+      document.dispatchEvent(
+        new CustomEvent('mmgr:skin', { bubbles: true, detail: { skin: skin } })
+      );
     }
   }
 
+  function refresh() {
+    var choice = read();
+    applySkin(choice);
+    markSelected(choice);
+    var picker = document.getElementById('workspace-skin');
+    if (picker) {
+      picker.value = choice;
+    }
+    var status = document.getElementById('skin-status');
+    if (status) {
+      status.textContent =
+        temporary !== null
+          ? 'Storage unavailable. Applied for this page only.'
+          : choice
+            ? names[choice] + ' saved on this device'
+            : 'Following default (' + names[DEFAULT_SKIN] + ')';
+    }
+  }
+
+  if (window.MMGRTheme) {
+    window.MMGRTheme.apply();
+  }
   // Apply saved skin as early as possible (head script, before paint).
   applySkin(read());
 
@@ -161,7 +141,7 @@
     lastFocus = document.activeElement;
     m.removeAttribute('hidden');
     document.body.classList.add('customize-open');
-    markSelected(read());
+    refresh();
     var f = m.querySelector('[data-customize-focus]') || m.querySelector('.cm-close');
     if (f && f.focus) {
       f.focus();
@@ -174,6 +154,7 @@
     if (!m || !isOpen()) {
       return;
     }
+    refresh();
     m.setAttribute('hidden', '');
     document.body.classList.remove('customize-open');
     document.removeEventListener('keydown', onKey, true);
@@ -216,14 +197,23 @@
   }
 
   function wire() {
-    // OWNER 2026-11-19 (surface-language): apply the saved skin to <body>
-    // FIRST, before the customize-modal guard below. The head-time applySkin()
-    // runs before <body> is parsed, so it can only reach <html>; this call is
-    // the one that reaches the body - and it used to sit BEHIND the guard, so
-    // every page without a #customize-modal (calculator, project, admin) kept
-    // the default skin while the launcher changed. The modal wiring below is
-    // still launcher-only, which is correct: those pages have no customize UI.
-    applySkin(read());
+    var picker = document.getElementById('workspace-skin');
+    if (picker) {
+      Object.keys(names).forEach(function (id) {
+        picker.add(new Option(names[id], id));
+      });
+      picker.add(new Option('Use default (' + names[DEFAULT_SKIN] + ')', ''), 0);
+      picker.addEventListener('change', function () {
+        save(picker.value);
+      });
+    }
+    refresh();
+    window.addEventListener('storage', function (e) {
+      if (e.key === SKIN_KEY || e.key === null) {
+        temporary = null;
+        refresh();
+      }
+    });
 
     var m = modal();
     if (!m) {
@@ -256,9 +246,7 @@
       var set = e.target.closest('[data-skin-set]');
       if (set) {
         var v = set.getAttribute('data-skin-set');
-        write(v);
-        applySkin(v);
-        markSelected(v);
+        save(v);
         return;
       }
     });
@@ -272,8 +260,7 @@
           applySkin(v);
         }
         function revert() {
-          applySkin(read());
-          markSelected(read());
+          refresh();
         }
         card.addEventListener('mouseenter', preview);
         card.addEventListener('mouseleave', revert);
@@ -287,9 +274,9 @@
     openModal: openModal,
     closeModal: closeModal,
     applySkin: applySkin,
-    getSkin: read,
-    getPolarity: getPolarity,
-    polarityFor: polarityFor
+    getSkin: function () {
+      return read() || DEFAULT_SKIN;
+    }
   };
 
   if (document.readyState === 'loading') {

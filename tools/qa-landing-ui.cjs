@@ -72,11 +72,11 @@ async function newPage(browser, opts) {
     await page.goto(BASE + '/index.html', { waitUntil: 'domcontentloaded' });
     await page.waitForTimeout(250);
     const early = await page.evaluate(() => {
-      const stage = document.querySelector('.hg-stage');
+      const stage = document.querySelector('.dashboard-preview');
       return {
         heroCards: document.querySelectorAll('.hero-cards, .hero-card').length,
         stageShown: !!stage && getComputedStyle(stage).display !== 'none' && stage.offsetHeight > 0,
-        poster: !!document.querySelector('.hg-poster')
+        poster: !!document.querySelector('.dashboard-preview img[fetchpriority=high]')
       };
     });
     check(
@@ -87,7 +87,7 @@ async function newPage(browser, opts) {
     );
     check(
       'U-08',
-      'globe stage + poster visible at first paint (no flash of other content)',
+      'the dashboard reserves its space at first paint',
       early.stageShown && early.poster,
       JSON.stringify(early)
     );
@@ -134,7 +134,7 @@ async function newPage(browser, opts) {
   const pills = await page.evaluate(() => {
     const out = [];
     document.querySelectorAll('body *').forEach(e => {
-      if (e.closest('.ft-perf')) return; // a toggle switch is allowed to be a pill
+      if (e.closest('.ft-perf, .tour-choices button')) return; // a toggle switch is allowed to be a pill
       const r = e.getBoundingClientRect();
       if (r.width < 2 || r.height < 2 || r.width === r.height) return;
       const st = getComputedStyle(e);
@@ -151,7 +151,7 @@ async function newPage(browser, opts) {
   });
   check(
     'U-04',
-    'no pill-shaped elements on the landing page',
+    'pills are reserved for the tour selection and performance switch',
     pills.length === 0,
     pills.length + ' pills: ' + [...new Set(pills)].join(',')
   );
@@ -193,79 +193,25 @@ async function newPage(browser, opts) {
     JSON.stringify(ramp)
   );
 
-  // U-10 pause
-  check('U-10', 'no on-globe Pause/Play pill', (await page.locator('.hg-play').count()) === 0);
-
-  // U-09 globe keeps turning under hover and the hover area is the globe, not the column
-  const lon = () =>
-    page.evaluate(() =>
-      window.MMGR_GLOBE && window.MMGR_GLOBE.state ? window.MMGR_GLOBE.state.lon : null
-    );
-  const frame = await page.locator('.hg-frame').boundingBox();
-  if (frame) {
-    await page.mouse.move(frame.x + frame.width / 2, frame.y + frame.height / 2);
-    await page.waitForTimeout(400);
-    const a = await lon();
-    await page.waitForTimeout(2500);
-    const b = await lon();
-    let d = Math.abs(((b - a + 540) % 360) - 180);
-    d = 180 - d; // wrapped difference
-    d = Math.abs(((((b - a) % 360) + 540) % 360) - 180); // not used further, kept simple below
-    const delta = Math.abs(b - a);
-    check(
-      'U-09',
-      'globe keeps rotating while the pointer is on it (>= 4 degrees in 2.5 s)',
-      delta >= 4,
-      'moved ' + delta.toFixed(2) + ' deg'
-    );
-    await page.mouse.move(frame.x + frame.width / 2, frame.y + frame.height + 80);
-    await page.waitForTimeout(300);
-    const inter = await page.evaluate(() => window.MMGR_GLOBE.state.interacting);
-    check(
-      'U-09',
-      'hover area is the visible globe only (80px below it is not "interacting")',
-      inter === false,
-      'interacting=' + inter
-    );
-    await page.mouse.move(5, 5);
-  } else {
-    check('U-09', 'globe frame exists', false);
-  }
-  const sc = await page.evaluate(() => {
-    const c = document.querySelector('.hg-card');
-    return c ? getComputedStyle(c).backgroundColor : null;
-  });
-  const lumOf = css => {
-    const m = css && css.match(/\d+/g);
-    return m ? (0.2126 * +m[0] + 0.7152 * +m[1] + 0.0722 * +m[2]) / 255 : 1;
-  };
+  check(
+    'U-10',
+    'hero uses a real dashboard and no animation stage',
+    (await page.locator('.hero .dashboard-preview img').count()) === 1 &&
+      (await page.locator('#hero-globe').count()) === 0
+  );
   check(
     'U-09',
-    'globe pop-out cards are dark solid cards (not white)',
-    lumOf(sc) < 0.2,
-    String(sc)
+    'schedule and board follow the dashboard once each',
+    (await page
+      .locator('.tour-views img')
+      .evaluateAll(els => els.map(el => el.getAttribute('src')).join(','))) ===
+      'images/workspace-gantt.webp,images/workspace-kan.webp,images/workspace-risk.webp,images/workspace-wbs.webp,images/workspace-ai.webp'
   );
 
-  // U-14 dot rail
-  const dots = await page.evaluate(() => {
-    const items = [...document.querySelectorAll('.dot-item:not(.active)')];
-    const rail = document.querySelector('.dot-rail-navigation');
-    return {
-      ops: [...new Set(items.map(d => +getComputedStyle(d).opacity))],
-      tone: rail ? rail.getAttribute('data-tone') : null
-    };
-  });
   check(
     'U-14',
-    'resting dots are 0.4 to 0.75 opaque (visible, still quiet)',
-    dots.ops.length > 0 && dots.ops.every(o => o >= 0.4 && o <= 0.75),
-    JSON.stringify(dots.ops)
-  );
-  check(
-    'U-14',
-    'rail carries data-tone (light/dark) so dot colour follows the section behind it',
-    dots.tone === 'light' || dots.tone === 'dark',
-    String(dots.tone)
+    'no competing side rail',
+    (await page.locator('.dot-rail-navigation').count()) === 0
   );
 
   // U-07 dropdown
@@ -310,9 +256,44 @@ async function newPage(browser, opts) {
   await page.mouse.move(5, 500);
   await page.waitForTimeout(400);
 
-  // U-06 header states
-  await page.evaluate(() => window.scrollTo(0, 0));
-  await page.waitForTimeout(400);
+  // Test rest independently of the previous dropdown's hover and keyboard focus.
+  await page.mouse.move(1350, 800);
+  await page.reload({ waitUntil: 'load' });
+  await page.evaluate(() => window.scrollTo({ top: 0, behavior: 'instant' }));
+  await page.mouse.move(1370, 780);
+  await page.waitForFunction(
+    () => {
+      const header = document.querySelector('.site-header');
+      return (
+        header.dataset.scrolled === 'false' &&
+        !header.matches(':hover,:focus-within') &&
+        getComputedStyle(header).backdropFilter === 'none'
+      );
+    },
+    null,
+    { timeout: 5000 }
+  );
+  const matte = await page.evaluate(() =>
+    Array.from(
+      document.querySelectorAll(
+        '.bento .fcard,.step,.why-card,.who-card,.sol-card,.hstat,.aud-item:not(.role-card)'
+      )
+    ).map(el => {
+      const style = getComputedStyle(el);
+      return (
+        style.boxShadow === 'none' &&
+        style.backgroundImage === 'none' &&
+        style.backgroundColor.startsWith('rgb(') &&
+        style.backdropFilter === 'none'
+      );
+    })
+  );
+  check(
+    'U-06',
+    'reading cards have a solid fill without rim shadows, gradients or blur',
+    matte.length >= 20 && matte.every(Boolean),
+    matte
+  );
   const top = await page.evaluate(() => {
     const h = document.querySelector('.site-header');
     const s = getComputedStyle(h),
@@ -344,7 +325,7 @@ async function newPage(browser, opts) {
   });
   check(
     'U-06',
-    'at the top the header is solid white (alpha 1, no blur)',
+    'at the top the header is solid dark (alpha 1, no blur)',
     top.scrolled === 'false' &&
       top.bgAlpha === 1 &&
       (top.blur === 'none' || top.blur === '') &&
@@ -365,7 +346,7 @@ async function newPage(browser, opts) {
   const back = await page.evaluate(() =>
     document.querySelector('.site-header').getAttribute('data-scrolled')
   );
-  check('U-06', 'back at the top it returns to solid white', back === 'false', String(back));
+  check('U-06', 'back at the top it returns to solid dark', back === 'false', String(back));
 
   // U-11 / U-12 / U-13 sections
   await page.evaluate(() => document.getElementById('features').scrollIntoView());
@@ -386,13 +367,13 @@ async function newPage(browser, opts) {
     };
   });
   check('U-11', 'no category chips on the feature cards', feat.tags === 0, 'chips=' + feat.tags);
-  check('U-11', 'watermark art is large (>= 120px)', feat.artW >= 120, 'width=' + feat.artW);
   check(
     'U-11',
-    'icon tile is a gold gradient',
-    /gradient/.test(feat.iconBg),
-    feat.iconBg.slice(0, 40)
+    'no watermark competes with the feature description',
+    feat.artW === 0,
+    'width=' + feat.artW
   );
+  check('U-11', 'feature icon has no gradient', feat.iconBg === 'none', feat.iconBg.slice(0, 40));
   check(
     'U-11',
     'Voice card uses a microphone icon, not a camera',
@@ -530,8 +511,6 @@ async function newPage(browser, opts) {
     const rm = await p2.evaluate(() => {
       const m = document.querySelector('.nav-dd.is-open .nav-dd-menu');
       const h = document.querySelector('.site-header');
-      const lon0 =
-        window.MMGR_GLOBE && window.MMGR_GLOBE.state ? window.MMGR_GLOBE.state.lon : null;
       const dur = e =>
         e
           ? Math.max(
@@ -543,14 +522,10 @@ async function newPage(browser, opts) {
       return {
         menuT: dur(m),
         menuTransform: m ? getComputedStyle(m).transform : null,
-        headerT: dur(h),
-        lon0
+        headerT: dur(h)
       };
     });
     await p2.waitForTimeout(1500);
-    const lon1 = await p2.evaluate(() =>
-      window.MMGR_GLOBE && window.MMGR_GLOBE.state ? window.MMGR_GLOBE.state.lon : null
-    );
     check(
       'U-07',
       'reduced motion: dropdown uses an opacity-only fade (no transform)',
@@ -559,9 +534,10 @@ async function newPage(browser, opts) {
     );
     check(
       'U-09',
-      'reduced motion: the globe stays still',
-      rm.lon0 === null || Math.abs(lon1 - rm.lon0) < 0.01,
-      rm.lon0 + ' -> ' + lon1
+      'reduced motion keeps a static dashboard image',
+      await p2
+        .locator('.dashboard-preview img')
+        .evaluate(el => el.naturalWidth > 0 && getComputedStyle(el).animationName === 'none')
     );
 
     /* OWNER 2026-11-10: Reduce Motion removes MOVEMENT, not state changes.
@@ -571,7 +547,7 @@ async function newPage(browser, opts) {
        what made the page feel jumpy. */
     await p2.mouse.move(2, 2);
     await p2.evaluate(() =>
-      document.querySelector('.phase-rail').scrollIntoView({ block: 'center' })
+      document.querySelector('.phase-rail').scrollIntoView({ block: 'center', behavior: 'instant' })
     );
     await p2.waitForTimeout(900);
     const rmRail = () =>
@@ -633,9 +609,18 @@ async function newPage(browser, opts) {
     await p3.waitForTimeout(800);
 
     await p3.evaluate(() =>
-      document.querySelector('.phase-rail').scrollIntoView({ block: 'center' })
+      document.querySelector('.phase-rail').scrollIntoView({ block: 'center', behavior: 'instant' })
     );
-    await p3.waitForTimeout(1200);
+    await p3
+      .waitForFunction(
+        () => {
+          const step = document.querySelector('.phase-rail li.is-phase');
+          return step && new DOMMatrix(getComputedStyle(step, '::before').transform).a > 1;
+        },
+        null,
+        { timeout: 8000 }
+      )
+      .catch(() => {});
     const phase = await p3.evaluate(() => ({
       phases: document.querySelectorAll('.phase-rail li.phase').length,
       lit: document.querySelectorAll('.phase-rail li.is-phase').length,
@@ -668,7 +653,16 @@ async function newPage(browser, opts) {
         };
       });
     const cur1 = await cursorAt();
-    await p3.waitForTimeout(2700);
+    await p3
+      .waitForFunction(
+        previous => {
+          const cursor = document.querySelector('.phase-cursor');
+          return cursor && getComputedStyle(cursor).transform !== previous;
+        },
+        cur1 && cur1.transform,
+        { timeout: 8000 }
+      )
+      .catch(() => {});
     const cur2 = await cursorAt();
     check('L-01', 'a travelling phase cursor exists', !!cur1, cur1);
     check(
@@ -688,61 +682,22 @@ async function newPage(browser, opts) {
       document.querySelector('.audience').scrollIntoView({ block: 'center' })
     );
     await p3.waitForTimeout(3000);
-    const aud = await p3.evaluate(() => ({
-      live: document.querySelectorAll('.aud-item.is-live').length,
-      ring: (() => {
-        const it = document.querySelector('.aud-item.is-live');
-        return it ? getComputedStyle(it).boxShadow : null;
-      })()
-    }));
-    check('L-02', 'exactly one audience card is lit at a time', aud.live === 1, aud.live);
+    const role = p3.locator('.role-btn').first();
+    const before = await p3.locator('#builtfor').boundingBox();
+    await role.hover();
+    await p3.waitForTimeout(350);
     check(
       'L-02',
-      'the lit audience card carries a gold ring',
-      !!aud.ring && aud.ring !== 'none',
-      aud.ring
+      'hover explains the selected role',
+      await p3.locator('#role-gc-detail').isVisible()
     );
-    // OWNER 2026-11-10: the ring must glide between cards, not snap. The reveal's
-    // .rv rule otherwise wipes the transition and leaves border/box-shadow static.
-    const audTrans = await p3.evaluate(() => {
-      const it = document.querySelector('.aud-item.is-live');
-      if (!it) {
-        return null;
-      }
-      const cs = getComputedStyle(it);
-      return cs.transitionProperty + ' | ' + cs.transitionDuration;
-    });
-    check(
-      'L-07',
-      'the audience ring cross-fades softly (border/box-shadow eased, >= 0.45s)',
-      (() => {
-        if (!audTrans || !/border-color|box-shadow/.test(audTrans)) return false;
-        const dur = Math.max(
-          ...audTrans
-            .split('|')[1]
-            .split(',')
-            .map(s => parseFloat(s) || 0)
-        );
-        return dur >= 0.45;
-      })(),
-      audTrans
-    );
-    // OWNER 2026-11-10: the ring must loop CONTINUOUSLY and never freeze. Sample
-    // the lit card, wait one step, sample again - it must have advanced.
-    const audIx = () =>
-      p3.evaluate(() => {
-        const lis = Array.prototype.slice.call(document.querySelectorAll('.aud-item'));
-        const lit = document.querySelector('.aud-item.is-live');
-        return lit ? lis.indexOf(lit) : -1;
-      });
-    const a0 = await audIx();
-    await p3.waitForTimeout(2700);
-    const a1 = await audIx();
+    const after = await p3.locator('#builtfor').boundingBox();
+    check('L-07', 'hover keeps the section stable', before.height === after.height);
+    await p3.mouse.move(1, 1);
     check(
       'L-09',
-      'the audience ring loops continuously (lit card advances on its own)',
-      a0 > -1 && a1 > -1 && a0 !== a1,
-      a0 + ' -> ' + a1
+      'leaving restores the compact state',
+      !(await p3.locator('#role-gc-detail').isVisible())
     );
 
     await p3.evaluate(() => document.getElementById('features').scrollIntoView());

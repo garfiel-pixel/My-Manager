@@ -347,7 +347,7 @@ var MMGR = window.MMGR || {};
     // full-width button stacked three deep; the action now sits on the right
     // of the status row, where every other drawer control lives.
     html +=
-      '<div class="sr-hint">Optional , sign in once and the whole app (launcher, admin, every project) shares the same signed-in state. It never gates a feature and never leaves this device.</div>';
+      '<div class="sr-hint">Sign in once for Projects, Admin and your workspaces on this device. Choose Cloud backup to link this project or Drive backup to save a separate copy.</div>';
 
     if (signedIn && id) {
       html +=

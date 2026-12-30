@@ -1,5 +1,7 @@
 # AGENTS.md - Instructions for AI agents working in this repository
 
+For UI changes use the [production UI standard](docs/design-audit/THEME-DECISIONS.md#production-ui-standard-from-pr-120) and [release checklist](docs/design-audit/POST-RELEASE.md).
+
 > **READ ORDER: `CONTINUATION-DIRECTIVE.md` first, then `EXECUTION-PLAN.md` for the
 > build order, then `MCP-AGENT-FIRST-DIRECTIVE.md` for the current plan. Load the
 > `high-grade-mcp` skill before any MCP work. Do not open `docs/history/`

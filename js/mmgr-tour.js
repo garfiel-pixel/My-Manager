@@ -100,9 +100,9 @@
     {
       // The Methodology section button is hidden until the method pack is on,
       // so the tour points at the switcher a person can always see.
-      sel: '[data-action="swMeth"]',
+      sel: '#meth-lbl',
       title: 'Methodologies',
-      text: 'Waterfall, Agile or Hybrid: pick the shape that fits the job. The section tabs for each method appear once you have chosen one, and you can change it later.'
+      text: 'The project name shows the current method. Open Settings to choose Waterfall, Agile or Hybrid when your role allows it.'
     },
     {
       sel: null,

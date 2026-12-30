@@ -187,135 +187,6 @@
     }
   });
 
-  /* ---- dot rail ----
-     Big dot = major topic (the <a> links in index.html). Small dots = minor topics:
-     MINORS_PER_GAP of them are generated between every pair of big dots and stand at
-     equal thirds of the section above them. ONE dot is active, chosen by where the
-     reading line (38% down the window) sits in page order. No labels, no tooltips. */
-  var dotNav = document.querySelector('.dot-rail-navigation');
-  if (dotNav) {
-    var MINORS_PER_GAP = 2;
-    var dotMajors = Array.prototype.slice.call(dotNav.querySelectorAll('a.dot-item.major'));
-    var dotList = dotNav.querySelector('.dot-list');
-    var dotStops = []; /* {dot, sec, frac} in page order */
-
-    /* LAND-1 (REFINEMENT-DIRECTIVE-2026-10-24): the hover label is read from
-       the section's own heading, so the rail can never drift out of sync with
-       the page. The hero's h1 is a sentence, not a label, so an h2 wins first
-       and the link's existing aria-label is the fallback. */
-    function dotLabel(sec, fallback) {
-      var h = sec.querySelector('h2');
-      var t = h ? (h.textContent || '').replace(/\s+/g, ' ').trim() : '';
-      return t || fallback || '';
-    }
-
-    dotMajors.forEach(function (a, i) {
-      var sec = document.getElementById((a.getAttribute('href') || '').slice(1));
-      if (!sec) {
-        return;
-      }
-      var label = dotLabel(sec, a.getAttribute('aria-label'));
-      if (label) {
-        a.setAttribute('data-label', label);
-      }
-      dotStops.push({ dot: a, sec: sec, frac: 0 });
-      if (i === dotMajors.length - 1) {
-        return;
-      } /* nothing under the last big dot */
-      for (var k = 1; k <= MINORS_PER_GAP; k++) {
-        var li = document.createElement('li');
-        li.setAttribute('aria-hidden', 'true');
-        var b = document.createElement('button');
-        b.type = 'button';
-        b.className = 'dot-item minor';
-        b.tabIndex = -1;
-        b.innerHTML = '<span class="dot"></span>';
-        li.appendChild(b);
-        a.parentElement.parentNode.insertBefore(li, dotMajors[i + 1].parentElement);
-        dotStops.push({ dot: b, sec: sec, frac: k / (MINORS_PER_GAP + 1) });
-      }
-    });
-
-    function dotStopY(s) {
-      var r = s.sec.getBoundingClientRect();
-      return r.top + window.scrollY + r.height * s.frac;
-    }
-    function dotReadLine() {
-      return window.innerHeight * 0.38;
-    }
-    /* The stop positions are measured ONCE and cached. Reading 19 element rects
-       on every scroll frame forced a layout each frame for a value that only
-       changes when the page or the window is resized, which is what made
-       scrolling past the rail feel heavy. The cache key covers both the page
-       height (images landing, sections growing) and the window height (the read
-       line is a fraction of it). */
-    var dotYs = [];
-    var dotYsKey = '';
-    function dotStopsYs() {
-      var key = document.documentElement.scrollHeight + 'x' + window.innerHeight;
-      if (dotYs.length && key === dotYsKey) {
-        return dotYs;
-      }
-      dotYsKey = key;
-      dotYs = dotStops.map(dotStopY);
-      return dotYs;
-    }
-    function syncDots() {
-      if (!dotStops.length) {
-        return;
-      }
-      var ys = dotStopsYs();
-      var line = window.scrollY + dotReadLine();
-      var cur = 0;
-      for (var i = 0; i < dotStops.length; i++) {
-        if (ys[i] <= line) {
-          cur = i;
-        } else {
-          break;
-        }
-      }
-      if (window.innerHeight + window.scrollY >= document.documentElement.scrollHeight - 4) {
-        cur = dotStops.length - 1;
-      }
-      dotStops.forEach(function (s, i) {
-        var on = i === cur;
-        s.dot.classList.toggle('active', on);
-        if (on) {
-          s.dot.setAttribute('aria-current', 'true');
-        } else {
-          s.dot.removeAttribute('aria-current');
-        }
-      });
-    }
-    dotStops.forEach(function (s) {
-      if (s.frac === 0) {
-        return;
-      } /* big dots are real links */
-      s.dot.addEventListener('click', function () {
-        var reduce =
-          window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-        window.scrollTo({
-          top: dotStopY(s) - dotReadLine() + 2,
-          behavior: reduce ? 'auto' : 'smooth'
-        });
-      });
-    });
-    var dotRaf = 0;
-    function queueSyncDots() {
-      if (dotRaf) {
-        return;
-      }
-      dotRaf = window.requestAnimationFrame(function () {
-        dotRaf = 0;
-        syncDots();
-      });
-    }
-    window.addEventListener('scroll', queueSyncDots, { passive: true });
-    window.addEventListener('resize', queueSyncDots);
-    window.addEventListener('load', queueSyncDots);
-    syncDots();
-  }
-
   /* ---- icon-sprite deploy guard (HTTP(S) only; file:// stays quiet) ---- */
   if (window.location.protocol === 'http:' || window.location.protocol === 'https:') {
     fetch('css/mmgr-icons.svg')
@@ -606,6 +477,51 @@
         say('Opening checkout...');
         btn.disabled = true;
         var tab = window.open('about:blank', '_blank');
+        function restoreButton() {
+          if (tab) {
+            try {
+              tab.close();
+            } catch (e) {
+              /* already gone */
+            }
+          }
+          btn.disabled = false;
+        }
+        function announcePlan(r) {
+          var planName = String(r.data.plan || '').replace(/^./, function (c) {
+            return c.toUpperCase();
+          });
+          say(
+            r.data.upgraded
+              ? 'Your plan is now ' + planName + '. You can close this page.'
+              : 'You are already on the ' + planName + ' plan.'
+          );
+          document.dispatchEvent(
+            new CustomEvent('mmgr:plan-changed', { detail: { plan: r.data.plan || '' } })
+          );
+        }
+        function announceCheckoutFailure(r) {
+          if (r.status === 403) {
+            say('Sign in first - the plan is attached to your account.', true);
+          } else if (r.status === 503) {
+            say('Checkout is not available on this server yet.', true);
+          } else {
+            say((r.data && r.data.error) || 'Checkout failed (HTTP ' + r.status + ').', true);
+          }
+        }
+        function showCheckout(r) {
+          if (tab) {
+            try {
+              tab.opener = null;
+              tab.location.replace(r.data.checkoutUrl);
+            } catch (e) {
+              window.open(r.data.checkoutUrl, '_blank', 'noopener');
+            }
+          } else {
+            window.open(r.data.checkoutUrl, '_blank', 'noopener');
+          }
+          say('Checkout opened in a new tab. Finish there, then come back here.');
+        }
         // Multi-tier (Wave 6): the button names its plan via data-tier; the
         // server resolves the price ID. Legacy buttons keep the contractor
         // default by sending no tier.
@@ -624,70 +540,19 @@
               });
           })
           .then(function (r) {
-            // UI-IA Phase 5 (owner 2026-11-12): a signed-in subscriber changes
-            // plan on the same subscription, so the server answers with the new
-            // plan and no checkout URL. Close the gesture tab and say so.
-            if (r.ok && r.data && r.data.ok && (r.data.upgraded || r.data.samePlan)) {
-              if (tab) {
-                try {
-                  tab.close();
-                } catch (e) {
-                  /* already gone */
-                }
-              }
-              btn.disabled = false;
-              var planName = String(r.data.plan || '').replace(/^./, function (c) {
-                return c.toUpperCase();
-              });
-              say(
-                r.data.upgraded
-                  ? 'Your plan is now ' + planName + '. You can close this page.'
-                  : 'You are already on the ' + planName + ' plan.'
-              );
-              document.dispatchEvent(
-                new CustomEvent('mmgr:plan-changed', { detail: { plan: r.data.plan || '' } })
-              );
-              return;
-            }
-            if (!r.ok || !r.data || !r.data.ok || !r.data.checkoutUrl) {
-              if (tab) {
-                try {
-                  tab.close();
-                } catch (e) {
-                  /* already gone */
-                }
-              }
-              btn.disabled = false;
-              if (r.status === 403) {
-                say('Sign in first - the plan is attached to your account.', true);
-              } else if (r.status === 503) {
-                say('Checkout is not available on this server yet.', true);
-              } else {
-                say((r.data && r.data.error) || 'Checkout failed (HTTP ' + r.status + ').', true);
-              }
-              return;
-            }
-            if (tab) {
-              try {
-                tab.opener = null;
-                tab.location.replace(r.data.checkoutUrl);
-              } catch (e) {
-                window.open(r.data.checkoutUrl, '_blank', 'noopener');
-              }
+            var accepted = r.ok && r.data && r.data.ok;
+            if (accepted && (r.data.upgraded || r.data.samePlan)) {
+              restoreButton();
+              announcePlan(r);
+            } else if (accepted && r.data.checkoutUrl) {
+              showCheckout(r);
             } else {
-              window.open(r.data.checkoutUrl, '_blank', 'noopener');
+              restoreButton();
+              announceCheckoutFailure(r);
             }
-            say('Checkout opened in a new tab. Finish there, then come back here.');
           })
           .catch(function () {
-            if (tab) {
-              try {
-                tab.close();
-              } catch (e) {
-                /* already gone */
-              }
-            }
-            btn.disabled = false;
+            restoreButton();
             say('Could not reach the server.', true);
           });
       });
@@ -1335,19 +1200,7 @@
     var lastCloseAt = 0;
     var skipUntil = 0;
 
-    Array.prototype.forEach.call(links, function (a) {
-      if (a.closest('.nav-dd')) {
-        return;
-      } // idempotent , never re-wrap
-      var cfg = NAV_DD[a.getAttribute('href')];
-      if (!cfg || !cfg.groups) {
-        return;
-      }
-      var wrap = document.createElement('div');
-      wrap.className = 'nav-dd';
-      var menu = document.createElement('div');
-      menu.className = 'nav-dd-menu';
-      menu.setAttribute('aria-label', String(a.textContent || '').trim() + ' sections');
+    function populateMenu(a, cfg, menu, wrap) {
       var page = (a.getAttribute('href') || '#').split('#')[0];
       var itemCount = 0;
       cfg.groups.forEach(function (g) {
@@ -1407,6 +1260,22 @@
         footA.textContent = cfg.foot.label;
         menu.appendChild(footA);
       }
+    }
+
+    Array.prototype.forEach.call(links, function (a) {
+      if (a.closest('.nav-dd')) {
+        return;
+      } // idempotent , never re-wrap
+      var cfg = NAV_DD[a.getAttribute('href')];
+      if (!cfg || !cfg.groups) {
+        return;
+      }
+      var wrap = document.createElement('div');
+      wrap.className = 'nav-dd';
+      var menu = document.createElement('div');
+      menu.className = 'nav-dd-menu';
+      menu.setAttribute('aria-label', String(a.textContent || '').trim() + ' sections');
+      populateMenu(a, cfg, menu, wrap);
       a.setAttribute('aria-haspopup', 'true');
       a.setAttribute('aria-expanded', 'false');
       // Swap the link for the wrapper FIRST (the link is still a child of its
@@ -1659,14 +1528,7 @@
      real <button aria-expanded>, so Enter and Space are native; this only
      wires the state. One open at a time, Escape closes, and a fine pointer
      opens on hover (the owner asked for hover, focus and tap to all work).
-     The description is in the DOM in every state - the closed card is clipped,
-     never emptied - so a screen reader and a search engine both see it.
-
-     The 3D figures live in their own bundle. It is injected only when the
-     Built For section comes within one viewport of the screen, so nothing
-     loads before first paint and nothing competes with the hero. The inline
-     SVG silhouette is the fallback and stays the figure unless that bundle
-     replaces it. Never throws. */
+     The short descriptions stay in the document between interactions. */
   function wireRoleCards() {
     var cards = Array.prototype.slice.call(document.querySelectorAll('.role-card'));
     if (!cards.length) {
@@ -1731,6 +1593,11 @@
         });
       }
       if (fine && fine.matches) {
+        card.addEventListener('pointerleave', function () {
+          if (card.hasAttribute('data-hover-open')) {
+            close(card);
+          }
+        });
         card.addEventListener('pointerenter', function () {
           if (!card.classList.contains('is-open')) {
             card.setAttribute('data-hover-open', '1');
@@ -1751,46 +1618,6 @@
     });
   }
   wireRoleCards();
-
-  /* Load the 3D figures when the Built For section is nearly on screen. One
-     observer, disconnected as soon as it fires - the module decides for
-     itself whether it can draw (WebGL, reduced motion, Performance Mode, save
-     data) and leaves the SVG silhouettes alone when it cannot. */
-  (function loadRoleFigures() {
-    var section = document.getElementById('builtfor');
-    if (!section || !('IntersectionObserver' in window)) {
-      return;
-    }
-    if (document.documentElement.getAttribute('data-perf') === 'on') {
-      return;
-    }
-    var rm = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)');
-    if (rm && rm.matches) {
-      return;
-    }
-    var io = new IntersectionObserver(
-      function (entries) {
-        if (
-          !entries.some(function (e) {
-            return e.isIntersecting;
-          })
-        ) {
-          return;
-        }
-        io.disconnect();
-        var s = document.createElement('script');
-        s.src = 'dist/marketing-roles.js';
-        s.onerror = function () {
-          var t = document.createElement('script');
-          t.src = 'js/marketing-roles.js';
-          document.body.appendChild(t);
-        };
-        document.body.appendChild(s);
-      },
-      { rootMargin: '100% 0px' }
-    );
-    io.observe(section);
-  })();
 
   /* ---- FEATURE PANELS (U-12, 2026-10-30) ----
      The auto-ticking carousel is GONE. It cloned five cards to fake a
@@ -2068,56 +1895,6 @@
     }, 150);
   }
 
-  /* Dot rail tone: the dot must read on cream AND on the dark hero, so it
-     follows the section behind it. elementsFromPoint at the rail's own edge,
-     rAF-throttled, and skipped entirely when the rail is absent. */
-  (function wireRailTone() {
-    var rail = document.querySelector('.dot-rail-navigation');
-    if (!rail || typeof document.elementsFromPoint !== 'function') {
-      return;
-    }
-    function tone() {
-      var r = rail.getBoundingClientRect();
-      if (!r.width || !r.height) {
-        return;
-      }
-      var hit = document.elementsFromPoint(r.right + 24, r.top + r.height / 2) || [];
-      var shade = 'light';
-      for (var i = 0; i < hit.length; i++) {
-        if (rail.contains(hit[i])) {
-          continue;
-        }
-        var band = hit[i].closest ? hit[i].closest('[data-tone]') : null;
-        if (band) {
-          shade = band.getAttribute('data-tone') || 'light';
-          break;
-        }
-      }
-      if (rail.getAttribute('data-tone') !== shade) {
-        rail.setAttribute('data-tone', shade);
-      }
-    }
-    var queued = false;
-    function schedule() {
-      if (queued) {
-        return;
-      }
-      queued = true;
-      requestAnimationFrame(function () {
-        queued = false;
-        tone();
-      });
-    }
-    window.addEventListener('scroll', schedule, { passive: true });
-    window.addEventListener('resize', schedule);
-    tone();
-  })();
-
-  /* UI pass 2026-10-30: the header used to be frosted at every scroll position,
-     so it never read as part of the page. Solid at rest, frosted once content is
-     under it. Passive listener + one rAF, no layout reads on the scroll thread,
-     and the class is absent when the element is missing (every marketing page
-     shares this script, not all of them have a header). */
   (function wireHeaderState() {
     var hdr = document.querySelector('.site-header');
     if (!hdr) {
@@ -2133,7 +1910,7 @@
       hdr.setAttribute('data-scrolled', y > 8 ? 'true' : 'false');
       // I-5d: hide while scrolling down past the first screen, show on any
       // upward scroll or at the top. The delta ignores trackpad jitter.
-      if (y <= HIDE_AFTER) {
+      if (document.body.classList.contains('landing') || y <= HIDE_AFTER) {
         hdr.setAttribute('data-hidden', 'false');
       } else if (y - lastY > DELTA) {
         hdr.setAttribute('data-hidden', 'true');
@@ -2225,6 +2002,35 @@
   mountContactForm();
 })();
 
+// The shared HTML is international. Only a confirmed Jamaican request can
+// change the example. Never infer a location from language or a saved choice.
+(async function landingRegion() {
+  const example = document.getElementById('region-example');
+  if (!example) {
+    return;
+  }
+  const controller = new AbortController();
+  const timeout = setTimeout(() => controller.abort(), 3500);
+  try {
+    const response = await fetch('/api/landing-region', {
+      credentials: 'omit',
+      cache: 'no-store',
+      signal: controller.signal
+    });
+    if (response.ok && (await response.json()).region === 'jm') {
+      const line = document.querySelector('.project-facts [data-type]');
+      line.dataset.phrases = 'One tool, every trade.|Made for Jamaican construction.';
+      line.textContent = 'Made for Jamaican construction.';
+      example.textContent =
+        'Estimate quantities and price work in J$. At J$120 per m², 69 m² costs J$8,280.';
+    }
+  } catch (error) {
+    // Offline, unrecognized or late responses leave the original example intact.
+  } finally {
+    clearTimeout(timeout);
+  }
+})();
+
 /* I-4e (2026-11): decorative typed-text. The full text is already in the DOM
    (screen readers and search see it unchanged). The effect is a one-time clip
    wipe + blinking caret, plus phrase rotation on the hero. It is disabled
@@ -2274,7 +2080,7 @@
   function rotate() {
     window.setTimeout(function () {
       idx = (idx + 1) % phrases.length;
-      typeEl.textContent = phrases[idx];
+      typeEl.textContent = typeEl.dataset.phrases.split('|')[idx].trim();
       reveal(typeEl);
       rotate();
     }, REVEAL_MS + DWELL_MS);
@@ -2282,105 +2088,123 @@
   window.setTimeout(rotate, REVEAL_MS + DWELL_MS);
 })();
 
-/* I-5e (2026-11): the hero's magnet line field. A thin gold line field that
-   bends toward the pointer, capped at 30 fps, paused when the hero is off
-   screen or the tab is hidden. Created only on fine-pointer, non-Performance,
-   non-reduced-motion devices, so touch and low-power users never load it. */
+/* A moving ribbon of survey points around the product, clear of the copy. */
+function paintSurveyRibbon(field, time) {
+  const { ctx, w, h, index } = field;
+  ctx.clearRect(0, 0, w, h);
+  const count = Math.ceil((w + h) / 13);
+  const rows = [9, 6, 6, 4, 5][index];
+  for (let i = 0; i < count; i++) {
+    const a = (i * 2 * Math.PI) / count;
+    const x = Math.cos(a),
+      y = Math.sin(a);
+    for (let j = 0; j < rows; j++) {
+      const v = j / rows;
+      const wave = Math.sin(5 * a + time + v * 2 + index);
+      const depth = (1 + Math.cos(3 * a - time * 1.2 + v * 3)) / 2;
+      const r = 0.76 + 0.34 * v + 0.08 * wave;
+      const px = w * (0.5 + 0.49 * x * r);
+      const py = h * (0.5 + 0.51 * y * r + 0.055 * Math.cos(time + 4 * a + v));
+      const size = 0.65 + depth * 1.55;
+      ctx.fillStyle = (i * 13 + j * 7) % 43 === 0 ? '#80abff' : '#edf3ff';
+      ctx.globalAlpha =
+        (0.07 + 0.64 * depth ** 3) *
+        Math.sin((Math.PI * (j + 0.5)) / rows) *
+        [1, 0.58, 0.56, 0.45, 0.48][index];
+      ctx.fillRect(px, py, size, size);
+    }
+  }
+}
+
 (function wireMagnetField() {
-  var hero = document.querySelector('.hero');
-  if (!hero) {
-    return;
+  const phasePerMs = 0.00032; // One full wave in about 20 seconds.
+  if (!document.body.classList.contains('landing')) return;
+  const motion = matchMedia('(prefers-reduced-motion: no-preference)');
+  const fine = matchMedia('(hover: hover) and (pointer: fine)');
+  const root = document.documentElement;
+  const enabled = () => motion.matches && root.dataset.perf !== 'on' && !document.hidden;
+  const fields = [];
+  let frame = 0;
+  let last = 0;
+
+  function tick(now) {
+    frame = 0;
+    if (!enabled() || !fields.some(f => f.visible)) return;
+    if (now - last >= 33) {
+      for (const f of fields) if (f.visible) paintSurveyRibbon(f, now * phasePerMs);
+      last = now;
+    }
+    frame = requestAnimationFrame(tick);
   }
-  var fine = window.matchMedia && window.matchMedia('(pointer: fine) and (hover: hover)').matches;
-  var reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-  var perf = document.documentElement.getAttribute('data-perf') === 'on';
-  if (!fine || reduce || perf) {
-    return;
+  function refresh() {
+    cancelAnimationFrame(frame);
+    for (const f of fields) {
+      if (f.visible) paintSurveyRibbon(f, enabled() ? performance.now() * phasePerMs : 0);
+    }
+    tick(performance.now());
   }
-  var canvas = document.createElement('canvas');
-  canvas.className = 'magnet-field';
-  canvas.setAttribute('aria-hidden', 'true');
-  hero.appendChild(canvas);
-  var ctx = canvas.getContext('2d');
-  if (!ctx) {
-    return;
+  function mount(selector, index) {
+    const host = document.querySelector(selector);
+    if (!host) return;
+    const canvas = document.createElement('canvas');
+    const ctx = canvas.getContext('2d');
+    if (!ctx) return;
+    canvas.className = 'point-field';
+    canvas.setAttribute('aria-hidden', 'true');
+    host.prepend(canvas);
+    const field = { ctx, index, w: 0, h: 0, visible: false };
+    fields.push(field);
+    new ResizeObserver(() => {
+      const scale = Math.min(devicePixelRatio, 2);
+      field.w = canvas.clientWidth;
+      field.h = canvas.clientHeight;
+      canvas.width = field.w * scale;
+      canvas.height = field.h * scale;
+      ctx.scale(scale, scale);
+      refresh();
+    }).observe(host);
+    new IntersectionObserver(([entry]) => {
+      field.visible = entry.isIntersecting;
+      refresh();
+    }).observe(canvas);
   }
-  var W = 0;
-  var H = 0;
-  var DPR = Math.min(window.devicePixelRatio || 1, 2);
-  function resize() {
-    var r = hero.getBoundingClientRect();
-    W = Math.round(r.width);
-    H = Math.round(r.height);
-    canvas.width = Math.max(1, W * DPR);
-    canvas.height = Math.max(1, H * DPR);
-    canvas.style.width = W + 'px';
-    canvas.style.height = H + 'px';
-    ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+  ['#top.hero', '#workspace', '#features', '.site-footer', '#why'].forEach(mount);
+  const buttons = Array.from(document.querySelectorAll('.btn-gold[href="/app"]')).filter(
+    b => b.textContent.trim() === 'Get Started'
+  );
+  function reset() {
+    for (const b of buttons) b.style.translate = '';
   }
-  resize();
-  window.addEventListener('resize', resize);
-  var mx = -9999;
-  var my = -9999;
-  var inside = false;
-  hero.addEventListener('pointermove', function (e) {
-    var r = hero.getBoundingClientRect();
-    mx = e.clientX - r.left;
-    my = e.clientY - r.top;
-    inside = true;
+  function attract(e) {
+    if (e.pointerType !== 'mouse') return;
+    for (const b of buttons) {
+      const rect = b.getBoundingClientRect();
+      const dx = e.clientX - rect.left - rect.width / 2;
+      const dy = e.clientY - rect.top - rect.height / 2;
+      const d = Math.hypot(dx, dy);
+      const weight = Math.max(0, 1 - d / (rect.width / 2 + 44)) * 0.15;
+      b.style.translate = weight && rect.width ? dx * weight + 'px ' + dy * weight + 'px' : '';
+    }
+  }
+  function configure() {
+    const active = enabled() && fine.matches;
+    document.querySelector('#top .point-field')?.classList.toggle('magnet-field', active);
+    document.removeEventListener('pointermove', attract);
+    if (active) document.addEventListener('pointermove', attract);
+    reset();
+    refresh();
+  }
+  window.addEventListener('scroll', reset, { passive: true });
+  window.addEventListener('blur', reset);
+  root.addEventListener('pointerleave', reset);
+  document.addEventListener('visibilitychange', configure);
+  motion.addEventListener('change', configure);
+  fine.addEventListener('change', configure);
+  new MutationObserver(configure).observe(root, {
+    attributes: true,
+    attributeFilter: ['data-perf']
   });
-  hero.addEventListener('pointerleave', function () {
-    inside = false;
-    mx = -9999;
-    my = -9999;
-  });
-  var visible = true;
-  if ('IntersectionObserver' in window) {
-    new IntersectionObserver(
-      function (en) {
-        visible = en[0].isIntersecting;
-      },
-      { threshold: 0 }
-    ).observe(hero);
-  }
-  var last = 0;
-  var FRAME = 1000 / 30;
-  function draw(t) {
-    requestAnimationFrame(draw);
-    if (!visible || document.visibilityState !== 'visible') {
-      return;
-    }
-    if (t - last < FRAME) {
-      return;
-    }
-    last = t;
-    ctx.clearRect(0, 0, W, H);
-    var cols = Math.max(10, Math.floor(W / 90));
-    var step = W / cols;
-    ctx.strokeStyle = 'rgba(212, 175, 55, 0.26)';
-    ctx.lineWidth = 1;
-    var time = t * 0.0004;
-    for (var i = 0; i <= cols; i++) {
-      var x = i * step;
-      ctx.beginPath();
-      for (var y = 0; y <= H; y += 18) {
-        var dx = 0;
-        if (inside) {
-          var d = Math.hypot(x - mx, y - my);
-          dx = Math.max(0, 1 - d / 220) * (mx - x) * 0.12;
-        }
-        var sway = Math.sin(y * 0.012 + time + i * 0.3) * 3;
-        var px = x + dx + sway;
-        if (y === 0) {
-          ctx.moveTo(px, y);
-        } else {
-          ctx.lineTo(px, y);
-        }
-      }
-      ctx.stroke();
-    }
-  }
-  requestAnimationFrame(draw);
+  configure();
 })();
 
 /* I-9b (2026-11): one panel-count constant and a gentle count-up on first view.
@@ -2707,58 +2531,35 @@
   }
 })();
 
-/* ---- AUDIENCE RING (owner 2026-11-10) ----
-   The four audience cards take turns in the light, one every 2.5s. This is
-   the restrained version of the "roles in a ring" idea: no layout rebuild,
-   no canvas, and it stops on hover, off screen, or reduced motion. */
-(function wireAudienceRing() {
-  var grid = document.querySelector('.audience');
-  if (!grid) {
+// Let native scrolling handle swipe, zoom and focus. No automatic rotation.
+(function () {
+  'use strict';
+  var views = document.querySelector('.tour-views');
+  var choices = document.querySelector('.tour-choices');
+  if (!views || !choices) {
     return;
   }
-  var items = Array.prototype.slice.call(grid.querySelectorAll('.aud-item'));
-  if (items.length < 2) {
-    return;
-  }
-  var reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-  if (reduce) {
-    return;
-  }
-  var at = 0;
-  var timer = null;
-  function tick() {
-    items.forEach(function (it) {
-      it.classList.remove('is-live');
+  var buttons = choices.querySelectorAll('button');
+  function sync() {
+    var selected = Math.round(views.scrollLeft / (views.clientWidth || 1));
+    buttons.forEach(function (button, index) {
+      button.setAttribute('aria-pressed', String(index === selected));
     });
-    items[at % items.length].classList.add('is-live');
-    at++;
   }
-  function start() {
-    if (timer) {
-      return;
-    }
-    tick();
-    timer = setInterval(tick, 2500);
-  }
-  function stop() {
-    if (timer) {
-      clearInterval(timer);
-      timer = null;
-    }
-  }
-  // OWNER 2026-11-10: the ring loops CONTINUOUSLY so the highlight never freezes
-  // mid-set. The old build stopped it whenever the section fell below 30% on
-  // screen and often never restarted - it looked dead. Now it only pauses when
-  // the tab is hidden (perf) and stops entirely under reduced motion. No hover
-  // or off-screen pause.
-  document.addEventListener('visibilitychange', function () {
-    if (document.hidden) {
-      stop();
-    } else {
-      start();
-    }
+  buttons.forEach(function (button, index) {
+    button.addEventListener('click', function () {
+      views.scrollLeft = views.children[index].offsetLeft - views.children[0].offsetLeft;
+      sync();
+    });
   });
-  if (!document.hidden) {
-    start();
-  }
+  views.addEventListener('scroll', sync, { passive: true });
+  var controls = choices.parentElement;
+  controls.querySelectorAll('[data-step]').forEach(function (arrow) {
+    arrow.addEventListener('click', function () {
+      var current = Math.round(views.scrollLeft / views.clientWidth);
+      buttons[(current + Number(arrow.dataset.step) + buttons.length) % buttons.length].click();
+    });
+  });
+  controls.hidden = false;
+  sync();
 })();

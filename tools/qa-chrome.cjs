@@ -156,6 +156,16 @@ const PROBE = arg => {
   };
 };
 
+function seedChromePreferences(theme) {
+  try {
+    localStorage.setItem('mmgr_theme', theme);
+    // The tour pins the rail, replacing its launcher with the close control.
+    localStorage.setItem('mmgr_first_project_tour_v1', '1');
+  } catch (e) {
+    /* storage is a preference */
+  }
+}
+
 (async () => {
   const srv = await ensureServer();
   const { chromium } = require('playwright');
@@ -169,13 +179,7 @@ const PROBE = arg => {
     for (const theme of ['light', 'dark']) {
       for (const width of [390, 1280]) {
         const ctx = await browser.newContext({ viewport: { width: width, height: 900 } });
-        await ctx.addInitScript(t => {
-          try {
-            localStorage.setItem('mmgr_theme', t);
-          } catch (e) {
-            /* storage is a preference */
-          }
-        }, theme);
+        await ctx.addInitScript(seedChromePreferences, theme);
         const page = await ctx.newPage();
 
         for (const pagePath of Array.from(new Set(CONTROLS.map(c => c.page)))) {

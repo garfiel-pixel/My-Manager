@@ -636,9 +636,9 @@
       <p class="bcp-note-info" id="calc-book-note" hidden></p>
 
       <div class="bcp-sheets-bar">
-        <input type="text" id="calc-sheet-name" maxlength="40" placeholder="e.g. low-bid, sustain" aria-label="Rate sheet name">
+        <label class="bcp-entry">Rate sheet name<input type="text" id="calc-sheet-name" maxlength="40" placeholder="e.g. low-bid, sustain"></label>
         <button type="button" class="btn btn-n btn-s" data-action="calcSheetSave"><svg class="ico" aria-hidden="true"><use href="css/mmgr-icons.svg#i-receipt"></use></svg> Save rate sheet</button>
-        <select id="calc-sheet-select" data-action="calcSheetPick" aria-label="Apply a saved rate sheet"></select>
+        <label class="bcp-entry">Saved rate sheet<select id="calc-sheet-select" data-action="calcSheetPick"></select></label>
         <button type="button" class="btn btn-n btn-s" data-action="calcSheetExport" title="Download your saved rate sheets as a JSON file"><svg class="ico" aria-hidden="true"><use href="css/mmgr-icons.svg#i-download"></use></svg> Export</button>
         <button type="button" class="btn btn-n btn-s" data-action="calcSheetImport" title="Load rate sheets from a My MaNaGeR JSON export"><svg class="ico" aria-hidden="true"><use href="css/mmgr-icons.svg#i-upload"></use></svg> Import</button>
         <input type="file" id="calc-sheet-file" accept="application/json,.json" hidden>
@@ -647,29 +647,29 @@
            optional material-rate index and a benchmark note, per location,
            all on-device (the offline answer to a server-side rate book). -->
       <div class="bcp-sheets-bar">
-        <select id="calc-pack-select" data-action="calcPackApply" aria-label="Apply a location pack"></select>
+        <label class="bcp-entry">Location defaults<select id="calc-pack-select" data-action="calcPackApply"></select></label>
         <button type="button" class="btn btn-n btn-s" data-action="calcPackExport" title="Download your location packs as a JSON file"><svg class="ico" aria-hidden="true"><use href="css/mmgr-icons.svg#i-download"></use></svg> Export</button>
         <button type="button" class="btn btn-n btn-s" data-action="calcPackImport" title="Load location packs from a My MaNaGeR JSON export"><svg class="ico" aria-hidden="true"><use href="css/mmgr-icons.svg#i-upload"></use></svg> Import</button>
         <input type="file" id="calc-pack-file" accept="application/json,.json" hidden>
       </div>
       <p class="bcp-jm-note" id="calc-pack-note" hidden></p>
-      <div class="bcp-piece-hint" id="calc-sheet-msg" hidden></div>
+      <div class="bcp-piece-hint" id="calc-sheet-msg" role="status" hidden></div>
       <div id="calc-sheets" class="calc-hist bcp-sheets"></div>
 
       <!-- E1 (plan v2 Phase 1) exchange rates: the user supplies the rate
            with an as-of date - nothing is guessed. Model rates convert at
            prefill; typed rates are always the user's own money. -->
       <div class="bcp-sheets-bar">
-        <select id="calc-fx-code" aria-label="Currency to set a rate for">
+        <label class="bcp-entry">Currency<select id="calc-fx-code">
           <option value="JMD">JMD - Jamaican dollar</option>
           <option value="GBP">GBP - Pound sterling</option>
           <option value="EUR">EUR - Euro</option>
           <option value="CAD">CAD - Canadian dollar</option>
           <option value="AUD">AUD - Australian dollar</option>
           <option value="JPY">JPY - Japanese yen</option>
-        </select>
-        <input type="number" id="calc-fx-rate" min="0" step="any" inputmode="decimal" placeholder="Rate per 1 USD - e.g. 157" aria-label="Exchange rate, units per 1 US dollar">
-        <input type="date" id="calc-fx-asof" aria-label="Rate as-of date">
+        </select></label>
+        <label class="bcp-entry">Units per US dollar<input type="number" id="calc-fx-rate" min="0" step="any" inputmode="decimal" placeholder="e.g. 157"></label>
+        <label class="bcp-entry">Rate date<input type="date" id="calc-fx-asof"></label>
         <button type="button" class="btn btn-n btn-s" data-action="calcFxSave"><svg class="ico" aria-hidden="true"><use href="css/mmgr-icons.svg#i-receipt"></use></svg> Save rate</button>
       </div>
       <div class="bcp-piece-hint" id="calc-fx-list" aria-live="polite"></div>
@@ -677,7 +677,7 @@
            and switches as one object. The structure ships EMPTY - import
            the rate book you own (licensing-safe route, plan section 4). -->
       <div class="bcp-sheets-bar">
-        <select id="calc-book-select" data-action="calcBookPick" aria-label="Apply an imported rate book"></select>
+        <label class="bcp-entry">Imported rate book<select id="calc-book-select" data-action="calcBookPick"></select></label>
         <button type="button" class="btn btn-n btn-s" data-action="calcBookExport" title="Download your rate books as a JSON file"><svg class="ico" aria-hidden="true"><use href="css/mmgr-icons.svg#i-download"></use></svg> Export</button>
         <button type="button" class="btn btn-n btn-s" data-action="calcBookImport" title="Load a rate book from a My MaNaGeR JSON export"><svg class="ico" aria-hidden="true"><use href="css/mmgr-icons.svg#i-upload"></use></svg> Import</button>
         <!-- Owner 2026-10-02: the Jamaica book ships with the app, built from
@@ -690,7 +690,7 @@
              own group in the rate picker, so a line names the exact rate it
              used. The JSON Import above stays for My MaNaGeR exports. -->
         <button type="button" class="btn btn-n btn-s" data-action="calcBookUpload" title="Upload your own rate book - spreadsheet, PDF, Word, CSV or text"><svg class="ico" aria-hidden="true"><use href="css/mmgr-icons.svg#i-upload"></use></svg> Upload my rate book</button>
-        <select id="calc-ubook-select" data-action="calcUbookPick" aria-label="Apply one of your own uploaded rate books"></select>
+        <label class="bcp-entry">Your rate book<select id="calc-ubook-select" data-action="calcUbookPick"></select></label>
         <button type="button" class="btn btn-n btn-s" id="calc-ubook-remove" data-action="calcUbookRemove" title="Remove the active uploaded rate book from this device" hidden>Remove my book</button>
         <input type="file" id="calc-book-file" accept=".json,.xlsx,.docx,.pdf,.csv,.txt,.md,application/json,application/pdf,text/csv,text/plain" hidden>
       </div>
@@ -791,6 +791,10 @@
       <div id="calc-output" class="bcp-out">
         <div class="calc-empty">Pick a work item, enter dimensions, then Calculate. The breakdown lands here.</div>
       </div>
+      <nav class="rate-links" aria-label="Pricing inputs">
+        <a href="#calc-rate-lab">Enter labour rate</a>
+        <a href="#calc-fx-code">Set exchange rate</a>
+      </nav>
       <!-- RATE BOOK REBRAND (REFINEMENT-DIRECTIVE-2026-10-24 3.2): the same
            planning notice the rate book carries, under every estimate. The
            text comes from rateBookNotice() so there is one wording. -->
@@ -818,7 +822,7 @@
           <input type="text" id="calc-save-name" maxlength="60" placeholder="Name this estimate" aria-label="Name this estimate">
           <button type="button" class="btn btn-n btn-s" data-action="calcSave"><svg class="ico" aria-hidden="true"><use href="css/mmgr-icons.svg#i-receipt"></use></svg> Save</button>
         </span>
-        <input type="text" id="calc-biz-name" maxlength="60" placeholder="Your business name (appears on printed estimates)" aria-label="Your business name, shown on printed estimates">
+        <label class="bcp-entry">Your business name<input type="text" id="calc-biz-name" maxlength="60" placeholder="Shown on printed estimates"></label>
         <div class="set-row" id="row-sig">
           <label class="set-txt" for="calc-sig-show">
             <span class="set-name">Signature lines on the printed sheet</span>
@@ -829,12 +833,12 @@
         <!-- W3 (owner 2026-10-01) per-document fields: who it is for and
              which document number/date it carries. They ride the saved
              estimate so recall restores the whole document. -->
-        <input type="text" id="calc-client-name" maxlength="80" placeholder="Client / bill to (e.g. Smith - 12 Church Rd)" aria-label="Client or bill-to name">
-        <input type="text" id="calc-client-addr" maxlength="120" placeholder="Project address (optional)" aria-label="Project address (optional)">
+        <label class="bcp-entry">Client or bill-to name<input type="text" id="calc-client-name" maxlength="80" placeholder="e.g. Smith - 12 Church Rd"></label>
+        <label class="bcp-entry">Project address (optional)<input type="text" id="calc-client-addr" maxlength="120"></label>
         <span class="bcp-doc-row">
-          <input type="text" id="calc-doc-no" maxlength="24" placeholder="Doc no (e.g. INV-0001)" aria-label="Document number">
-          <input type="date" id="calc-doc-date" aria-label="Document date">
-          <input type="date" id="calc-doc-due" aria-label="Due date (optional)">
+          <label class="bcp-entry">Document number<input type="text" id="calc-doc-no" maxlength="24" placeholder="e.g. INV-0001"></label>
+          <label class="bcp-entry">Document date<input type="date" id="calc-doc-date"></label>
+          <label class="bcp-entry">Due date (optional)<input type="date" id="calc-doc-due"></label>
         </span>
       </div>
     </section>
@@ -853,20 +857,28 @@
           <div class="bcp-brand-grid">
             <div class="bcp-brand-logo">
               <img id="calc-logo-preview" alt="Business logo preview" hidden>
+              <label for="calc-logo-file">Business logo</label>
               <input type="file" id="calc-logo-file" accept="image/*" aria-label="Choose a logo image">
               <button type="button" class="btn btn-n btn-s" id="calc-logo-remove" data-action="calcLogoRemove" hidden>Remove logo</button>
               <span class="bcp-logo-note" id="calc-logo-note" role="status"></span>
             </div>
             <div class="bcp-brand-fields">
-              <input type="text" id="calc-brand-name" maxlength="60" placeholder="Business name (was on the export row)" aria-label="Business name">
-              <input type="text" id="calc-brand-phone" maxlength="40" placeholder="Phone" aria-label="Business phone number">
-              <input type="text" id="calc-brand-email" maxlength="80" placeholder="Email" aria-label="Business email address">
-              <input type="text" id="calc-brand-addr" maxlength="120" placeholder="Address" aria-label="Business address">
-              <input type="text" id="calc-brand-trn" maxlength="40" placeholder="TRN / registration no. (optional)" aria-label="TRN or registration number (optional)">
+              <label for="calc-brand-name">Business name</label>
+              <input type="text" id="calc-brand-name" maxlength="60">
+              <label for="calc-brand-phone">Business phone number</label>
+              <input type="text" id="calc-brand-phone" maxlength="40">
+              <label for="calc-brand-email">Business email address</label>
+              <input type="text" id="calc-brand-email" maxlength="80">
+              <label for="calc-brand-addr">Business address</label>
+              <input type="text" id="calc-brand-addr" maxlength="120">
+              <label for="calc-brand-trn">TRN or registration number (optional)</label>
+              <input type="text" id="calc-brand-trn" maxlength="40">
             </div>
             <div class="bcp-brand-sig">
-              <input type="text" id="calc-brand-signame" maxlength="60" placeholder="Signature - full name" aria-label="Signature: full name">
-              <input type="text" id="calc-brand-sigtitle" maxlength="60" placeholder="Signature - title (e.g. Managing Director)" aria-label="Signature: job title">
+              <label for="calc-brand-signame">Signatory name</label>
+              <input type="text" id="calc-brand-signame" maxlength="60">
+              <label for="calc-brand-sigtitle">Signatory job title</label>
+              <input type="text" id="calc-brand-sigtitle" maxlength="60">
             </div>
           </div>
         </div>

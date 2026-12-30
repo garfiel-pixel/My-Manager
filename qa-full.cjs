@@ -516,7 +516,7 @@ async function pickPort(start) {
     '11l wbs: status change via updTaskField refreshes Dashboard (h-dn)',
     `(async function(){
     var s = MMGR.State.getState();
-    var t = s.tasks.find(function(x){ return x.status !== 'completed' && !x.isPhase; });
+    var t = MMGR.Kanban.workItems(s).find(function(x){ return x.status !== 'completed'; });
     if(!t) return {val:false, why:'no candidate task'};
     var id = t.id, orig = t.status;
     MMGR.Render.renderDash();
@@ -525,12 +525,13 @@ async function pickPort(start) {
     await new Promise(function(r){ setTimeout(r, 80); }); // rerenderPreservingFocus defers via setTimeout(0)
     var s1 = MMGR.State.getState();
     var after = document.getElementById('h-dn') ? document.getElementById('h-dn').textContent : null;
-    var expected = s1.tasks.filter(function(x){ return x.status==='completed'; }).length;
+    var ring = document.getElementById('dc').textContent;
+    var expected = MMGR.Kanban.workItems(s1).filter(function(x){ return x.status==='completed'; }).length;
     var boardHas = document.querySelector('#kc-dn .kc[data-id="'+id+'"]') !== null;
     var s2 = MMGR.State.getState();
     s2.tasks.find(function(x){ return x.id===id; }).status = orig;
     MMGR.Render.renderAll();
-    return {val: after === String(expected) && String(expected) !== before && boardHas, before:before, after:after, expected:expected, boardHas:boardHas};
+    return {val: after === String(expected) && Number(after) === Number(before) + 1 && ring === after && boardHas, before:before, after:after, expected:expected, ring:ring, boardHas:boardHas};
   })()`
   );
   await ev(
@@ -976,7 +977,7 @@ async function pickPort(start) {
   );
   await check(
     '30 MLC card: hover shows, leave hides',
-    `(function(){var b=document.querySelector('.tab-btn[data-mlc=waterfall]');b.dispatchEvent(new MouseEvent('mouseenter',{bubbles:true}));var card=document.getElementById('meth-learn-card');var vis=card&&!card.classList.contains('is-hide');b.dispatchEvent(new MouseEvent('mouseleave',{bubbles:true}));return {val: vis};})()`
+    `(function(){var b=document.querySelector('#meth-lbl[data-mlc]');b.dispatchEvent(new MouseEvent('mouseenter',{bubbles:true}));var card=document.getElementById('meth-learn-card');var vis=card&&!card.classList.contains('is-hide');b.dispatchEvent(new MouseEvent('mouseleave',{bubbles:true}));return {val: vis};})()`
   );
   await delay(700);
   await check(

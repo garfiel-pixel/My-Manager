@@ -95,7 +95,32 @@ var MMGR = window.MMGR || {};
     return ns.Kanban;
   }
 
-  function kanbanCard(t, majorOf) {
+  function cardTiming(t, overdue, pulse) {
+    if (!t.endDate) {
+      return '';
+    }
+    const label = overdue
+      ? 'Overdue'
+      : pulse
+        ? 'Due soon'
+        : t.status === 'completed'
+          ? 'Planned end'
+          : 'Due';
+    return (
+      '<span class="card-timing">' +
+      label +
+      ' ' +
+      U.escapeHtml(U.fmtDateShort(t.endDate)) +
+      '</span>'
+    );
+  }
+
+  function parentLabel(task, parents) {
+    const name = parents && task.parentId != null && parents.get(String(task.parentId));
+    return name ? '<div class="card-parent">' + U.escapeHtml(name) + '</div>' : '';
+  }
+
+  function kanbanCard(t, majorOf, parents) {
     const overdue = t.status !== 'completed' && U.isOverdue(t.endDate) ? 'overdue' : '';
     const pulse = U.isDueSoon(t.endDate, 3) && t.status !== 'completed' ? 'pls' : '';
     const lead = t.leadTime ? 'leadtime' : '';
@@ -127,6 +152,7 @@ var MMGR = window.MMGR || {};
       '"' +
       majorAttr +
       '>' +
+      parentLabel(t, parents) +
       '<div class="cn">' +
       crit +
       relationBadge(t) +
@@ -135,9 +161,9 @@ var MMGR = window.MMGR || {};
       customChips(t) +
       '<div class="cm">' +
       '<span>' +
-      U.escapeHtml(t.assignee || '-') +
+      U.escapeHtml(t.assignee || 'Unassigned') +
       '</span>' +
-      (t.endDate ? '<span>' + U.escapeHtml(U.fmtDateShort(t.endDate)) + '</span>' : '') +
+      cardTiming(t, overdue, pulse) +
       (t.critical ? '<span class="badge bo" style="font-size:.6rem">CP</span>' : '') +
       '</div>' +
       '</div>'
@@ -289,6 +315,10 @@ var MMGR = window.MMGR || {};
     };
     const kbShow = !!s.kbShowLeadtime;
     const ltFlagOff = !!(s.flags && s.flags.leadtimeLane === false);
+    const jump = document.querySelector('#panel-kan .board-jump');
+    if (jump) {
+      jump.addEventListener('click', jumpToColumn);
+    }
     const ltLane = $('col-leadtime');
     if (ltLane) {
       ltLane.classList.toggle('is-hide', !kbShow || ltFlagOff);
@@ -298,6 +328,7 @@ var MMGR = window.MMGR || {};
       ltChip.classList.toggle('is-on', kbShow);
     }
     const K = boardModel();
+    const parents = new Map((s.tasks || []).map(task => [String(task.id), task.name]));
     const noTasksAtAll = K.workItems(s).length === 0;
     function quickAddMarkup(colStatus) {
       return (
@@ -363,7 +394,8 @@ var MMGR = window.MMGR || {};
           '<div class="es" style="padding:16px;font-size:.72rem">No cards match this lens.</div>';
         continue;
       }
-      el.innerHTML = tasks.map(t => kanbanCard(t, majorOf)).join('') + quickAddMarkup(status);
+      el.innerHTML =
+        tasks.map(t => kanbanCard(t, majorOf, parents)).join('') + quickAddMarkup(status);
     }
     const ltEl = $('kc-lt');
     if (ltEl) {
@@ -384,6 +416,22 @@ var MMGR = window.MMGR || {};
         ltEl.innerHTML = ltTasks.map(kanbanLeadtimeCard).join('');
       }
     }
+  }
+
+  function jumpToColumn(event) {
+    const trigger = event.target.closest('#panel-kan .board-jump button');
+    if (!trigger) {
+      return;
+    }
+    const lane = $(trigger.getAttribute('aria-controls'));
+    if (!lane) {
+      return;
+    }
+    const board = lane.parentElement;
+    board.scrollTop = 0;
+    board.scrollLeft = lane.offsetLeft - board.firstElementChild.offsetLeft;
+    lane.tabIndex = -1;
+    lane.focus({ preventScroll: true });
   }
 
   ns.RenderKanban = {

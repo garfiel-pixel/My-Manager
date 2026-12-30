@@ -63,7 +63,8 @@ const CLOUD = [
 
 (async () => {
   const browser = await chromium.launch({
-    channel: process.env.QA_CHANNEL || 'chrome',
+    channel: process.env.PW_CHROMIUM ? undefined : process.env.QA_CHANNEL || 'chrome',
+    executablePath: process.env.PW_CHROMIUM,
     args: ['--disk-cache-size=0']
   });
   const ctx = await browser.newContext({ viewport: { width: 1440, height: 1000 } });
@@ -332,6 +333,23 @@ const CLOUD = [
     loadHits
   );
 
+  const menu = page.locator('#cloud-dash-list .cd-card .cd-menu').first();
+  await menu.press('ArrowDown');
+  check('P-09', 'keyboard enters the options list', await page.isVisible('[data-cd-copy]:focus'));
+  await page.keyboard.press('ArrowDown');
+  check(
+    'P-09',
+    'keyboard moves to delete without activating it',
+    await page.isVisible('[data-cd-del]:focus')
+  );
+  await page.keyboard.press('Escape');
+  check(
+    'P-09',
+    'Escape restores menu focus',
+    await menu.evaluate(
+      el => el === document.activeElement && el.getAttribute('aria-expanded') === 'false'
+    )
+  );
   check('P-00', 'no uncaught page errors', errs.length === 0, errs.join(' | '));
 
   await ctx.close();
@@ -415,7 +433,19 @@ const CLOUD = [
       new URL(ap.url()).search
     );
 
+    await ap.click('[data-action="saveProjectForm"]');
+    check(
+      'P-11',
+      'missing title gets focus',
+      await ap.isVisible('#pf-title:focus[aria-invalid=true]')
+    );
     await ap.fill('#pf-title', 'Cloud Born Project');
+    await ap.click('[data-action="saveProjectForm"]');
+    check(
+      'P-11',
+      'missing code gets focus',
+      await ap.isVisible('#pf-code:focus[aria-invalid=true]')
+    );
     await ap.click('[data-action="generateCodeIntoForm"]');
     await ap.evaluate(() => {
       window.MMGR = window.MMGR || {};
@@ -452,6 +482,131 @@ const CLOUD = [
       return hidden;
     });
     check('P-12', 'editing an existing project never re-homes it', editHides, editHides);
+    await ap.evaluate(() => openProjectModal(0));
+    const id = await ap.inputValue('#pf-id');
+    const file = await ap.inputValue('#pf-file');
+    await ap.fill('#pf-title', 'Renamed project');
+    check(
+      'P-12',
+      'renaming keeps the original project ID and file',
+      (await ap.inputValue('#pf-id')) === id && (await ap.inputValue('#pf-file')) === file
+    );
+    await ap.keyboard.press('Escape');
+    await ap.evaluate(() => openProjectModal());
+    await ap.fill('#pf-title', 'Cloud Born Project');
+    await ap.click('[data-action="generateCodeIntoForm"]');
+    await ap.click('[data-action="saveProjectForm"]');
+    await ap.waitForSelector('#om', { state: 'hidden' });
+    const duplicate = await ap.evaluate(() => {
+      const list = JSON.parse(localStorage.getItem('mmgr_admin_projects') || '[]');
+      return list.filter(p => p.title === 'Cloud Born Project').map(p => [p.id, p.file]);
+    });
+    check(
+      'P-12',
+      'duplicate titles get separate project links',
+      duplicate.length === 2 &&
+        duplicate[0][0] !== duplicate[1][0] &&
+        duplicate.every(([key, path]) => path === 'project.html?id=' + key)
+    );
+    const sample = [
+      { id: 'quay', title: 'Quay repairs' },
+      { id: 'quay', title: 'Repeat listing' }
+    ];
+    const importFile = () =>
+      ap.setInputFiles('#import-project-file', {
+        name: 'test.json',
+        mimeType: 'application/json',
+        buffer: Buffer.from(JSON.stringify(sample))
+      });
+    const countQuay = () =>
+      ap.evaluate(
+        () =>
+          JSON.parse(localStorage.getItem('mmgr_admin_projects')).filter(p => p.id === 'quay')
+            .length
+      );
+    await importFile();
+    await ap.waitForSelector('#import-review[open]');
+    check(
+      'P-13',
+      'file preview skips repeated IDs',
+      (await ap.locator('#import-list li').count()) === 1
+    );
+    await ap.keyboard.press('Escape');
+    await ap.waitForSelector('#import-review', { state: 'hidden' });
+    check('P-13', 'cancelling import leaves storage unchanged', (await countQuay()) === 0);
+    await importFile();
+    await ap.click('#import-add');
+    await ap.waitForFunction(() => document.getElementById('import-review').onclose === null);
+    check('P-13', 'approval adds the project only once', (await countQuay()) === 1);
+    const edits = [];
+    const members = [
+      { id: 1, userSub: 'email:supervisor@example.org', role: 'supervisor', status: 'active' },
+      {
+        id: 2,
+        userSub: 'email:client@example.org',
+        role: 'client',
+        status: 'pending',
+        scope: ['dash', 'gantt']
+      },
+      { id: 3, userSub: 'email:former@example.org', role: 'client', status: 'expired' }
+    ];
+    await ap.route('**/api/cloud/**', route => {
+      const req = route.request();
+      if (req.method() !== 'GET') {
+        edits.push({ method: req.method(), body: req.postData() });
+      }
+      return route.fulfill({ json: { ok: true, members, codes: [], sections: [], resources: [] } });
+    });
+    await ap.locator('[data-action=codesManager]').first().click();
+    await ap.click('[data-action=jumpToTeam]');
+    await ap.waitForSelector('[data-action=teamUpdate]');
+    check(
+      'P-14',
+      'expired invitations cannot be edited',
+      (await ap.locator('[data-action=teamUpdate][data-id="3"]').count()) === 0
+    );
+    await ap.click('[data-action=teamUpdate][data-id="1"]');
+    await ap.waitForSelector('#team-editor[open]');
+    check(
+      'P-14',
+      'edit starts with the current role',
+      (await ap.inputValue('#team-update-role')) === 'supervisor'
+    );
+    await ap.selectOption('#team-update-role', 'client');
+    await ap.click('#team-save');
+    check(
+      'P-14',
+      'empty client selection stays in editor',
+      edits.length === 0 && (await ap.isVisible('#team-error'))
+    );
+    await ap.check('#team-update-scope input[value=dash]');
+    await ap.click('#team-save');
+    await ap.waitForSelector('#team-editor', { state: 'hidden' });
+    check(
+      'P-14',
+      'save updates only the selected role and section',
+      edits.length === 1 &&
+        edits[0].method === 'PUT' &&
+        edits[0].body === JSON.stringify({ role: 'client', scope: ['dash'] })
+    );
+    await ap.click('[data-action=teamUpdate][data-id="2"]');
+    await ap.waitForSelector('#team-editor[open]');
+    check(
+      'P-14',
+      'client selection is restored when opening another member',
+      (await ap.locator('#team-update-scope input:checked').count()) === 2
+    );
+    await ap.keyboard.press('Escape');
+    await ap.click('[data-action=teamRevoke][data-id="2"]');
+    await ap.waitForSelector('#adm-cfm.show');
+    await ap.keyboard.press('Escape');
+    check(
+      'P-14',
+      'Escape preserves the invitation and team panel',
+      edits.length === 1 &&
+        (await ap.isVisible('#codes-om.show')) &&
+        !(await ap.isVisible('#adm-cfm'))
+    );
     check('P-11', 'no uncaught admin page errors', aerrs.length === 0, aerrs.join(' | '));
     await actx.close();
   }

@@ -2940,19 +2940,43 @@ var MMGR = window.MMGR || {};
     ) {
       throw new Error('That Drive file is not a My MaNaGeR workspace backup.');
     }
-    let written = 0;
-    for (const k of Object.keys(payload.data)) {
-      if (!isWorkspaceKey(k)) {
-        continue;
-      } // never restore device-only slots
-      try {
-        localStorage.setItem(k, String(payload.data[k]));
-        written++;
-      } catch (e) {
-        /* skip */
-      }
+    const written = restoreWorkspaceEntries(payload.data);
+    return { written, exportedAt: payload.exportedAt };
+  }
+
+  function restoreWorkspaceEntries(data) {
+    const keys = Object.keys(data).filter(isWorkspaceKey);
+    if (!keys.length || keys.some(key => typeof data[key] !== 'string')) {
+      throw new Error('No valid workspace to restore. Nothing changed.');
     }
-    return { written: written, exportedAt: payload.exportedAt };
+    const previous = new Map(keys.map(key => [key, localStorage.getItem(key)]));
+    const written = [];
+    try {
+      for (const key of keys) {
+        localStorage.setItem(key, data[key]);
+        written.push(key);
+      }
+    } catch (error) {
+      const reverted = written.reverse().map(key => revertDriveWrite(key, previous.get(key)));
+      if (reverted.includes(false)) {
+        throw new Error('Restore incomplete. Check local projects before backing up again.');
+      }
+      throw new Error('Restore failed. Check available device storage. Previous data kept.');
+    }
+    return written.length;
+  }
+
+  function revertDriveWrite(key, value) {
+    try {
+      if (value === null) {
+        localStorage.removeItem(key);
+      } else {
+        localStorage.setItem(key, value);
+      }
+      return true;
+    } catch (error) {
+      return false;
+    }
   }
 
   // ---- Auto-backup engine -------------------------------------------------
@@ -2998,8 +3022,8 @@ var MMGR = window.MMGR || {};
     }
   }
 
-  async function runAutoBackupCheck() {
-    if (_autoInterval === 'off' || _driveBusy) {
+  function backupDue() {
+    if (_autoInterval === 'off' || _driveBusy || _autoInterval !== getAutoInterval()) {
       return false;
     }
     const mins = parseInt(_autoInterval, 10);
@@ -3015,20 +3039,30 @@ var MMGR = window.MMGR || {};
     ) {
       return false;
     }
+    return true;
+  }
+
+  async function runAutoBackupCheck() {
+    if (!backupDue()) {
+      return false;
+    }
     // Silent token only , never a consent popup from a background timer.
     const token = await getDriveTokenSilent();
+    // The user may have turned backups off while Google was responding.
+    if (!backupDue()) {
+      return false;
+    }
     if (!token) {
+      setDriveStatus('Auto-backup paused. Choose Backup to connect Google Drive.', 'err');
       return false;
     }
     _driveBusy = true;
     setDriveBusy(true);
     setDriveStatus('Auto-backup…', 'busy');
     try {
-      const r = await backupToDrive(true); // silentOnly , every call stays quiet
+      await backupToDrive(true); // silentOnly , every call stays quiet
       setLastAutoBackup(new Date().toISOString());
-      if (!document.hidden) {
-        setDriveStatus('Auto-backup saved , ' + r.keyCount + ' workspace keys.', 'ok');
-      }
+      setDriveStatus('Saved to Google Drive at ' + new Date().toLocaleTimeString() + '.', 'ok');
       return true;
     } catch (e) {
       if (window.console && window.console.warn) {
@@ -3038,9 +3072,12 @@ var MMGR = window.MMGR || {};
       // missing, the user must act to resume backups , show a persistent hint
       // (only when the tab is visible) instead of going completely silent.
       const noPass = /passphrase/i.test((e && e.message) || '');
-      if (!document.hidden) {
-        setDriveStatus(noPass ? 'Enter your backup passphrase to resume auto-backup.' : '', 'err');
-      }
+      setDriveStatus(
+        noPass
+          ? 'Enter your backup passphrase to resume auto-backup.'
+          : 'Drive backup failed. Check your connection. The app will retry.',
+        'err'
+      );
       return false;
     } finally {
       _driveBusy = false;
@@ -3115,21 +3152,19 @@ var MMGR = window.MMGR || {};
       setDriveStatus('Auto-backup off.', 'ok');
       return;
     }
-    const next = getLastAutoBackup();
-    setDriveStatus(
-      'Auto-backup every ' +
-        v +
-        ' min' +
-        (next
-          ? ' , next ' +
-            new Date(new Date(next).getTime() + parseInt(v, 10) * 60000).toLocaleTimeString([], {
-              hour: '2-digit',
-              minute: '2-digit'
-            })
-          : '') +
-        '.',
-      'ok'
-    );
+    let granted = false;
+    try {
+      granted = localStorage.getItem(DRIVE_GRANT_KEY) === '1';
+    } catch (error) {
+      // Storage may be unavailable.
+    }
+    if (!granted && !restoreDriveToken()) {
+      setDriveStatus('Choose Backup once to connect Google Drive and start auto-backup.', 'err');
+      return;
+    }
+    const last = getLastAutoBackup();
+    const saved = last ? ' Last saved ' + new Date(last).toLocaleString() + '.' : '';
+    setDriveStatus('Every ' + v + ' min while the app is open and connected.' + saved, 'ok');
   }
 
   // data-action entry point for the project.html drawer select: reads the
@@ -3152,12 +3187,12 @@ var MMGR = window.MMGR || {};
     const cur = getAutoInterval();
     wrap.innerHTML =
       '<div class="sr"><span class="sl"><svg class="ico" aria-hidden="true"><use href="css/mmgr-icons.svg#i-folder"></use></svg> Google Drive Backup</span></div>' +
-      '<div class="sr-hint">Optional , push this workspace to Google Drive (drive.file scope only, never your whole Drive) and pull it back on any device. Never required; JSON export/import stays the guaranteed sync path.</div>' +
+      '<div class="sr-hint">Save a separate workspace backup to Google Drive or restore it on another device. My MaNaGeR only accesses files it creates or you share with it.</div>' +
       '<div class="exp-row">' +
       '<button class="btn btn-n btn-s" data-action="driveBackup"><svg class="ico" aria-hidden="true"><use href="css/mmgr-icons.svg#i-upload"></use></svg> Backup to Drive</button>' +
       '<button class="btn btn-n btn-s" data-action="driveRestore"><svg class="ico" aria-hidden="true"><use href="css/mmgr-icons.svg#i-download"></use></svg> Restore from Drive</button>' +
       '</div>' +
-      '<div class="sr"><span class="sl">Auto backup</span><select class="ctl-in w150" data-action="driveAutoInterval">' +
+      '<div class="sr"><span class="sl">Automatic backup</span><select aria-label="Automatic backup interval" class="ctl-in w150" data-action="driveAutoInterval">' +
       '<option value="off"' +
       (cur === 'off' ? ' selected' : '') +
       '>Off</option>' +
@@ -3171,10 +3206,10 @@ var MMGR = window.MMGR || {};
       (cur === '60' ? ' selected' : '') +
       '>Every 60 min</option>' +
       '</select></div>' +
-      '<div class="sr"><span class="sl"><svg class="ico" aria-hidden="true"><use href="css/mmgr-icons.svg#i-lock"></use></svg> Passphrase</span><input type="password" class="ctl-in w150" data-action="driveSetPass" placeholder="' +
+      '<div class="sr"><span class="sl"><svg class="ico" aria-hidden="true"><use href="css/mmgr-icons.svg#i-lock"></use></svg> Passphrase</span><input type="password" class="ctl-in w150" data-action="driveSetPass" aria-label="Backup passphrase" placeholder="' +
       (encryptionEnabled() ? 'Encryption on , enter to change' : 'Encrypt backups (optional)') +
       '" autocomplete="off"></div>' +
-      '<div class="sr-hint">Set a passphrase to encrypt every backup (AES-256-GCM, PBKDF2 key) so AI keys and other project-state secrets never sit in Drive as plaintext. The passphrase stays on this device; re-enter it after restarting the browser. Clear it to go back to plaintext backups.</div>' +
+      '<div class="sr-hint">A passphrase encrypts future backups, including any saved AI keys. Keep it safe for restores. Enter it again after restarting the browser. Clearing it turns encryption off.</div>' +
       '<div id="drive-sync-status" class="drive-status"></div>';
   }
 
@@ -3208,24 +3243,49 @@ var MMGR = window.MMGR || {};
     }
   }
 
+  async function confirmDriveRestore() {
+    const warning =
+      'Matching project data on this device will be overwritten. Projects missing from the backup stay on this device.';
+    const dialog = document.createElement('dialog');
+    if (!dialog.showModal) {
+      return window.confirm('Restore from Google Drive? ' + warning);
+    }
+    dialog.className = 'drive-review';
+    dialog.setAttribute('aria-labelledby', 'drive-review-title');
+    dialog.setAttribute('aria-describedby', 'drive-review-note');
+    dialog.innerHTML =
+      '<form method="dialog"><h2 id="drive-review-title">Restore from Google Drive?</h2>' +
+      '<p id="drive-review-note">' +
+      warning +
+      '</p>' +
+      '<div><button class="btn btn-n" value="cancel" autofocus>Cancel</button>' +
+      '<button class="btn btn-d" value="restore">Restore</button></div></form>';
+    document.body.appendChild(dialog);
+    try {
+      const closed = new Promise(resolve =>
+        dialog.addEventListener('close', resolve, { once: true })
+      );
+      dialog.showModal();
+      await closed;
+      return dialog.returnValue === 'restore';
+    } finally {
+      dialog.remove();
+    }
+  }
+
   async function triggerRestore() {
-    if (_driveBusy) {
+    if (_driveBusy || document.querySelector('dialog.drive-review')) {
       return;
     }
-    // Restoring overwrites this device's local workspace , confirm first.
-    if (
-      !window.confirm(
-        'Replace this device\u2019s workspace with the backup from Google Drive? Current local data will be overwritten.'
-      )
-    ) {
+    if (!(await confirmDriveRestore()) || _driveBusy) {
       return;
     }
     _driveBusy = true;
     setDriveBusy(true);
     setDriveStatus('Restoring…', 'busy');
     try {
-      const r = await restoreFromDrive();
-      setDriveStatus('Restored ' + r.written + ' workspace keys , reloading.', 'ok');
+      await restoreFromDrive();
+      setDriveStatus('Workspace restored. Reloading…', 'ok');
       setTimeout(function () {
         window.location.reload();
       }, 1200);
@@ -3272,7 +3332,20 @@ var MMGR = window.MMGR || {};
         setDrivePassFrom(pp);
       });
     }
+    window.addEventListener('storage', function (event) {
+      if (event.key !== AUTO_KEY && event.key !== null) {
+        return;
+      }
+      startAutoTimer();
+      if (sel) {
+        sel.value = _autoInterval;
+        autoIntervalStatus(_autoInterval);
+      }
+    });
     startAutoTimer();
+    if (_autoInterval !== 'off' && sel) {
+      autoIntervalStatus(_autoInterval);
+    }
   }
 
   // OWNER 2026-08-15: the project.html "Signed in" chip opens the Settings

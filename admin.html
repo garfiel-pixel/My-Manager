@@ -23,34 +23,26 @@
 
 /* ── gate screens (password setup / login) ── */
 .gatewrap{min-height:100vh;display:flex;align-items:center;justify-content:center;padding:20px;}
-.gbox{width:380px;max-width:100%;background:var(--glass-fill-dark-hover);
-  backdrop-filter:blur(var(--glass-blur)) saturate(var(--glass-saturate));
-  -webkit-backdrop-filter:blur(var(--glass-blur)) saturate(var(--glass-saturate));
-  border:var(--glass-border);border-radius:var(--squircle-lg);
-  box-shadow:var(--glass-rim),var(--glass-shadow);
-  padding:30px 26px;text-align:center;}
-.gbox .icon{font-size:2rem;margin-bottom:12px;color:var(--gold);}
-.gbox h1{font-size:1.1rem;margin-bottom:6px;font-weight:700;}
-.gbox p{font-size:.8rem;color:var(--slate);margin-bottom:18px;line-height:1.55;}
-.gbox input{width:100%;background:var(--glass-fill-dark);border:1px solid var(--border);border-radius:var(--radius);color:var(--text);
-  font-size:.9rem;padding:11px 12px;font-family:inherit;outline:none;margin-bottom:10px;transition:border-color .15s,box-shadow .15s;}
+.gbox{width:460px;max-width:100%;min-width:0;background:var(--card);
+  border:1px solid var(--border);border-radius:var(--squircle-lg);
+  padding:clamp(18px,4vw,34px);text-align:left;overflow-wrap:anywhere;}
+.gbox .icon{font-size:1.65rem;margin-bottom:16px;color:var(--gold);}
+.gbox .gate-back{display:inline-flex;align-items:center;gap:8px;min-height:44px;margin:-8px 0 10px;color:var(--text);font-size:.94rem;font-weight:600;text-decoration:none;}
+.gbox .gate-back:hover,.gbox .gate-back:focus-visible{text-decoration:underline;text-underline-offset:4px;}
+.gbox .gate-back:focus-visible{outline:2px solid currentColor;outline-offset:3px;border-radius:4px;}
+.gbox h1{font-size:1.42rem;line-height:1.25;margin-bottom:8px;font-weight:700;}
+.gbox p{font-size:.94rem;color:var(--text-muted);margin-bottom:20px;line-height:1.55;}
+.gbox .gate-label{display:block;font-size:.9rem;font-weight:600;margin:6px 0 7px;}
+.gbox input{width:100%;background:var(--tile-bg);border:1px solid var(--border);border-radius:var(--radius);color:var(--text);
+  font-size:1rem;padding:12px;font-family:inherit;outline:none;margin-bottom:10px;transition:border-color .15s,box-shadow .15s;}
 .gbox input:focus{border-color:var(--gold);box-shadow:0 0 0 3px rgba(245,158,11,.14);}
 body.dark-mode .gbox input{background:rgba(0,0,0,.3);}
 /* UI-DECLUTTER (gates): the primary CTA is a full-width pill, matching the
    AI window's Send button treatment; the focus ring mirrors the ONE app-wide
    focus treatment (DIR-3). */
-.gbox .btn{border-radius:100px;padding:11px 22px;}
-/* B-1: reduced transparency / no backdrop-filter , flatten .gbox to solid like
-   the shared mmgr.css fallback (this inline rule must come after the .gbox
-   rules above to win at equal specificity). */
-@supports not (backdrop-filter:blur(1px)){
-  .gbox{background:var(--card);}
-}
-@media (prefers-reduced-transparency:reduce){
-  .gbox{background:var(--card);backdrop-filter:none!important;-webkit-backdrop-filter:none!important;}
-}
-.gerr{min-height:16px;font-size:.72rem;color:var(--danger);margin-bottom:6px;}
-/* D2 login polish: sr-only labels, per-field show/hide eye toggle (i-eye /
+.gbox .btn{border-radius:var(--radius-control);padding:11px 22px;}
+.gerr{min-height:16px;font-size:.88rem;color:var(--danger);margin-bottom:6px;}
+/* D2 login polish: persistent labels, per-field show/hide eye toggle (i-eye /
    i-eye-off sprite swap), and the Unlock/Create busy spinner state. */
 .sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;border:0;}
 .pw-wrap{display:block;position:relative;}
@@ -71,23 +63,27 @@ body.dark-mode .gbox input{background:rgba(0,0,0,.3);}
   background:rgba(var(--gold-rgb),.08);border:1px dashed rgba(var(--gold-rgb),.35);color:var(--text);
   border-radius:var(--radius);padding:12px;margin:6px 0 12px;user-select:all;word-break:break-all;text-align:center;}
 .rc-code + .mbody-actions{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:14px;}
-.rc-cb{display:flex;align-items:flex-start;gap:8px;font-size:.78rem;color:var(--slate);line-height:1.45;cursor:pointer;text-align:left;}
+.rc-cb{display:flex;align-items:flex-start;gap:8px;min-height:44px;font-size:.94rem;color:var(--slate);line-height:1.45;cursor:pointer;text-align:left;}
 .rc-cb input{margin-top:2px;}
-.rc-divider{display:flex;align-items:center;gap:12px;color:var(--slate);font-size:.7rem;margin:16px 0;}
+.rc-divider{display:flex;align-items:center;gap:12px;color:var(--slate);font-size:.875rem;margin:16px 0;}
 .rc-divider[hidden]{display:none;}
 .rc-divider::before,.rc-divider::after{content:'';flex:1;height:1px;background:var(--border);}
-.forgot-link{background:none;border:none;padding:0;margin-top:14px;font-size:.78rem;color:var(--gold-text);cursor:pointer;text-decoration:underline;text-underline-offset:3px;font-family:inherit;}
+.forgot-link{background:none;border:none;min-height:44px;padding:6px 0;margin-top:6px;font-size:.88rem;color:var(--gold-text);cursor:pointer;text-decoration:underline;text-underline-offset:3px;font-family:inherit;}
 .forgot-link:hover{color:var(--text);}
 #forgot-screen .gbox{text-align:left;}
-#forgot-screen h1{text-align:center;}
 #forgot-screen .gbox .btn{margin-top:4px;}
 .gbox-sub{font-size:.76rem;color:var(--slate);margin-bottom:12px;line-height:1.5;}
-#tierA-zone{font-size:.76rem;}
+#tierA-zone{font-size:.94rem;}
 #tierA-zone .btn{margin-top:6px;}
 .rec-lock-note{display:flex;gap:8px;align-items:flex-start;font-size:.76rem;color:var(--danger);background:rgba(239,68,68,.07);border:1px solid rgba(239,68,68,.28);border-radius:var(--radius);padding:9px 11px;margin-bottom:10px;line-height:1.5;}
 .rec-lock-note[hidden]{display:none;}
-.rec-lost summary{cursor:pointer;font-size:.76rem;color:var(--slate);margin:8px 0 4px;}
-.rec-lost{font-size:.74rem;color:var(--slate);line-height:1.5;}
+.rec-lost summary{cursor:pointer;font-size:.94rem;font-weight:600;color:var(--text);padding:12px 0;min-height:44px;}
+.rec-lost{margin-top:16px;padding:0 14px;background:var(--tile-bg);border:1px solid var(--border);border-radius:var(--radius-control);font-size:.94rem;color:var(--text-muted);line-height:1.5;}
+.rec-lost[open]{padding-bottom:14px;}
+.rec-lost .btn{white-space:normal;width:100%;}
+body:not(.dark-mode) #forgot-screen .rec-lost .btn-d{color:#981b2d;background:var(--card);border-color:currentColor;}
+.gbox .gerr:empty{min-height:0;margin:0;}
+.gbox .gerr:not(:empty){margin:8px 0;}
 .rec-lost p{margin:6px 0 10px;}
 
 /* ── bottom dock (owner D3/D6/D11): the old gate-prefs pill below was      promoted into the shared .dock in css/mmgr.css - one canonical
@@ -223,16 +219,79 @@ header h1 .mark{color:var(--gold);}
 #om .mb,#snip-om .mb,#adm-cfm .mb,#pw-om .mb,#adm-conflict .mb,#codes-om .mb,#rc-om .mb{width:520px;max-width:100%;max-height:88vh;animation:mIn .25s cubic-bezier(.25,1,.5,1);}
 @keyframes mIn{from{opacity:0;transform:translateY(10px) scale(.98)}to{opacity:1;transform:none}}
 @media (prefers-reduced-motion:reduce){.mb{animation:none!important;}}
+#team-section{padding-top:22px!important;}
+#team-section .sub-head,.team-heading,#team-title{font-size:1.08rem;line-height:1.35;color:var(--text);}
+.team-heading{margin:26px 0 8px;}
+.team-note,#team-list,#team-person,#team-upsell,#team-error:not(:empty){font-size:.94rem;line-height:1.5;overflow-wrap:anywhere;color:var(--text-muted);margin:6px 0 14px;}
+#team-editor{margin:auto;width:min(500px,calc(100% - 28px));max-height:90dvh;background:var(--card);color:var(--text);border:1px solid var(--border);border-radius:20px;padding:22px;}
+#team-editor[open]{display:flex;flex-direction:column;}
+#team-editor .team-form{overflow-y:auto;min-height:0;padding:4px;scroll-padding:8px;}
+#team-editor .team-footer{flex-shrink:0;}
+@media(max-height:460px){#team-editor{padding:14px;}#team-editor #team-person{margin:2px 0;}#team-editor .team-footer{margin-top:6px;}}
+#team-editor #team-person{flex-shrink:0;max-height:12vh;overflow:auto;}
+#team-error:not(:empty){color:var(--text);border-left:3px solid var(--dot-red);padding-left:10px;}
+#codes-om .owner-note{font-size:.94rem;line-height:1.5;color:var(--text-muted);margin:14px 0;overflow-wrap:anywhere;}
+#codes-om .mbody select{max-width:100%;}
+#team-editor::backdrop{background:rgba(0,0,0,.68);}
+.team-form>label{display:block;color:var(--text);font-size:.94rem;font-weight:600;margin:14px 0 6px;}
+.team-form input[type=email],.team-form select{display:block;width:100%;min-height:44px;font:inherit;font-size:1rem;border:1px solid var(--border);border-radius:10px;background:var(--tile-bg);padding:10px 12px;color:var(--text);}
+.team-options:not([hidden]){display:grid;grid-template-columns:repeat(auto-fit,minmax(min(165px,100%),1fr));margin:8px 0 16px;gap:4px;}
+.team-options label{display:flex;align-items:center;gap:10px;padding:8px;min-height:42px;background:var(--tile-bg);border-radius:8px;font-size:.94rem;color:var(--text);cursor:pointer;}
+.team-options input{width:17px;height:17px;accent-color:var(--text);}
+.team-person-row{padding:16px 0;border-top:1px solid var(--border);}
+.team-person-row strong{display:block;color:var(--text);}
+.team-actions,.team-footer{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px;}
+.team-footer{justify-content:flex-end;}
+#team-section .btn,#team-editor .btn{min-height:42px;font-size:.92rem;}
+#team-section .btn-g,#team-editor .btn-g{background:var(--text-heading);color:var(--canvas);border-color:transparent;}
+#team-editor :focus-visible,#team-section :focus-visible{outline:2px solid var(--text);outline-offset:2px;}
+#team-error:empty{display:none;}
+#adm-cfm{z-index:2200;}
+#adm-cfm-msg{overflow-wrap:anywhere;line-height:1.55;font-size:1rem;color:var(--text);}
+#adm-cfm .mf{flex-wrap:wrap;}
+#snip-text{display:block;box-sizing:border-box;width:100%;padding:12px;font:inherit;font-size:1rem;line-height:1.5;color:var(--text);background:var(--tile-bg);resize:vertical;margin-top:8px;}
+#link-result:not(:empty){margin-top:12px;}
+#link-project,#import-list li{overflow-wrap:anywhere;font-weight:600;}
+#import-review{margin:auto;width:min(450px,calc(100% - 32px));max-height:90dvh;padding:22px;border-radius:18px;border:1px solid var(--border);background:var(--card);color:var(--text);}
+#import-review::backdrop{background:rgba(0,0,0,.68);}
+#import-title,#link-project{font-size:1.14rem;}
+#import-list{list-style:none;padding:0;max-height:32vh;overflow:auto;}
+#import-list li{border-top:1px solid var(--border);padding:12px 0;}
+.share-note{font-size:.96rem;line-height:1.55;color:var(--text-muted);overflow-wrap:anywhere;margin:10px 0 18px;}
+.import-buttons{display:flex;gap:10px;justify-content:flex-end;}
+.import-buttons .btn{min-height:44px;}
+#import-add{background:var(--text-heading);color:var(--canvas);border-color:transparent;}
+#import-add[hidden]{display:none;}
 .pw-box{width:420px;max-width:100%;}
+#pw-om .pw-note{font-size:.94rem;line-height:1.5;color:var(--text-muted);margin:0 0 20px;}
+#pw-om .pw-wrap input{padding-right:46px;}
+#pw-om .pw-eye{bottom:1px;color:var(--text-muted);}
+#pw-om .mf .btn{min-width:90px;}
+#pw-om .field:last-of-type{margin-bottom:0;}
 
 /* ── form fields (admin-only component set) ── */
-.field{margin-bottom:14px;}
-.field label{display:block;font-size:.72rem;color:var(--slate);margin-bottom:5px;font-weight:600;}
+.field{margin-bottom:20px;}
+.field label{display:block;font-size:.9rem;color:var(--text);margin-bottom:7px;font-weight:600;}
 .field input,.field select,.field textarea{width:100%;background:var(--tile-bg);border:1px solid var(--border);
-  border-radius:6px;color:var(--text);font-size:.82rem;padding:9px 10px;font-family:inherit;outline:none;transition:border-color .15s;}
+  border-radius:6px;color:var(--text);font-size:1rem;padding:11px 10px;font-family:inherit;outline:none;transition:border-color .15s;}
 .field input:focus,.field select:focus,.field textarea:focus{border-color:var(--gold);box-shadow:0 0 0 3px rgba(245,158,11,.1);}
 .field textarea{resize:vertical;min-height:60px;}
-.field .hint{font-size:.68rem;color:var(--slate);margin-top:4px;}
+.field .hint{font-size:.875rem;color:var(--text-muted);margin-top:7px;line-height:1.5;overflow-wrap:anywhere;}
+#om .mb{width:620px;}
+.pf-error:not(:empty){margin-top:8px;padding-left:10px;border-left:3px solid var(--dot-red);color:var(--text);font-size:.94rem;line-height:1.5;}
+#om .mbody{scroll-padding-block:20px;}
+#om .code-row input{min-width:0;letter-spacing:.035em;}
+#om .where-opt .t-mut{color:var(--text-muted);line-height:1.5;}
+#om .where-opt:has(input:checked){box-shadow:none;}
+#om .where-opt:focus-within,#pf-advanced summary:focus-visible{outline:2px solid var(--text);outline-offset:3px;}
+#pf-advanced{border-top:1px solid var(--border);}
+#pf-advanced summary{padding:16px 0;cursor:pointer;font-size:.95rem;font-weight:600;}
+#om .mbody .sub-head{font-size:1rem;margin:24px 0 14px;border-top:1px solid var(--border);padding-top:18px;}
+@media(max-width:560px){
+  #om .code-row{flex-wrap:wrap;}
+  #om .code-row input{flex:1 0 100%;}
+  #om .code-row .btn{flex:1;white-space:normal;}
+}
 .code-row{display:flex;gap:8px;}
 .code-row input{font-family:ui-monospace,monospace;letter-spacing:.1em;}
 /* "Where does it live?" choice (owner 2026-11-10): two bordered radio cards,
@@ -242,8 +301,8 @@ header h1 .mark{color:var(--gold);}
   border:1px solid var(--border);border-radius:10px;background:var(--tile-bg);cursor:pointer;
   font-weight:400;color:var(--text);transition:border-color var(--tr),box-shadow var(--tr);}
 .field .where-opt input{width:auto;margin:3px 0 0;flex:0 0 auto;accent-color:var(--gold);}
-.where-opt b{display:block;font-size:.8rem;font-weight:700;color:var(--text);}
-.where-opt .t-mut{display:block;font-size:.68rem;line-height:1.4;margin-top:2px;color:var(--slate);}
+.where-opt b{display:block;font-size:.94rem;font-weight:700;color:var(--text);}
+.where-opt .t-mut{display:block;font-size:.875rem;line-height:1.4;margin-top:2px;color:var(--slate);}
 .where-opt:has(input:checked){border-color:var(--gold);box-shadow:0 0 0 3px rgba(245,158,11,.12);}
 .where-opt:focus-within{border-color:var(--gold);}
 @media(max-width:560px){.where-row{grid-template-columns:1fr;}}
@@ -291,17 +350,17 @@ pre.snippet{background:var(--tile-bg);border:1px solid var(--border);border-radi
 <!-- ═══ GATE: first-run password setup ═══ -->
 <div class="gatewrap" id="setup-screen">
   <form class="gbox" id="setup-form" novalidate>
-    <div class="icon"><svg class="ico" aria-hidden="true"><use href="css/mmgr-icons.svg#i-tool"></use></svg></div>
+    <a class="gate-back" href="/app"><svg class="ico" aria-hidden="true"><use href="css/mmgr-icons.svg#i-arrow-left"></use></svg> Back to Projects</a>
     <h1>Set Up Admin Access</h1>
-    <p>Choose an admin password. It stays on this device.</p>
-    <label class="sr-only" for="setup-pass1">New admin password</label>
+    <p>Choose a password for Settings on this device. Each project has its own access controls.</p>
+    <label class="gate-label" for="setup-pass1">New admin password</label>
     <span class="pw-wrap">
-      <input id="setup-pass1" type="password" placeholder="New admin password (min 8 characters)" autocomplete="new-password">
+      <input id="setup-pass1" type="password" placeholder="At least 8 characters" autocomplete="new-password">
       <button type="button" class="pw-eye" data-action="tglPwVis" data-target="setup-pass1" aria-pressed="false" aria-controls="setup-pass1"><svg class="ico" aria-hidden="true"><use href="css/mmgr-icons.svg#i-eye"></use></svg><span class="sr-only">Show password</span></button>
     </span>
-    <label class="sr-only" for="setup-pass2">Confirm password</label>
+    <label class="gate-label" for="setup-pass2">Confirm password</label>
     <span class="pw-wrap">
-      <input id="setup-pass2" type="password" placeholder="Confirm password" autocomplete="new-password">
+      <input id="setup-pass2" type="password" autocomplete="new-password">
       <button type="button" class="pw-eye" data-action="tglPwVis" data-target="setup-pass2" aria-pressed="false" aria-controls="setup-pass2"><svg class="ico" aria-hidden="true"><use href="css/mmgr-icons.svg#i-eye"></use></svg><span class="sr-only">Show password</span></button>
     </span>
     <div class="gerr" id="setup-err" role="alert"></div>
@@ -311,7 +370,7 @@ pre.snippet{background:var(--tile-bg);border:1px solid var(--border);border-radi
          the session restore reports signed-in (initGate + mmgr:user-changed). -->
     <div class="rc-divider" id="setup-restore-divider" hidden>or restore access</div>
     <div id="setup-restore" hidden>
-      <label class="sr-only" for="setup-restore-code">Admin panel code</label>
+      <label class="gate-label" for="setup-restore-code">Admin panel code</label>
       <span class="pw-wrap">
         <input id="setup-restore-code" type="password" placeholder="Enter my Admin panel code" autocomplete="off">
         <button type="button" class="pw-eye" data-action="tglPwVis" data-target="setup-restore-code" aria-pressed="false" aria-controls="setup-restore-code"><svg class="ico" aria-hidden="true"><use href="css/mmgr-icons.svg#i-eye"></use></svg><span class="sr-only">Show password</span></button>
@@ -331,12 +390,12 @@ pre.snippet{background:var(--tile-bg);border:1px solid var(--border);border-radi
 <!-- ═══ GATE: returning login ═══ -->
 <div class="gatewrap hidden" id="login-screen">
   <form class="gbox" id="login-form" novalidate>
-    <div class="icon"><svg class="ico" aria-hidden="true"><use href="css/mmgr-icons.svg#i-lock"></use></svg> </div>
+    <a class="gate-back" href="/app"><svg class="ico" aria-hidden="true"><use href="css/mmgr-icons.svg#i-arrow-left"></use></svg> Back to Projects</a>
     <h1>Settings</h1>
-    <p>Enter this device's settings password to open your projects and backup.</p>
-    <label class="sr-only" for="login-pass">Admin password</label>
+    <p>Enter your admin password to manage projects and backups on this device.</p>
+    <label class="gate-label" for="login-pass">Admin password</label>
     <span class="pw-wrap">
-      <input id="login-pass" type="password" placeholder="Admin password" autocomplete="current-password">
+      <input id="login-pass" type="password" autocomplete="current-password">
       <button type="button" class="pw-eye" data-action="tglPwVis" data-target="login-pass" aria-pressed="false" aria-controls="login-pass"><svg class="ico" aria-hidden="true"><use href="css/mmgr-icons.svg#i-eye"></use></svg><span class="sr-only">Show password</span></button>
     </span>
     <div class="gerr" id="login-err" role="alert"></div>
@@ -350,13 +409,14 @@ pre.snippet{background:var(--tile-bg);border:1px solid var(--border);border-radi
   <div class="gbox">
     <div class="icon"><svg class="ico" aria-hidden="true"><use href="css/mmgr-icons.svg#i-shield"></use></svg></div>
     <h1>Recover Admin Access</h1>
+    <p>Reset the Settings password for this device. This does not restore a project or change its access codes.</p>
 
     <!-- STEP: enter the device recovery code (Tier B, primary) -->
     <div id="forgot-step-code">
       <div class="rec-lock-note" id="rec-lock-note" hidden><svg class="ico" aria-hidden="true" style="width:15px;height:15px;flex:none;margin-top:1px"><use href="css/mmgr-icons.svg#i-alert-triangle"></use></svg><span id="rec-lock-text"></span></div>
       <div class="field">
         <label for="rec-code">Recovery code</label>
-        <input id="rec-code" type="text" autocomplete="off" spellcheck="false" autocapitalize="characters" placeholder="Enter your 24-character recovery code">
+        <input id="rec-code" type="text" autocomplete="off" spellcheck="false" autocapitalize="characters" placeholder="24-character code">
         <p class="gbox-sub" style="margin:6px 0 0">Enter the code you saved when you set up the admin password. A successful recovery sets a new password and shows a fresh code.</p>
       </div>
       <div class="gerr" id="rec-err" role="alert"></div>
@@ -387,16 +447,16 @@ pre.snippet{background:var(--tile-bg);border:1px solid var(--border);border-radi
     <div id="forgot-step-set" class="hidden">
       <div class="gbox-sub" id="rec-set-copy" style="margin-top:2px"></div>
       <div class="field">
-        <label class="sr-only" for="rec-new1">New admin password</label>
+        <label class="gate-label" for="rec-new1">New admin password</label>
         <span class="pw-wrap">
-          <input id="rec-new1" type="password" placeholder="New admin password (min 8 characters)" autocomplete="new-password">
+          <input id="rec-new1" type="password" placeholder="At least 8 characters" autocomplete="new-password">
           <button type="button" class="pw-eye" data-action="tglPwVis" data-target="rec-new1" aria-pressed="false" aria-controls="rec-new1"><svg class="ico" aria-hidden="true"><use href="css/mmgr-icons.svg#i-eye"></use></svg><span class="sr-only">Show password</span></button>
         </span>
       </div>
       <div class="field">
-        <label class="sr-only" for="rec-new2">Confirm new admin password</label>
+        <label class="gate-label" for="rec-new2">Confirm new admin password</label>
         <span class="pw-wrap">
-          <input id="rec-new2" type="password" placeholder="Confirm password" autocomplete="new-password">
+          <input id="rec-new2" type="password" autocomplete="new-password">
           <button type="button" class="pw-eye" data-action="tglPwVis" data-target="rec-new2" aria-pressed="false" aria-controls="rec-new2"><svg class="ico" aria-hidden="true"><use href="css/mmgr-icons.svg#i-eye"></use></svg><span class="sr-only">Show password</span></button>
         </span>
       </div>
@@ -697,7 +757,7 @@ pre.snippet{background:var(--tile-bg);border:1px solid var(--border);border-radi
         <div class="dock dock-inline" role="group" aria-label="Appearance controls">
           <div class="rail-ctl-row">
             <svg class="ico" aria-hidden="true"><use href="css/mmgr-icons.svg#i-moon"></use></svg>
-            <span class="rail-ctl-row"><svg class="ico" aria-hidden="true"><use href="css/mmgr-icons.svg#i-moon"></use></svg><label class="sr-only" for="theme-select">Theme</label><select id="theme-select" class="theme-select" aria-label="Theme mode"><option value="light">Light</option><option value="dark">Dark</option><option value="system">System</option><option value="cyan">Cyan</option><option value="magenta">Magenta</option></select></span>
+            <span class="rail-ctl-row"><svg class="ico" aria-hidden="true"><use href="css/mmgr-icons.svg#i-moon"></use></svg><label class="sr-only" for="theme-select">Theme</label><select id="theme-select" class="theme-select" aria-label="Theme mode"><option value="light">Light</option><option value="dark">Dark</option><option value="system">System</option></select></span>
           </div>
           <span class="rail-ctl-row"><svg class="ico" aria-hidden="true"><use href="css/mmgr-icons.svg#i-zap"></use></svg> Performance Mode <label class="tgl"><input type="checkbox" id="perf-tgl" data-action="tglPerfMode" aria-label="Performance Mode: lighter UI effects" checked><span class="tsl"></span></label></span>
         </div>
@@ -732,17 +792,18 @@ pre.snippet{background:var(--tile-bg);border:1px solid var(--border);border-radi
   </div>
 </div>
 
-<div id="om">
+<div id="om" role="dialog" aria-modal="true" aria-labelledby="pm-title">
   <div class="mb">
-    <div class="mh"><span class="mt" id="pm-title">Add Project</span><button class="dc" data-action="closeProjectModal" aria-label="Close add-project dialog"><svg class="ico" aria-hidden="true"><use href="css/mmgr-icons.svg#i-x"></use></svg> </button></div>
+    <div class="mh"><span class="mt" id="pm-title">Add Project</span><button class="dc" data-action="closeProjectModal" aria-label="Close project settings"><svg class="ico" aria-hidden="true"><use href="css/mmgr-icons.svg#i-x"></use></svg> </button></div>
     <div class="mbody">
       <div class="field">
-        <label for="pf-title">Project Title</label>
-        <input id="pf-title" type="text" placeholder="e.g. Riverside Tower Renovation" data-action="syncSlug">
+        <label for="pf-title">Project title</label>
+        <input id="pf-title" aria-describedby="pf-title-error" required type="text" placeholder="e.g. Riverside Tower Renovation" data-action="syncSlug">
+        <div class="pf-error" id="pf-title-error" role="alert"></div>
       </div>
       <div class="field">
-        <label for="pf-desc">Description <span class="t-mut">(shown on the dashboard card)</span></label>
-        <textarea id="pf-desc" placeholder="One or two sentences a client would recognize their project by."></textarea>
+        <label for="pf-desc">Description</label>
+        <textarea id="pf-desc" placeholder="Brief description for the project card"></textarea>
       </div>
       <div class="field">
         <label for="pf-status">Status</label>
@@ -759,33 +820,23 @@ pre.snippet{background:var(--tile-bg);border:1px solid var(--border);border-radi
            the launcher card arrives with a band and a status like every other
            card instead of appearing only after a second, separate step. -->
       <div class="field" id="pf-where-field">
-        <label>Where does it live?</label>
-        <div class="where-row" role="radiogroup" aria-label="Where does it live?">
+        <label id="pf-storage-label">Save project to</label>
+        <div class="where-row" role="radiogroup" aria-labelledby="pf-storage-label">
           <label class="where-opt">
             <input type="radio" name="pf-where" id="pf-where-device" value="device" checked>
-            <span><b>This device</b><span class="t-mut">Offline first. You can publish it to the cloud later.</span></span>
+            <span><b>This device</b><span class="t-mut">Work offline and publish later.</span></span>
           </label>
           <label class="where-opt">
             <input type="radio" name="pf-where" id="pf-where-cloud" value="cloud">
-            <span><b>Cloud</b><span class="t-mut">Saved here and in your account, available on every device.</span></span>
+            <span><b>Cloud</b><span class="t-mut">Sync across devices with your account.</span></span>
           </label>
         </div>
-        <div class="hint">Choosing Cloud links the project and pushes its first snapshot as part of this save.</div>
       </div>
-      <div class="field">
-        <label for="pf-id">Project ID <span class="t-mut">(url-safe, unique; auto-filled from title)</span></label>
-        <input id="pf-id" type="text" placeholder="riverside-tower" data-action="pfIdManual">
-        <div class="hint">Used in the file path and to keep this project's saved data separate from others. Avoid changing it once you've shared a code, or treat it as a new project.</div>
-      </div>
-      <div class="field">
-        <label for="pf-file">Project File <span class="t-mut">(relative path to the project page)</span></label>
-        <input id="pf-file" type="text" placeholder="project.html?id=riverside-tower">
-        <div class="hint">Used as the link on the public dashboard. Defaults to <code>project.html?id=&lt;id&gt;</code>. Change it only if you host per-project pages elsewhere.</div>
-      </div>
+      <h3 class="sub-head">Project access</h3>
       <div class="field">
         <label for="pf-code">Access Code</label>
         <div class="code-row">
-          <input id="pf-code" type="text" maxlength="16" placeholder="Click Generate">
+          <input id="pf-code" aria-describedby="pf-code-error pf-code-hint" required type="text" maxlength="16" placeholder="Enter code">
           <select id="pf-codelen" aria-label="Access code length" style="width:auto">
             <option value="8">8 chars</option>
             <option value="10" selected>10 chars</option>
@@ -793,12 +844,13 @@ pre.snippet{background:var(--tile-bg);border:1px solid var(--border);border-radi
           </select>
           <button class="btn btn-n btn-s" type="button" data-action="generateCodeIntoForm"><svg class="ico" aria-hidden="true"><use href="css/mmgr-icons.svg#i-dice"></use></svg> Generate</button>
         </div>
-        <div class="hint" id="pf-code-hint">This is the code you'll share with the client. It's only ever stored in plaintext on this device. Write it down somewhere safe.</div>
+        <div class="pf-error" id="pf-code-error" role="alert"></div>
+        <div class="hint" id="pf-code-hint">Keep this code private. It grants editing access and is stored on this device.</div>
       </div>
       <div class="field">
-        <label for="pf-rocode">View-Only Code <span class="t-mut">(optional; opens the project read-only)</span></label>
+        <label for="pf-rocode">View-only code <span class="t-mut">(optional)</span></label>
         <div class="code-row">
-          <input id="pf-rocode" type="text" maxlength="16" placeholder="Leave blank to disable view-only access">
+          <input id="pf-rocode" type="text" maxlength="16" placeholder="Optional code">
           <select id="pf-rocodelen" aria-label="View-only code length" style="width:auto">
             <option value="8">8 chars</option>
             <option value="10" selected>10 chars</option>
@@ -806,8 +858,21 @@ pre.snippet{background:var(--tile-bg);border:1px solid var(--border);border-radi
           </select>
           <button class="btn btn-n btn-s" type="button" data-action="generateRoCodeIntoForm"><svg class="ico" aria-hidden="true"><use href="css/mmgr-icons.svg#i-dice"></use></svg> Generate</button>
         </div>
-        <div class="hint">Holders of this code can view the project but cannot edit anything (ACTION-PLAN 4.1). Leave blank to require the full code for all access.</div>
+        <div class="hint">Allows viewing without editing. Leave blank to disable this code.</div>
       </div>
+      <details id="pf-advanced">
+        <summary>Project ID and file path</summary>
+        <div class="field">
+          <label for="pf-id">Project ID</label>
+          <input id="pf-id" type="text" placeholder="riverside-tower" data-action="pfIdManual">
+          <div class="hint">The title supplies a unique ID for new projects. Changing it can separate a project from its saved data.</div>
+        </div>
+        <div class="field">
+          <label for="pf-file">Project File</label>
+          <input id="pf-file" type="text" placeholder="project.html?id=riverside-tower">
+          <div class="hint">Leave blank to use the standard project link. Enter a relative path only for a custom project page.</div>
+        </div>
+      </details>
     </div>
     <div class="mf">
       <button class="btn btn-n" data-action="closeProjectModal">Cancel</button>
@@ -821,11 +886,12 @@ pre.snippet{background:var(--tile-bg);border:1px solid var(--border);border-radi
      codes without leaving the admin panel. The project's stored owner
      code (cloudOwnerCode) authenticates , the same credential
      updateCloudSnapshot uses. A created code is shown EXACTLY ONCE. -->
-<div id="codes-om">
+<div id="codes-om" role="dialog" aria-labelledby="codes-om-title">
   <div class="mb">
     <div class="mh"><span class="mt"><svg class="ico" aria-hidden="true"><use href="css/mmgr-icons.svg#i-lock"></use></svg> <span id="codes-om-title">Codes</span></span><button class="dc" data-action="closeCodesModal" aria-label="Close codes dialog"><svg class="ico" aria-hidden="true"><use href="css/mmgr-icons.svg#i-x"></use></svg> </button></div>
     <div class="mbody">
-      <p style="font-size:.76rem;color:var(--slate);margin:0 0 10px;line-height:1.5">Owner code: <code class="code-box" id="codes-om-owner"></code>. Anyone with it opens the project as owner on any device.</p>
+      <button type="button" class="btn btn-n" data-action="jumpToTeam">Manage team</button>
+      <p class="owner-note">Owner code: <code class="code-box" id="codes-om-owner"></code>. Anyone with it opens the project as owner on any device.</p>
       <div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:8px">
         <input id="codes-label" type="text" maxlength="60" placeholder="Label, e.g. Site Super , Riverside" aria-label="Code label" style="flex:1;min-width:180px" autocomplete="off">
         <select id="codes-role" aria-label="Code role" style="width:auto"><option value="editor">Editor (can edit the sections below)</option><option value="view">Viewer (read-only, can see them)</option></select>
@@ -857,17 +923,19 @@ pre.snippet{background:var(--tile-bg);border:1px solid var(--border);border-radi
            sub-section reacts to the 402 member_limit upsell. -->
       <div style="border-top:1px solid var(--border);margin-top:12px;padding-top:12px" id="team-section">
         <div class="sub-head"><svg class="ico" aria-hidden="true" style="width:14px;height:14px"><use href="css/mmgr-icons.svg#i-users"></use></svg> Named Team Members</div>
-        <p class="t-note">Invite any email address and give it a role. The invitation appears in that person's notifications when they sign in, so no account has to exist first and email is optional. Code sharing above keeps working alongside these roles.</p>
-        <div id="team-upsell" hidden role="status" style="border:1px solid var(--gold);background:rgba(var(--gold-rgb),.1);border-radius:var(--radius);padding:8px 10px;margin:0 0 10px;font-size:.76rem"></div>
-        <div id="team-invite-row" style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:8px">
-          <input id="team-invite-email" type="email" maxlength="160" placeholder="name@example.com" style="flex:1;min-width:180px" autocomplete="off" aria-label="Team member email address">
-          <select id="team-invite-role" style="width:auto" aria-label="Team member role"><option value="manager">Manager</option><option value="supervisor">Supervisor</option><option value="contractor">Contractor</option><option value="client">Client</option></select>
-          <button class="btn btn-g btn-s" data-action="teamInvite"><svg class="ico" aria-hidden="true"><use href="css/mmgr-icons.svg#i-plus"></use></svg> Invite</button>
-          <select id="team-update-role" style="width:auto;display:none" aria-label="Update role"><option value="manager">Manager</option><option value="supervisor">Supervisor</option><option value="contractor">Contractor</option><option value="client">Client</option></select>
+        <p class="team-note">Invitations appear in the recipient’s notifications when they sign in. Project codes still work separately.</p>
+        <div id="team-upsell" hidden role="status"></div>
+        <div id="team-invite-row" class="team-form">
+          <label for="team-invite-email">Email address</label>
+          <input id="team-invite-email" type="email" maxlength="160" placeholder="name@example.com" autocomplete="off">
+          <label for="team-invite-role">Project role</label>
+          <select id="team-invite-role" aria-describedby="team-invite-note"><option value="manager">Manager</option><option value="supervisor">Supervisor</option><option value="contractor">Contractor</option><option value="client">Client</option></select>
+          <p class="team-note" id="team-invite-note"></p>
+          <div id="team-scope" class="team-options" hidden></div>
+          <button class="btn btn-g" data-action="teamInvite">Send invitation</button>
         </div>
-        <div class="t-xs lh18 mb8" id="team-scope" hidden></div>
-        <div class="t-xs" id="team-list">Loading team…</div>
-        <div id="team-update-scope" hidden style="margin-top:6px"></div>
+        <h3 class="team-heading">People and invitations</h3>
+        <div id="team-list" aria-live="polite">Loading team…</div>
       </div>
       <!-- C23: Shared Resource Pool (Phase 6) -->
       <div style="border-top:1px solid var(--border);margin-top:12px;padding-top:12px">
@@ -885,26 +953,55 @@ pre.snippet{background:var(--tile-bg);border:1px solid var(--border);border-radi
   </div>
 </div>
 
+<dialog id="team-editor" aria-labelledby="team-title">
+  <h2 id="team-title">Edit team member</h2>
+  <p id="team-person"></p>
+  <div class="team-form">
+    <label for="team-update-role">Project role</label>
+    <select id="team-update-role" aria-describedby="team-update-note"><option value="manager">Manager</option><option value="supervisor">Supervisor</option><option value="contractor">Contractor</option><option value="client">Client</option></select>
+    <p class="team-note" id="team-update-note"></p>
+    <div id="team-update-scope" class="team-options" hidden></div>
+    <p id="team-error" role="alert"></p>
+  </div>
+  <div class="team-footer">
+    <button class="btn btn-n" type="button" id="team-cancel">Cancel</button>
+    <button class="btn btn-g" type="button" id="team-save">Save changes</button>
+  </div>
+</dialog>
+
+<dialog id="import-review" aria-labelledby="import-title">
+  <form method="dialog">
+    <h2 id="import-title">Review import</h2>
+    <p class="share-note" id="import-source"></p>
+    <ul id="import-list"></ul>
+    <p class="share-note" id="import-summary"></p>
+    <div class="import-buttons">
+      <button class="btn btn-n" value="cancel" autofocus>Cancel</button>
+      <button class="btn btn-g" value="add" id="import-add">Import</button>
+    </div>
+  </form>
+</dialog>
+
 <!-- ═══ Access URL modal ═══ -->
-<div id="snip-om">
+<div id="snip-om" role="dialog" aria-labelledby="link-title" aria-modal="true">
   <div class="mb">
-    <div class="mh"><span class="mt"><svg class="ico" aria-hidden="true"><use href="css/mmgr-icons.svg#i-clipboard"></use></svg> Access URL</span><button class="dc" data-action="closeSnippetModal" aria-label="Close access URL dialog"><svg class="ico" aria-hidden="true"><use href="css/mmgr-icons.svg#i-x"></use></svg> </button></div>
+    <div class="mh"><span class="mt"><svg class="ico" aria-hidden="true"><use href="css/mmgr-icons.svg#i-clipboard"></use></svg> <span id="link-title">Project link</span></span><button class="dc" data-action="closeSnippetModal" aria-label="Close access URL dialog"><svg class="ico" aria-hidden="true"><use href="css/mmgr-icons.svg#i-x"></use></svg> </button></div>
     <div class="mbody">
-      <p class="t-body mb12 lh15">
-        This is the direct URL for this project. Share it with the project team.<br>
-        The access code is the project's short code.
-      </p>
-      <pre class="snippet" id="snip-text"></pre>
+      <h3 id="link-project"></h3>
+      <p class="share-note">Share this link with your team. Send access codes separately and keep your owner code private.</p>
+      <label for="snip-text">Project link</label>
+      <textarea readonly class="snippet" id="snip-text" rows="3"></textarea>
+      <p id="link-result" role="status"></p>
     </div>
     <div class="mf">
       <button class="btn btn-n" data-action="closeSnippetModal">Close</button>
-      <button class="btn btn-g" data-action="copySnippet"><svg class="ico" aria-hidden="true"><use href="css/mmgr-icons.svg#i-clipboard"></use></svg> Copy to Clipboard</button>
+      <button class="btn btn-g" data-action="copySnippet"><svg class="ico" aria-hidden="true"><use href="css/mmgr-icons.svg#i-clipboard"></use></svg> Copy link</button>
     </div>
   </div>
 </div>
 
 <!-- ═══ Confirm modal (replaces native confirm() , same standard as the project viewer) ═══ -->
-<div id="adm-cfm">
+<div id="adm-cfm" role="alertdialog" aria-labelledby="adm-cfm-title" aria-describedby="adm-cfm-msg" aria-modal="true">
   <div class="mb">
     <div class="mh"><span class="mt" id="adm-cfm-title">Confirm</span><button class="dc" data-action="admCfmCancel" aria-label="Close confirm dialog"><svg class="ico" aria-hidden="true"><use href="css/mmgr-icons.svg#i-x"></use></svg> </button></div>
     <div class="mbody">
@@ -918,27 +1015,37 @@ pre.snippet{background:var(--tile-bg);border:1px solid var(--border);border-radi
 </div>
 
 <!-- ═══ Password change modal (replaces native prompt()) ═══ -->
-<div id="pw-om">
+<div id="pw-om" role="dialog" aria-modal="true" aria-labelledby="pw-heading">
   <div class="mb pw-box">
-    <div class="mh"><span class="mt"><svg class="ico" aria-hidden="true"><use href="css/mmgr-icons.svg#i-lock"></use></svg> Change Admin Password</span><button class="dc" data-action="closePwModal" aria-label="Close change-password dialog"><svg class="ico" aria-hidden="true"><use href="css/mmgr-icons.svg#i-x"></use></svg> </button></div>
+    <div class="mh"><span class="mt" id="pw-heading"><svg class="ico" aria-hidden="true"><use href="css/mmgr-icons.svg#i-lock"></use></svg> Change admin password</span><button class="dc" data-action="closePwModal" aria-label="Close change-password dialog"><svg class="ico" aria-hidden="true"><use href="css/mmgr-icons.svg#i-x"></use></svg> </button></div>
     <div class="mbody">
+      <p class="pw-note">This changes how you unlock Settings. Your project access codes stay the same.</p>
       <div class="field">
         <label for="pw-current">Current password</label>
-        <input id="pw-current" type="password" autocomplete="current-password">
+        <span class="pw-wrap">
+          <input id="pw-current" type="password" autocomplete="current-password">
+          <button type="button" class="pw-eye" data-action="tglPwVis" data-target="pw-current" aria-pressed="false" aria-controls="pw-current"><svg class="ico" aria-hidden="true"><use href="css/mmgr-icons.svg#i-eye"></use></svg><span class="sr-only">Show password</span></button>
+        </span>
       </div>
       <div class="field">
-        <label for="pw-new">New password <span class="t-mut">(min 8 characters)</span></label>
-        <input id="pw-new" type="password" autocomplete="new-password">
+        <label for="pw-new">New password</label>
+        <span class="pw-wrap">
+          <input id="pw-new" placeholder="At least 8 characters" type="password" autocomplete="new-password">
+          <button type="button" class="pw-eye" data-action="tglPwVis" data-target="pw-new" aria-pressed="false" aria-controls="pw-new"><svg class="ico" aria-hidden="true"><use href="css/mmgr-icons.svg#i-eye"></use></svg><span class="sr-only">Show password</span></button>
+        </span>
       </div>
       <div class="field">
         <label for="pw-new2">Confirm new password</label>
-        <input id="pw-new2" type="password" autocomplete="new-password">
+        <span class="pw-wrap">
+          <input id="pw-new2" type="password" autocomplete="new-password">
+          <button type="button" class="pw-eye" data-action="tglPwVis" data-target="pw-new2" aria-pressed="false" aria-controls="pw-new2"><svg class="ico" aria-hidden="true"><use href="css/mmgr-icons.svg#i-eye"></use></svg><span class="sr-only">Show password</span></button>
+        </span>
       </div>
-      <div class="gerr" id="pw-err"></div>
+      <div class="pf-error" role="alert" id="pw-err"></div>
     </div>
     <div class="mf">
       <button class="btn btn-n" data-action="closePwModal">Cancel</button>
-      <button class="btn btn-g" data-action="submitPasswordChange">Change Password</button>
+      <button class="btn btn-g" data-action="submitPasswordChange">Save</button>
     </div>
   </div>
 </div>
@@ -1772,7 +1879,9 @@ document.addEventListener('mmgr:google-signed-out', function(){
 /* Replace the native prompt()/confirm() calls with the same custom-modal
    standard the project viewer uses. */
 let _admCfmCb = null;
+let confirmOpener, confirmParent;
 function admConfirm(opts){
+  confirmOpener = document.activeElement;
   _admCfmCb = (opts && opts.onOk) || null;
   document.getElementById('adm-cfm-title').textContent = (opts && opts.title) || 'Confirm';
   document.getElementById('adm-cfm-msg').textContent = (opts && opts.message) || '';
@@ -1782,29 +1891,29 @@ function admConfirm(opts){
   ok.classList.toggle('btn-g', !(opts && opts.danger));
   document.getElementById('adm-cfm-cancel').textContent = (opts && opts.cancelLabel) || 'Cancel';
   document.getElementById('adm-cfm').classList.add('show');
+  confirmParent = confirmOpener && confirmOpener.closest('#codes-om, #admin-app');
+  if (confirmParent) confirmParent.inert = true;
+  document.getElementById('adm-cfm-cancel').focus();
 }
 function admCfmOk(){
-  document.getElementById('adm-cfm').classList.remove('show');
   const cb = _admCfmCb;
-  _admCfmCb = null;
-  if (cb) cb(function(noAction){
-    if (noAction) return;
-    const roleSel = document.getElementById('team-update-role');
-    if (roleSel) roleSel.style.display = '';
-    const box = document.getElementById('team-update-scope');
-    if (box) box.style.display = '';
-  });
+  admCfmCancel();
+  if (cb) cb();
 }
 function admCfmCancel(){
+  if (!document.getElementById('adm-cfm').classList.contains('show')) return;
   document.getElementById('adm-cfm').classList.remove('show');
   _admCfmCb = null;
-  const roleSel = document.getElementById('team-update-role');
-  if (roleSel) roleSel.style.display = '';
-  const box = document.getElementById('team-update-scope');
-  if (box) box.style.display = '';
+  if (confirmParent) confirmParent.inert = false;
+  confirmParent = null;
+  if (confirmOpener && confirmOpener.isConnected) confirmOpener.focus();
+  confirmOpener = null;
 }
 
+let passwordOpener;
 function openPasswordModal(){
+  passwordOpener = document.activeElement;
+  document.getElementById('admin-app').inert = true;
   document.getElementById('pw-current').value = '';
   document.getElementById('pw-new').value = '';
   document.getElementById('pw-new2').value = '';
@@ -1813,17 +1922,30 @@ function openPasswordModal(){
   setTimeout(()=>document.getElementById('pw-current').focus(), 50);
 }
 function closePwModal(){
-  document.getElementById('pw-om').classList.remove('show');
+  const modal = document.getElementById('pw-om');
+  if (!modal.classList.contains('show')) return;
+  modal.classList.remove('show');
+  for (const input of modal.querySelectorAll('input')) input.value = '';
+  for (const button of modal.querySelectorAll('.pw-eye[aria-pressed="true"]')) tglPwVis(button);
+  document.getElementById('admin-app').inert = false;
+  if (passwordOpener && passwordOpener.isConnected) passwordOpener.focus();
+  passwordOpener = null;
 }
 async function submitPasswordChange(){
   const err = document.getElementById('pw-err');
+  function showError(id, text){
+    const field = document.getElementById(id);
+    field.closest('.field').appendChild(err);
+    err.textContent = text;
+    field.focus();
+  }
   const current = document.getElementById('pw-current').value;
   const next = document.getElementById('pw-new').value;
   const next2 = document.getElementById('pw-new2').value;
   const storedHash = localStorage.getItem('mmgr_admin_pass_hash');
-  if(await sha256(current) !== storedHash){ err.textContent = 'Incorrect current password.'; return; }
-  if(next.length < 8){ err.textContent = 'Use at least 8 characters.'; return; }
-  if(next !== next2){ err.textContent = 'New passwords do not match.'; return; }
+  if(await sha256(current) !== storedHash){ showError('pw-current', 'Incorrect current password.'); return; }
+  if(next.length < 8){ showError('pw-new', 'Use at least 8 characters.'); return; }
+  if(next !== next2){ showError('pw-new2', 'New passwords do not match.'); return; }
   localStorage.setItem('mmgr_admin_pass_hash', await sha256(next));
   closePwModal();
   toast('Admin password updated on this device.');
@@ -2436,17 +2558,40 @@ function regenerateCode(i){
    ============================================================ */
 let editingIndex = null;
 let slugManuallyEdited = false;
+let projectAutoPath = '';
 
+function projectFieldError(id, message){
+  const field = document.getElementById(id);
+  document.getElementById(id + '-error').textContent = message;
+  if (message) {
+    field.setAttribute('aria-invalid','true');
+    field.focus();
+    field.closest('.field').scrollIntoView({block:'center'});
+  } else {
+    field.removeAttribute('aria-invalid');
+  }
+}
+for (const id of ['pf-title','pf-code']) {
+  document.getElementById(id).addEventListener('input', () => projectFieldError(id, ''));
+}
+let projectOpener;
 function openProjectModal(index){
+  projectOpener = document.activeElement;
+  projectFieldError('pf-title', '');
+  projectFieldError('pf-code', '');
   editingIndex = (typeof index === 'number') ? index : null;
-  slugManuallyEdited = false;
   const isEdit = editingIndex !== null;
+  // Renaming an existing project must keep its saved data and custom path.
+  slugManuallyEdited = isEdit;
+  document.getElementById('pf-advanced').open = false;
+  document.querySelector('#om .mbody').scrollTop = 0;
   document.getElementById('pm-title').textContent = isEdit ? 'Edit Project' : 'Add Project';
   const p = isEdit ? projects[editingIndex] : {title:'',description:'',status:'active',id:'',file:'',code:''};
   document.getElementById('pf-title').value = p.title;
   document.getElementById('pf-desc').value = p.description;
   document.getElementById('pf-status').value = p.status;
   document.getElementById('pf-id').value = p.id;
+  projectAutoPath = `project.html?id=${p.id}`;
   document.getElementById('pf-file').value = p.file;
   document.getElementById('pf-code').value = p.code || '';
   document.getElementById('pf-rocode').value = p.roCode || '';
@@ -2460,10 +2605,15 @@ function openProjectModal(index){
   }
   // Manual slug edit flag is now driven by the pfIdManual data-action handler
   document.getElementById('om').classList.add('show');
+  document.getElementById('admin-app').inert = true;
   setTimeout(()=>document.getElementById('pf-title').focus(), 50);
 }
 function closeProjectModal(){
+  if (!document.getElementById('om').classList.contains('show')) return;
   document.getElementById('om').classList.remove('show');
+  document.getElementById('admin-app').inert = false;
+  if (projectOpener && projectOpener.isConnected) projectOpener.focus();
+  projectOpener = null;
   editingIndex = null;
 }
 function adminOpenProject(i){
@@ -2487,11 +2637,16 @@ function syncSlug(){
   // Unified file-path contract: every project page is project.html?id=<id>.
   // The dashboard navigates straight to this value, so it must be a working
   // relative URL, not a path to a file that may not exist.
-  document.getElementById('pf-file').value = `project.html?id=${base}`;
+  const file = document.getElementById('pf-file');
+  if (!file.value || file.value === projectAutoPath) {
+    projectAutoPath = `project.html?id=${base}`;
+    file.value = projectAutoPath;
+  }
 }
 function generateCodeIntoForm(){
   const len = parseInt(document.getElementById('pf-codelen').value, 10);
   document.getElementById('pf-code').value = generateCode(len);
+  projectFieldError('pf-code', '');
 }
 function generateRoCodeIntoForm(){
   const len = parseInt(document.getElementById('pf-rocodelen').value, 10);
@@ -2502,15 +2657,17 @@ async function saveProjectForm(){
   const desc  = document.getElementById('pf-desc').value.trim();
   const status = document.getElementById('pf-status').value;
   let id = slugify(document.getElementById('pf-id').value || title);
-  const file = document.getElementById('pf-file').value.trim() || `project.html?id=${id}`;
+  const path = document.getElementById('pf-file').value.trim();
+  const standardPath = !path || path === `project.html?id=${id}` || path === projectAutoPath;
   const code = document.getElementById('pf-code').value.trim();
 
-  if(!title){ toast('Give the project a title first.','error'); return; }
-  if(!code){ toast('Generate or enter an access code first.','error'); return; }
+  if(!title){ projectFieldError('pf-title', 'Enter a project title.'); return; }
+  if(!code){ projectFieldError('pf-code', 'Enter a code or choose Generate.'); return; }
 
   // enforce unique id, excluding the project currently being edited
   const clashes = projects.some((p,i)=> p.id===id && i!==editingIndex);
   if(clashes) id = uniqueSlug(id);
+  const file = standardPath ? `project.html?id=${id}` : path;
 
   const codeHash = await codeHashOf(code);
   const roCode = document.getElementById('pf-rocode').value.trim();
@@ -2575,7 +2732,9 @@ async function saveProjectForm(){
 /* ============================================================
    SETUP SNIPPET modal
    ============================================================ */
+let linkOpener;
 function openSnippetModal(i){
+  linkOpener = document.activeElement;
   const p = projects[i];
   // Resolve the project's stored `file` field (e.g. project.html?id=foo)
   // against this page so the shared URL always matches the dashboard link.
@@ -2583,14 +2742,32 @@ function openSnippetModal(i){
   let url;
   try { url = new URL(rel, window.location.href).href; }
   catch(e){ url = rel; }
-  document.getElementById('snip-text').textContent = url;
+  document.getElementById('link-project').textContent = p.title;
+  document.getElementById('link-result').textContent = '';
+  document.getElementById('snip-text').value = url;
+  document.getElementById('admin-app').inert = true;
   document.getElementById('snip-om').classList.add('show');
+  document.querySelector('#snip-om [data-action=copySnippet]').focus();
 }
-function closeSnippetModal(){ document.getElementById('snip-om').classList.remove('show'); }
-function copySnippet(){
-  navigator.clipboard.writeText(document.getElementById('snip-text').textContent)
-    .then(()=>toast('URL copied to clipboard.'))
-    .catch(()=>toast('Could not access clipboard. Select and copy manually.','error'));
+function closeSnippetModal(){
+  const modal = document.getElementById('snip-om');
+  if (!modal.classList.contains('show')) return;
+  modal.classList.remove('show');
+  document.getElementById('admin-app').inert = false;
+  if (linkOpener && linkOpener.isConnected) linkOpener.focus();
+  linkOpener = null;
+}
+async function copySnippet(){
+  const text = document.getElementById('snip-text');
+  const result = document.getElementById('link-result');
+  try {
+    await navigator.clipboard.writeText(text.value);
+    result.textContent = 'Link copied.';
+  } catch (error) {
+    text.focus();
+    text.select();
+    result.textContent = 'Link selected. Use Copy on your device.';
+  }
 }
 
 /* ============================================================
@@ -2664,8 +2841,8 @@ function importProjectParse(text, fileName){
     data = [data];
   }
   if (!Array.isArray(data) || !data.length){ toast('No project records found in that file.', 'error'); return; }
-  let added = 0;
-  const seen = {};
+  const incoming = [];
+  const seen = new Set();
   data.forEach(function(raw){
     if (!raw || typeof raw !== 'object') return;
     const isStateExport = raw.projectId && !raw.id;
@@ -2678,13 +2855,13 @@ function importProjectParse(text, fileName){
     const rawId = isStateExport ? String(raw.projectId) : String(raw.id || '');
     const id = slugify(rawId);
     const title = (isStateExport ? raw.projectName : raw.title) || '';
-    if (!id || !title){ return; }
+    if (!rawId.trim() || typeof title !== 'string' || !title.trim()){ return; }
     // Never duplicate an existing id , skip silently (keeps re-imports safe).
-    if (projects.some(function(p){ return p.id === id; }) || seen[id]) return;
-    seen[id] = true;
+    if (projects.some(function(p){ return p.id === id; }) || seen.has(id)) return;
+    seen.add(id);
     let code = raw.code || '';
     if (!code) code = generateCode(10);
-    projects.push({
+    incoming.push({
       id: id,
       title: title,
       description: raw.description || '',
@@ -2695,12 +2872,51 @@ function importProjectParse(text, fileName){
       roCode: raw.roCode || '',
       roCodeHash: raw.roCodeHash || null
     });
-    added++;
   });
-  if (!added){ toast('Nothing to import. Every record in that file already exists here.', 'warn'); return; }
-  saveProjects();
-  renderProjects();
-  toast('Imported ' + added + ' project(s). New codes were generated for records that had none.');
+  if (!incoming.length) {
+    toast('No new projects found. Check for duplicate IDs or missing names.', 'warn');
+    return;
+  }
+  const dialog = document.getElementById('import-review');
+  const list = document.getElementById('import-list');
+  list.replaceChildren();
+  const slots = Math.max(0, 8 - projects.length);
+  const fits = incoming.length <= slots;
+  document.getElementById('import-source').textContent = fileName + ' · ' + incoming.length + (incoming.length === 1 ? ' new project' : ' new projects');
+  for (const record of incoming.slice(0, 8)) {
+    const item = document.createElement('li');
+    item.textContent = record.title;
+    list.appendChild(item);
+  }
+  const skipped = data.length - incoming.length;
+  document.getElementById('import-summary').textContent = fits
+    ? (skipped ? skipped + (skipped === 1 ? ' duplicate or incomplete record skipped. ' : ' duplicate or incomplete records skipped. ') : '') +
+      'Adds project listings to this device. Existing projects stay unchanged. This does not restore workspace data.'
+    : 'Only ' + slots + ' of 8 slots available. Choose a smaller file or free space first.';
+  document.getElementById('import-add').hidden = !fits;
+  dialog.returnValue = 'cancel';
+  dialog.onclose = function(){
+    dialog.onclose = null;
+    if (!fits || dialog.returnValue !== 'add') return;
+    if (projects.length + incoming.length > 8 || projects.some(p => seen.has(p.id))) {
+      toast('The project list changed. Review the file again.', 'warn');
+      return;
+    }
+    const next = projects.concat(incoming);
+    const serialized = JSON.stringify(next);
+    try {
+      localStorage.setItem('mmgr_admin_projects', serialized);
+    } catch (error) {
+      toast('Import failed. Check available device storage. No projects added.', 'error');
+      return;
+    }
+    _admLastWritten = serialized;
+    projects.push(...incoming);
+    renderProjects();
+    repairCodeHashes();
+    toast(incoming.length === 1 ? 'Project imported.' : incoming.length + ' projects imported.');
+  };
+  dialog.showModal();
 }
 
 /* ============================================================
@@ -3147,6 +3363,9 @@ function openCodesManager(i){
   document.getElementById('codes-list').textContent = 'Loading codes…';
   document.getElementById('codes-om').classList.add('show');
   initClientSections();
+  document.getElementById('team-invite-email').value = '';
+  document.getElementById('team-invite-role').selectedIndex = 0;
+  document.querySelector('#codes-om .mbody').scrollTop = 0;
   initTeamSections();
   var _tu = document.getElementById('team-upsell'); if (_tu) _tu.hidden = true;
   document.getElementById('team-list').textContent = 'Loading team…';
@@ -3154,8 +3373,8 @@ function openCodesManager(i){
   listClientCodes();
   codesFetchSections().then(function(secs){
     const box = document.getElementById('codes-scope');
-    const loadEl = document.getElementById('codes-scope-load');
-    if (loadEl) loadEl.remove();
+    if (p !== teamCurrentProject()) return;
+    while (box.childElementCount > 1) box.lastElementChild.remove();
     if (secs && secs.length){
       secs.forEach(function(sec){
         const label = document.createElement('label');
@@ -3218,12 +3437,13 @@ async function teamList(){
       method: 'GET', credentials: 'same-origin', headers: teamHeaders(false)
     });
     const data = await res.json().catch(()=>({}));
+    if (p !== teamCurrentProject()) return;
     if (!res.ok || !data.ok){ wrap.textContent = 'Could not load team members.'; return; }
     const members = data.members || [];
     if (!members.length){ wrap.textContent = 'No named members yet. Invite someone above.'; return; }
     wrap.innerHTML = members.map(function(m){
       const scopeTxt = (m.role === 'client' && Array.isArray(m.scope) && m.scope.length)
-        ? ' · Sections: ' + escapeHtml(m.scope.join(', '))
+        ? ' · Sections: ' + escapeHtml(m.scope.map(key => CLIENT_SECTIONS.find(section => section.key === key)?.label || key).join(', '))
         : '';
       // Pending invitations carry their own deadline; the sender is the person
       // who needs that number, not the invitee (who sees it in the app).
@@ -3234,19 +3454,19 @@ async function teamList(){
       // useful: pending (lost the link), expired, declined. Revoked rows are
       // intentionally dead - a row is never resurrected by accident.
       const canResend = m.status === 'pending' || m.status === 'expired' || m.status === 'declined';
-      const canEdit = m.status !== 'revoked';
+      const canEdit = m.status === 'active' || m.status === 'pending';
       const canRevoke = m.status !== 'revoked';
-      return '<div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:4px 0;border-bottom:1px solid var(--border)">' +
-        '<span style="color:var(--title,var(--text));font-weight:600">' + escapeHtml(m.userSub.replace(/^email:/,'')) + '</span>' +
-        '<span style="color:var(--slate)">' + escapeHtml(teamRoleLabel(m.role)) + ' · ' + escapeHtml(m.status) + when + scopeTxt + '</span>' +
-        '<span style="margin-left:auto;display:flex;gap:4px;flex-wrap:wrap">' +
+      return '<div class="team-person-row">' +
+        '<strong>' + escapeHtml(m.userSub.replace(/^email:/,'')) + '</strong>' +
+        '<span>' + escapeHtml(teamRoleLabel(m.role)) + ' · ' + escapeHtml(m.status) + when + scopeTxt + '</span>' +
+        '<span class="team-actions">' +
         (canResend ? '<button class="btn btn-n btn-s" data-action="teamResend" data-id="' + m.id + '"><svg class="ico" aria-hidden="true"><use href="css/mmgr-icons.svg#i-refresh"></use></svg> Resend</button>' : '') +
         (canRevoke ? '<button class="btn btn-n btn-s" data-action="teamRevoke" data-id="' + m.id + '"><svg class="ico" aria-hidden="true"><use href="css/mmgr-icons.svg#i-x"></use></svg> ' + (m.status === 'pending' ? 'Cancel invite' : 'Revoke') + '</button>' : '') +
         (canEdit ? '<button class="btn btn-n btn-s" data-action="teamUpdate" data-id="' + m.id + '"><svg class="ico" aria-hidden="true"><use href="css/mmgr-icons.svg#i-pencil"></use></svg> Edit</button>' : '') +
         '</span></div>';
     }).join('');
   }catch(e){
-    wrap.textContent = 'Cloud API unreachable on this host.';
+    if (teamCurrentProject() === p) wrap.textContent = 'Cloud API unreachable on this host.';
   }
 }
 // Local-friendly date for the owner's table. The full ISO string is useless
@@ -3268,11 +3488,18 @@ async function teamInvite(){
   const p = teamCurrentProject();
   if (!p || !teamCanAct()){ toast('Open this project signed in as its owner, or enter its owner code.', 'error'); return; }
   const email = (document.getElementById('team-invite-email').value || '').trim().toLowerCase();
-  if (!email || email.indexOf('@') < 0){ toast('Enter the person\u2019s email address first.', 'warn'); return; }    const role = document.getElementById('team-invite-role').value || 'manager';
+  const recipient = document.getElementById('team-invite-email');
+  if (!email || !recipient.checkValidity()){
+    recipient.focus();
+    toast('Enter a valid email address.', 'warn');
+    return;
+  }
+  const role = document.getElementById('team-invite-role').value || 'manager';
   const payload = { email: email, role: role };
   if (role === 'client'){
     const scope = [];
     document.querySelectorAll('#team-scope input[type=checkbox]:checked').forEach(function(cb){ scope.push(cb.value); });
+    if (!scope.length) { toast('Select at least one section for this client.', 'warn'); return; }
     payload.scope = scope;
   }
   try{
@@ -3282,6 +3509,7 @@ async function teamInvite(){
       body: JSON.stringify(payload)
     });
     const data = await res.json().catch(()=>({}));
+    if (teamCurrentProject() !== p) return;
     if (res.status === 402 && data && data.error === 'member_limit'){
       teamShowUpsell(data.upgradeRequired === 'company'
         ? 'Your plan includes one named member. Upgrade to Company to add more.'
@@ -3293,6 +3521,7 @@ async function teamInvite(){
 
     if (!res.ok || !data.ok){ toast((data && data.error) || 'Invite failed.', 'error'); return; }
     document.getElementById('team-invite-email').value = '';
+    initTeamSections();
     // The invitation lives in the app's notification bell whether or not mail
     // is configured, so the confirmation never promises an email.
     toast('Invitation created for ' + email + '. It appears in their notifications when they sign in.');
@@ -3320,43 +3549,83 @@ async function teamUpdate(id){
   if (!p || !teamCanAct() || !id){ toast('No valid project or owner credential for this edit.', 'error'); return; }
   const m = await teamCurrentMemberById(id);
   if (!m){ toast('Member not found.', 'error'); return; }
-  document.getElementById('adm-cfm-title').textContent = 'Edit Team Member';
-  document.getElementById('adm-cfm-msg').textContent = 'Update the role or client sections for ' + escapeHtml(m.userSub.replace(/^email:/,'')) + '.';
-  _teamUpdateScopePending = {
-    currentRole: m.role,
-    currentScope: Array.isArray(m.scope) ? m.scope.slice() : m.scope
-  };
-  initTeamUpdateScopeIfPending();
-  _admCfmCb = function(onOk){
-    const roleSel = document.getElementById('team-update-role');
-    const newRole = roleSel ? roleSel.value : m.role;
-    let newScope = _teamUpdateScopePending.currentScope;
-    if (m.role === 'client'){
-      const scope = [];
-      document.querySelectorAll('#team-update-scope input[type=checkbox]:checked').forEach(function(cb){ scope.push(cb.value); });
-      newScope = scope.length ? scope : null;
+  if (teamCurrentProject() !== p || !['active','pending'].includes(m.status)) return;
+  const dialog = document.getElementById('team-editor');
+  if (dialog.open) return;
+  const role = document.getElementById('team-update-role');
+  const error = document.getElementById('team-error');
+  const save = document.getElementById('team-save');
+  document.getElementById('team-person').textContent = m.userSub.replace(/^email:/,'');
+  error.textContent = '';
+  role.value = m.role;
+  role.disabled = false;
+  configureTeamRole(role, 'team-update-scope', m.scope);
+  save.disabled = false;
+  const cancel = document.getElementById('team-cancel');
+  const saveEdit = async function(){
+    if (p !== teamCurrentProject() || !teamCanAct()) { dialog.close(); return; }
+    const scope = role.value === 'client'
+      ? Array.from(document.querySelectorAll('#team-update-scope input:checked'), cb => cb.value)
+      : null;
+    if (scope && !scope.length) {
+      error.textContent = 'Select at least one section for this client.';
+      error.scrollIntoView({block:'nearest'});
+      return;
     }
-    if (JSON.stringify(newScope) === JSON.stringify(m.scope) && newRole === m.role){
-      onOk(false); return;
+    const original = Array.isArray(m.scope) ? m.scope : [];
+    if (role.value === m.role && (!scope || (scope.length === original.length && scope.every(key => original.includes(key))))) {
+      dialog.close();
+      return;
     }
-    (async function(){
+    save.disabled = cancel.disabled = role.disabled = true;
+    error.textContent = '';
+    try {
       const res = await fetch('/api/cloud/projects/' + encodeURIComponent(p.cloudId) + '/team/' + encodeURIComponent(id), {
-        method: 'PUT', credentials: 'same-origin',
-        headers: teamHeaders(true),
-        body: JSON.stringify({ role: newRole, scope: newScope })
+        method: 'PUT', credentials: 'same-origin', headers: teamHeaders(true),
+        body: JSON.stringify({role:role.value, scope})
       });
       const data = await res.json().catch(()=>({}));
-      if (!res.ok || !data.ok){ toast((data && data.error) || 'Update failed.', 'error'); return; }
+      if (!res.ok || !data.ok) {
+        error.textContent = 'Could not save this role. Check your access and try again.';
+        return;
+      }
+      dialog.close();
+      if (teamCurrentProject() === p) teamList();
       toast('Member updated.');
-      teamList();
-      onOk(true);
-    })();
+    } catch (err) {
+      error.textContent = 'Could not reach the cloud. Try again when connected.';
+    } finally {
+      save.disabled = cancel.disabled = role.disabled = false;
+      if (dialog.open) error.scrollIntoView({block:'nearest'});
+    }
   };
-  document.getElementById('adm-cfm').classList.add('show');
+  save.addEventListener('click', saveEdit);
+  dialog.addEventListener('close', () => save.removeEventListener('click', saveEdit), {once:true});
+  dialog.showModal();
+  role.focus();
+  role.closest('.team-form').scrollTop = 0;
 }
+document.getElementById('team-editor').addEventListener('cancel', e => {
+  if (document.getElementById('team-save').disabled) e.preventDefault();
+});
+document.getElementById('team-cancel').addEventListener('click', () => document.getElementById('team-editor').close());
 async function teamRevoke(id){
   const p = teamCurrentProject();
-  if (!p || !teamCanAct() || !id){ toast('No valid project or owner credential for this revoke.', 'error'); return; }
+  if (!p || !teamCanAct() || !id) return;
+  const member = await teamCurrentMemberById(id);
+  if (!member || p !== teamCurrentProject()) { toast('Member not found.', 'error'); return; }
+  const pending = member.status === 'pending';
+  const name = member.userSub.replace(/^email:/,'');
+  admConfirm({
+    title: pending ? 'Cancel invitation?' : 'Revoke team access?',
+    message: pending ? name + ' will no longer be able to accept this invitation.' :
+      name + ' will lose named access to ' + p.title + '. Separate project codes will still work.',
+    danger:true, cancelLabel:'Keep', confirmLabel:pending ? 'Cancel invite' : 'Revoke',
+    onOk: () => revokeNamedMember(p,id)
+  });
+}
+async function revokeNamedMember(p,id){
+  if (teamCurrentProject() !== p || !teamCanAct()) return;
   try{
     const res = await fetch('/api/cloud/projects/' + encodeURIComponent(p.cloudId) + '/team/' + encodeURIComponent(id), {
       method: 'DELETE', credentials: 'same-origin', headers: teamHeaders(false)
@@ -3577,48 +3846,39 @@ const CLIENT_SECTIONS = [
   {key:'dmaic',label:'DMAIC'}
 ];
 function initTeamSections(){
-  const box = document.getElementById('team-scope');
-  if (!box || box.children.length) return;
-  initTeamUpdateScopeIfPending();
-  box.appendChild(document.createTextNode('Sections this client may see: '));
-  CLIENT_SECTIONS.forEach(function(s){
-    const lbl = document.createElement('label');
-    lbl.style.cssText = 'display:inline-flex;align-items:center;gap:4px;margin:2px 10px 2px 0;font-size:.72rem;color:var(--text)';
-    const cb = document.createElement('input');
-    cb.type = 'checkbox'; cb.value = s.key;
-    lbl.appendChild(cb);
-    lbl.appendChild(document.createTextNode(s.label));
-    box.appendChild(lbl);
-  });
-  const roleSel = document.getElementById('team-invite-role');
-  if (roleSel && !roleSel._teamBound){
-    roleSel._teamBound = true;
-    roleSel.addEventListener('change', function(){
-      box.hidden = roleSel.value !== 'client';
-    });
-  }
+  configureTeamRole(document.getElementById('team-invite-role'), 'team-scope', []);
 }
-let _teamUpdateScopePending = null;
-function initTeamUpdateScopeIfPending(){
-  const payload = _teamUpdateScopePending;
-  _teamUpdateScopePending = null;
-  if (!payload) return;
-  const box = document.getElementById('team-update-scope');
-  if (!box) return;
-  const roleSel = document.getElementById('team-update-role');
-  const showClientScope = roleSel && roleSel.value === 'client';
-  box.hidden = !showClientScope;
-  if (!showClientScope) { box.innerHTML = ''; return; }
-  CLIENT_SECTIONS.forEach(function(s){
-    const lbl = document.createElement('label');
-    lbl.style.cssText = 'display:inline-flex;align-items:center;gap:4px;margin:2px 10px 2px 0;font-size:.72rem;color:var(--text)';
+function configureTeamRole(role, boxId, selected){
+  const box = document.getElementById(boxId);
+  const note = document.getElementById(role.getAttribute('aria-describedby'));
+  const descriptions = {
+    manager:'Can edit all project sections by default.',
+    supervisor:'Can edit work breakdown, resources, risks and meetings by default.',
+    contractor:'Can edit the work breakdown by default.',
+    client:'Choose the sections this client can view. Clients cannot edit.'
+  };
+  box.replaceChildren();
+  const sections = new Map(CLIENT_SECTIONS.map(s => [s.key,s.label]));
+  for (const key of selected || []) {
+    if (!sections.has(key)) sections.set(key,key);
+  }
+  for (const [key,label] of sections) {
+    const row = document.createElement('label');
     const cb = document.createElement('input');
-    cb.type = 'checkbox'; cb.value = s.key;
-    cb.checked = Array.isArray(payload.currentScope) && payload.currentScope.indexOf(s.key) !== -1;
-    lbl.appendChild(cb);
-    lbl.appendChild(document.createTextNode(s.label));
-    box.appendChild(lbl);
-  });
+    cb.type = 'checkbox';
+    cb.value = key;
+    cb.checked = Array.isArray(selected) && selected.includes(key);
+    row.append(cb, document.createTextNode(label));
+    box.appendChild(row);
+  }
+  const syncRole = function(){
+    box.hidden = role.value !== 'client';
+    note.textContent = descriptions[role.value] || '';
+  };
+  if (role._syncRole) role.removeEventListener('change',role._syncRole);
+  role._syncRole = syncRole;
+  role.addEventListener('change',syncRole);
+  syncRole();
 }
 function initClientSections(){
   const box = document.getElementById('client-sections');
@@ -3734,7 +3994,15 @@ document.getElementById('adm-cfm').addEventListener('click', e=>{ if(e.target.id
 document.getElementById('pw-om').addEventListener('click', e=>{ if(e.target.id==='pw-om') closePwModal(); });
 /* Escape closes the admin's custom modals, matching the project viewer. */
 document.addEventListener('keydown', e=>{
+  if (document.getElementById('team-editor').open || document.getElementById('import-review').open) return;
+  if (e.key==='Escape' && document.getElementById('adm-cfm').classList.contains('show')) { admCfmCancel(); return; }
+  if(e.key==='Escape' && document.getElementById('snip-om').classList.contains('show')) { closeSnippetModal(); return; }
+  if(e.key==='Escape' && document.getElementById('pw-om').classList.contains('show')) { closePwModal(); return; }
+  if(e.key==='Escape' && document.getElementById('om').classList.contains('show')) { closeProjectModal(); return; }
   if(e.key==='Escape'){ admCfmCancel(); closePwModal(); closeProjectModal(); closeSnippetModal(); closeAdminNav(); }
+});
+document.getElementById('pw-om').addEventListener('input', function(){
+  document.getElementById('pw-err').textContent = '';
 });
 document.getElementById('pw-new2').addEventListener('keydown', e=>{ if(e.key==='Enter') submitPasswordChange(); });
 /* AREA G recovery wiring: Enter-to-submit per recovery input + the
@@ -3797,12 +4065,14 @@ document.addEventListener('click', function(e){
 /* Rail restore (owner 2026-10-09): the desktop rail is pinned open, so a page
    restored from the back/forward cache must come back with it open and its
    hamburger aria in step. */
-window.addEventListener('pageshow', function(){
-  if (!(window.matchMedia && window.matchMedia('(min-width:769px)').matches)) return;
+function syncAdminRail(){
+  if (!window.matchMedia('(min-width:769px)').matches) return closeAdminNav();
   document.body.classList.add('side-open');
   const _btn = document.getElementById('nav-btn');
   if (_btn) _btn.setAttribute('aria-expanded', 'true');
-});
+}
+window.addEventListener('pageshow', syncAdminRail);
+window.matchMedia('(min-width:769px)').addEventListener('change', syncAdminRail);
 /* Rail accordion toggle ([data-rail-toggle]) - same delegated handler as
    app.html (FIX 2026-09-02: admin.html had the Customize button + panel but
    no handler, so the accordion silently did nothing). */
@@ -3893,6 +4163,10 @@ const ADMIN_ACTION_MAP = {
   },
   'tglAutosave': (el) => { autoSetEnabled(!!el.checked); },
   'codesCopyReveal': (el) => { const c = el.getAttribute('data-code'); if (c && navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(c).then(()=>toast('Code copied.')).catch(()=>toast('Copy manually.','warn')); },
+  'jumpToTeam': () => {
+    document.getElementById('team-section').scrollIntoView({block:'start'});
+    document.getElementById('team-invite-email').focus({preventScroll:true});
+  },
   'teamInvite': () => teamInvite(),
   'teamResend': (el) => teamResend(el.getAttribute('data-id')),
   'teamRevoke': (el) => teamRevoke(el.getAttribute('data-id')),
@@ -3955,7 +4229,7 @@ document.getElementById('import-project-file').addEventListener('change', functi
     importProjectParse(reader.result, file.name);
     e.target.value = ''; // allow re-importing the same file next time
   };
-  reader.onerror = function(){ toast('Could not read that file.', 'error'); };
+  reader.onerror = function(){ e.target.value = ''; toast('Could not read that file.', 'error'); };
   reader.readAsText(file);
 });
 

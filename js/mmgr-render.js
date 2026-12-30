@@ -63,17 +63,30 @@ var MMGR = window.MMGR || {};
       return;
     }
     const s = S();
-    // UI/spatial parity spec §5.6: the template-style "Good Morning/Afternoon/
-    // Evening" copy was generic and said nothing about the open project. The
-    // header already carries a dedicated status chip, so name the project
-    // here; only fall back to a concise status word when it is unnamed.
-    const name = s && s.projectName ? String(s.projectName).trim() : '';
-    const known = s && PROJ_STATUS_LABELS[s.status] ? s.status : 'active';
-    const label = name ? U.escapeHtml(name) : PROJ_STATUS_LABELS[known];
-    g.innerHTML =
-      '<svg class="ico" aria-hidden="true"><use href="css/mmgr-icons.svg#i-mpw"></use></svg> <span id="greeting-text">' +
-      label +
-      '</span>';
+    const name =
+      String(s?.projectName || s?.charter?.name || '').trim() ||
+      registryTitle() ||
+      'Untitled project';
+    g.textContent = '';
+    const title = document.createElement('span');
+    title.id = 'greeting-text';
+    title.textContent = name;
+    g.title = name;
+    g.appendChild(title);
+  }
+
+  function registryTitle() {
+    try {
+      const rows = JSON.parse(localStorage.getItem('mmgr_admin_projects') || '[]');
+      for (const row of rows.concat(window.MMGR_PROJECTS || [])) {
+        if (row && row.id === ns.projectId) {
+          return row.title;
+        }
+      }
+      return '';
+    } catch (e) {
+      return '';
+    }
   }
 
   // ---- Methodology ----
@@ -87,7 +100,9 @@ var MMGR = window.MMGR || {};
     const el = $('meth-lbl');
     if (el) {
       el.textContent = methLabel + ' View';
+      el.dataset.mlc = meth;
     }
+    ns.App?.syncProjectControls?.();
     // Update tab buttons
     document.querySelectorAll('.tab-btn').forEach(btn => {
       btn.classList.toggle('active', btn.textContent.toLowerCase() === meth);
@@ -115,6 +130,7 @@ var MMGR = window.MMGR || {};
     if (!s) {
       return;
     }
+    ns.App?.syncProjectControls?.();
     const locked = s.methodologyLocked;
     const ind = $('lk-ind');
     if (ind) {
@@ -429,6 +445,35 @@ var MMGR = window.MMGR || {};
     );
   }
 
+  function priorityDeadline(date) {
+    const label = U.fmtDateShort(date);
+    if (!label) {
+      return '';
+    }
+    const late = U.isOverdue(date);
+    return (
+      '<small class="priority-due' +
+      (late ? ' late">Overdue ' : '">Due ') +
+      U.escapeHtml(label) +
+      '</small>'
+    );
+  }
+
+  function renderWeekDates(start, end) {
+    const dates = $('dash-week-dates');
+    if (!dates) {
+      return;
+    }
+    if (!start) {
+      dates.textContent = '';
+      return;
+    }
+    // The filter uses an exclusive end. Show the last included local date.
+    const lastDay = new Date(end);
+    lastDay.setDate(lastDay.getDate() - 1);
+    dates.textContent = U.fmtDateShort(start) + ' – ' + U.fmtDateShort(lastDay);
+  }
+
   function renderDash() {
     const s = S();
     if (!s || !s.tasks) {
@@ -450,7 +495,9 @@ var MMGR = window.MMGR || {};
     // (a pack toggled on elsewhere must hide it the moment the user returns
     // to the Dashboard).
     renderCoreCallout();
-    const tasks = Array.isArray(s.tasks) ? s.tasks : [];
+    // Use the same work items as the completion ring. Phase summaries
+    // remain in the schedule, but are not additional completed activities.
+    const tasks = ns.Kanban.workItems(s);
     const total = tasks.length;
     const done = tasks.filter(t => t.status === 'completed').length;
     const ip = tasks.filter(t => t.status === 'inprogress').length;
@@ -559,7 +606,17 @@ var MMGR = window.MMGR || {};
     // Next 3 priority actions
     const n3 = $('n3');
     if (n3) {
-      if (total === 0) {
+      const cloud = window.MMGR.Cloud;
+      const scope = cloud && cloud.getEScope && cloud.getEScope();
+      const restricted =
+        cloud &&
+        ((cloud.isSectionBlocked && cloud.isSectionBlocked('wbs')) ||
+          (cloud.isClientSectionHidden && cloud.isClientSectionHidden('wbs')));
+      if (restricted) {
+        n3.innerHTML = '<li class="txt-sl">Task actions are outside your project access.</li>';
+      } else if (total === 0 && scope && ['view', 'client'].includes(scope.role)) {
+        n3.innerHTML = '<li class="txt-sl">No tasks scheduled yet.</li>';
+      } else if (total === 0) {
         // STRUCTURAL-IA §1: a brand-new project (no tasks at all) is NOT the
         // same state as "all tasks complete", give it a real empty state.
         n3.innerHTML =
@@ -582,10 +639,6 @@ var MMGR = window.MMGR || {};
             return aDue - bDue;
           })
           .slice(0, 3);
-        // The row text sits in a single-line ellipsis span (same pattern as
-        // the health-row labels) so a long priority name can never wrap and
-        // break the 33px row rhythm, at any sidebar width (OWNER 2026-08-15
-        // sidebar-only view narrowed the content column).
         n3.innerHTML = sorted
           .map(
             t =>
@@ -598,8 +651,8 @@ var MMGR = window.MMGR || {};
               (t.critical
                 ? ' <svg class="ico" aria-hidden="true" style="color:var(--gold)"><use href="css/mmgr-icons.svg#i-target"></use></svg>'
                 : '') +
-              (t.endDate ? ', due ' + U.escapeHtml(U.fmtDateShort(t.endDate)) : '') +
               '</span>' +
+              priorityDeadline(t.endDate) +
               NAV_CHEV +
               '</a></li>'
           )
@@ -1101,14 +1154,11 @@ var MMGR = window.MMGR || {};
     const twEl = $('this-week-body');
     if (twEl) {
       if (total === 0) {
+        renderWeekDates();
         twEl.innerHTML = '<div class="txt-sl">No tasks scheduled this week.</div>';
       } else {
-        const now = new Date();
-        const weekStart = new Date(now);
-        weekStart.setDate(now.getDate() - now.getDay());
-        weekStart.setHours(0, 0, 0, 0);
-        const weekEnd = new Date(weekStart);
-        weekEnd.setDate(weekStart.getDate() + 7);
+        const { start: weekStart, end: weekEnd } = weekBounds();
+        renderWeekDates(weekStart, weekEnd);
         const thisWeekPlanned = tasks.filter(function (t) {
           if (t.status === 'completed' || !t.endDate) {
             return false;
@@ -2070,18 +2120,13 @@ var MMGR = window.MMGR || {};
     const s = S();
     const st = (s && s.status) || 'active';
     const known = PROJ_STATUS_LABELS[st] ? st : 'active';
-    const lbl = $('status-chip-lbl');
-    if (lbl) {
-      lbl.textContent = PROJ_STATUS_LABELS[known];
+    for (const id of ['project-state', 'status-chip-lbl']) {
+      $(id).textContent = PROJ_STATUS_LABELS[known];
     }
-    const dot = $('status-chip-dot');
-    if (dot) {
-      dot.className = 'sdot ' + PROJ_STATUS_DOTS[known];
+    for (const id of ['project-dot', 'status-chip-dot']) {
+      $(id).className = 'sdot ' + PROJ_STATUS_DOTS[known];
     }
-    chip.setAttribute(
-      'title',
-      'Project status: ' + PROJ_STATUS_LABELS[known] + '. Click to change it.'
-    );
+    ns.App?.syncProjectControls?.();
     const pop = $('status-pop');
     if (pop) {
       pop.querySelectorAll('[data-status]').forEach(function (b) {
@@ -2112,12 +2157,7 @@ var MMGR = window.MMGR || {};
     // an editor-code device (its saves ride the owner-review path) and the
     // signed-in owner (session cookie authenticates, no code on device).
     // Any active credential IS a live cloud link , the chip must say so.
-    const linked = !!(
-      C &&
-      ((C.getCode && C.getCode()) ||
-        (C.getECode && C.getECode()) ||
-        (C._isSessionOwner && C._isSessionOwner()))
-    );
+    const linked = ns.AppBackup?.cloudLinked() || false;
     // OWNER 2026-09-09: the backup popover carries the sign-in nudge when
     // the project is not cloud-linked. Hidden once linked (the green chip
     // state) or when the visitor is already signed in. The GAuth session
@@ -2134,7 +2174,7 @@ var MMGR = window.MMGR || {};
     // not live - the chip must not claim "Synced to cloud" while changes sit
     // unpublished on this device. The snapshot row in the popover publishes
     // them on demand.
-    const manualSync = !!(linked && C.getSyncMode && C.getSyncMode() === 'manual');
+    const manualSync = linked && !ns.AppBackup.cloudReadOnly() && C.getSyncMode() === 'manual';
     const lastSeen = C && C._lastSeen ? String(C._lastSeen() || '') : '';
     const waiting = !!(manualSync && s.updatedAt && (!lastSeen || s.updatedAt > lastSeen));
     const snapRow = $('bk-snapshot');
@@ -2172,13 +2212,7 @@ var MMGR = window.MMGR || {};
       // OWNER 2026-09-19 (two-way sync): the link is a live SYNC, not a one
       // time backup - local edits flow up (debounced auto-save) and cloud
       // edits flow down (the pull watcher). Say exactly that.
-      const viewOnly = !!(
-        C.getECode &&
-        C.getECode() &&
-        C.getEScope &&
-        C.getEScope() &&
-        (C.getEScope().role === 'view' || C.getEScope().role === 'client')
-      );
+      const viewOnly = ns.scope === 'readonly' || ns.AppBackup.cloudReadOnly();
       ind.classList.add('on', 'ci-cloud');
       ind.innerHTML = viewOnly ? 'Viewing cloud copy' : 'Synced to cloud';
       ind.setAttribute(
@@ -3217,6 +3251,7 @@ var MMGR = window.MMGR || {};
     // UI-WAVE G: the chart scrolls internally (bounded height), so the sticky
     // date header stays put and the label column follows the rows.
     wireGanttScrollSync();
+    scheduleContext(null);
     // B6: one lookup for the whole chart - the bar's 4px accent.
     const majorOf =
       ns.MajorTasks && ns.MajorTasks.assignments ? ns.MajorTasks.assignments(s) : null;
@@ -3437,6 +3472,7 @@ var MMGR = window.MMGR || {};
         ? U.daysBetween(minDate, todayStr) * dayWidth
         : null;
 
+    scheduleContext({ minDate, maxDate, todayLeft });
     // Build task bars (baseline grey bar under the live bar per row)
     let barsHtml = '';
     let labelsHtml = '';
@@ -3580,7 +3616,7 @@ var MMGR = window.MMGR || {};
                 ']'
               : ''
           }">
-          ${weatherIcon}${U.escapeHtml(t.name)}
+          ${weatherIcon}<span class="bar-name">${U.escapeHtml(t.name)}</span>
         </div>`;
       barsHtml += `<div class="gr ${isPhaseRow ? 'gr-phase' : ''}">
         ${baseBar}
@@ -3593,7 +3629,7 @@ var MMGR = window.MMGR || {};
       // (qa-full 38) honest; dynamic geometry stays inline.
       labelsHtml += `<div class="gr ${isPhaseRow ? 'gr-phase' : ''} ${hlOn && !t.critical ? 'hl-dim' : ''}">
         ${isMs ? `<span class="ms-diamond${isGate ? ' gate' : ''}" aria-hidden="true">&#9670;</span>` : ''}
-        <span class="${t.critical ? 'cp-lbl' : ''}" style="${isPhaseRow ? 'font-weight:700;font-size:.78rem;' : ''}${t.critical ? 'color:var(--gold);font-weight:700' : ''}">${U.escapeHtml(t.name)}</span>
+        <button type="button" class="activity-name ${t.critical ? 'cp-lbl' : ''}" data-start-x="${outside ? '' : left}" title="${scheduleDescription(t, sp, outside)}">${U.escapeHtml(t.name)}</button>
         ${floatStr}
         ${parBadge}
         ${t.critical ? '<span class="badge bo" style="font-size:.55rem;padding:1px 5px">CP</span>' : ''}
@@ -3614,6 +3650,7 @@ var MMGR = window.MMGR || {};
         : '');
     if (gl) {
       gl.innerHTML = labelsHtml;
+      gl.scrollTop = gc.scrollTop;
     }
 
     // Draw dependency arrows (SVG overlay) from the VIEW's link list, so the
@@ -3621,30 +3658,90 @@ var MMGR = window.MMGR || {};
     drawDependencyArrows(view);
   }
 
-  // UI-WAVE 2026-11-20 G: one delegated listener on the stable #gantt-chart
-  // element. The chart is its own vertical scroll area (see .gc max-height),
-  // so the date header can stick; the label column has no header, so it is
-  // scrolled by the chart's offset minus that header's height.
+  const scheduleFormatter = new Intl.DateTimeFormat('en-GB', {
+    day: 'numeric',
+    month: 'short',
+    year: 'numeric'
+  });
+  function scheduleDate(value) {
+    const date = U.parseDL(value);
+    return date && Number.isFinite(date.getTime()) ? scheduleFormatter.format(date) : '';
+  }
+
+  function scheduleDescription(task, span, outside) {
+    const dates =
+      scheduleDate(span.start) + (span.start === span.end ? '' : ' – ' + scheduleDate(span.end));
+    const float = task.totalFloat == null ? '' : ' · Float ' + task.totalFloat + 'd';
+    return U.escapeHtml(task.name + ' · ' + dates + float + (outside ? ' · Outside window' : ''));
+  }
+
+  function scheduleContext(range) {
+    const period = $('schedule-period');
+    const detail = $('schedule-detail');
+    const today = $('schedule-today');
+    if (period) {
+      period.textContent = range
+        ? scheduleDate(range.minDate) + ' – ' + scheduleDate(range.maxDate)
+        : '';
+    }
+    if (detail) {
+      detail.textContent = range ? 'Select an activity to locate it on the timeline.' : '';
+    }
+    if (today) {
+      today.disabled = !range || range.todayLeft === null;
+      today.title = today.disabled ? 'Today is outside this schedule window' : 'Scroll to today';
+    }
+  }
+
+  // Both panes use the same sticky header and 34px row geometry.
   let _ganttScrollWired = false;
   function wireGanttScrollSync() {
-    if (_ganttScrollWired) {
-      return;
-    }
     const gc = $('gantt-chart');
     const gl = $('gantt-labels');
-    if (!gc || !gl) {
+    if (_ganttScrollWired || !gc || !gl) {
       return;
     }
     _ganttScrollWired = true;
     gc.addEventListener(
       'scroll',
       function () {
-        const gh = gc.querySelector('.gh');
-        const off = gh ? gh.offsetHeight : 0;
-        gl.scrollTop = Math.max(0, gc.scrollTop - off);
+        gl.scrollTop = gc.scrollTop;
       },
       { passive: true }
     );
+    gl.addEventListener(
+      'scroll',
+      function () {
+        if (Math.abs(gc.scrollTop - gl.scrollTop) > 1) {
+          gc.scrollTop = gl.scrollTop;
+        }
+      },
+      { passive: true }
+    );
+    gl.addEventListener('click', function (event) {
+      const button = event.target.closest('.activity-name');
+      if (!button) {
+        return;
+      }
+      $('schedule-detail').textContent = button.title;
+      const old = gl.querySelector('[aria-current=true]');
+      if (old) {
+        old.removeAttribute('aria-current');
+      }
+      button.setAttribute('aria-current', 'true');
+      if (button.dataset.startX !== '') {
+        gc.scrollLeft = Number(button.dataset.startX) - gc.clientWidth / 4;
+      }
+    });
+    const today = $('schedule-today');
+    if (today) {
+      today.addEventListener('click', function () {
+        const marker = gc.querySelector('.gantt-today');
+        if (marker) {
+          gc.scrollLeft = marker.offsetLeft - gc.clientWidth / 2;
+        }
+      });
+    }
   }
 
   // ---- Dependency Arrows (SVG overlay) ----
@@ -4332,6 +4429,31 @@ var MMGR = window.MMGR || {};
     return null;
   }
 
+  function hasExternalLabel(inp) {
+    // Skip EXTERNAL accessible names only (truthy aria-label WITHOUT our
+    // marker, or any title). A label this pass wrote itself carries
+    // data-a11y-auto="1", so it is re-derived on the next pass instead of
+    // going stale when the row's text changes in place. Truthy check on
+    // aria-label keeps parity with verify-dynamic-labels' "named" rule and
+    // the old behaviour: an empty-string aria-label is NOT a name and may
+    // be (re)derived (review finding, 2026-08-11).
+    const external =
+      (inp.getAttribute('aria-label') && inp.getAttribute('data-a11y-auto') === null) ||
+      !!inp.getAttribute('title');
+    if (external) {
+      return true;
+    }
+    const id = inp.id;
+    if (
+      id &&
+      /^[A-Za-z][A-Za-z0-9:_-]*$/.test(id) &&
+      document.querySelector('label[for="' + id + '"]')
+    ) {
+      return true;
+    }
+    return false;
+  }
+
   function labelDynamicFields() {
     document
       .querySelectorAll(
@@ -4339,17 +4461,7 @@ var MMGR = window.MMGR || {};
           'input[data-action="updSpendEntry"], select[data-action="updSpendEntry"]'
       )
       .forEach(function (inp) {
-        // Skip EXTERNAL accessible names only (truthy aria-label WITHOUT our
-        // marker, or any title). A label this pass wrote itself carries
-        // data-a11y-auto="1", so it is re-derived on the next pass instead of
-        // going stale when the row's text changes in place. Truthy check on
-        // aria-label keeps parity with verify-dynamic-labels' "named" rule and
-        // the old behaviour: an empty-string aria-label is NOT a name and may
-        // be (re)derived (review finding, 2026-08-11).
-        const external =
-          (inp.getAttribute('aria-label') && inp.getAttribute('data-a11y-auto') === null) ||
-          !!inp.getAttribute('title');
-        if (external) {
+        if (hasExternalLabel(inp)) {
           return;
         }
         const own = inp.getAttribute('data-a11y-auto') !== null;
@@ -4361,14 +4473,6 @@ var MMGR = window.MMGR || {};
           inp.removeAttribute('aria-label');
           inp.removeAttribute('data-a11y-auto');
         };
-        const id = inp.id;
-        if (
-          id &&
-          /^[A-Za-z][A-Za-z0-9:_-]*$/.test(id) &&
-          document.querySelector('label[for="' + id + '"]')
-        ) {
-          return;
-        }
         const row = inp.closest('tr');
         if (!row) {
           // Non-table row layouts (e.g. closure items render as flex rows): name
@@ -4390,15 +4494,7 @@ var MMGR = window.MMGR || {};
           } // row lost its labelable text, drop the stale name
           return;
         }
-        const parts = [];
-        const th = columnHeaderFor(row, inp);
-        if (th) {
-          parts.push(th);
-        }
-        const rl = rowLabelFor(row, inp);
-        if (rl) {
-          parts.push(rl);
-        }
+        const parts = [columnHeaderFor(row, inp), rowLabelFor(row, inp)].filter(Boolean);
         if (parts.length) {
           setLabel(parts.join(', '));
         } else if (own) {
@@ -4804,6 +4900,13 @@ var MMGR = window.MMGR || {};
   });
 
   // Click a dependency arrow to edit / remove the link
+  function dependencyLabel(fromId, toId) {
+    const tasks = S().tasks || [];
+    const fromT = tasks.find(t => t.id === fromId);
+    const toT = tasks.find(t => t.id === toId);
+    return (fromT ? fromT.name : fromId) + ' -> ' + (toT ? toT.name : toId);
+  }
+
   document.addEventListener('click', function (e) {
     const gc = $('gantt-chart');
     if (!gc) {
@@ -4817,10 +4920,7 @@ var MMGR = window.MMGR || {};
     e.stopPropagation();
     const fromId = link.getAttribute('data-from');
     const toId = link.getAttribute('data-to');
-    const s = S();
-    const fromT = (s.tasks || []).find(t => t.id === fromId);
-    const toT = (s.tasks || []).find(t => t.id === toId);
-    const label = (fromT ? fromT.name : fromId) + ' -> ' + (toT ? toT.name : toId);
+    const label = dependencyLabel(fromId, toId);
     if (ns.App && ns.App.askConfirm) {
       ns.App.askConfirm({
         title: 'Dependency Link',
@@ -4974,6 +5074,21 @@ var MMGR = window.MMGR || {};
     });
   }
 
+  function navigateWbsRows(e, rows, idx) {
+    if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+      e.preventDefault();
+      const next = e.key === 'ArrowDown' ? idx + 1 : idx - 1;
+      if (next >= 0 && next < rows.length) {
+        selectWbsRow(rows[next]);
+      }
+    } else if (e.key === 'Enter') {
+      if (idx >= 0 && e.target.tagName === 'TR') {
+        e.preventDefault();
+        startWbsNameEdit(rows[idx]);
+      }
+    }
+  }
+
   document.addEventListener('keydown', function (e) {
     const body = $('wbs-body');
     if (!body || !body.contains(e.target)) {
@@ -4987,18 +5102,7 @@ var MMGR = window.MMGR || {};
       return;
     }
     const idx = rows.indexOf(e.target.closest('tr'));
-    if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
-      e.preventDefault();
-      const next = e.key === 'ArrowDown' ? idx + 1 : idx - 1;
-      if (next >= 0 && next < rows.length) {
-        selectWbsRow(rows[next]);
-      }
-    } else if (e.key === 'Enter') {
-      if (idx >= 0 && e.target.tagName === 'TR') {
-        e.preventDefault();
-        startWbsNameEdit(rows[idx]);
-      }
-    }
+    navigateWbsRows(e, rows, idx);
   });
 
   document.addEventListener('click', function (e) {

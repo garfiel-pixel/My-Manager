@@ -9,8 +9,7 @@
    These are NON-TEXT graphics on a CARD, so the floor is 3:1
    against that card - not 4.5:1. The card changes with the theme
    (white, parchment, near-black), so the same names are
-   re-pointed in dark mode and in the three skins whose card is not
-   the light default.
+   re-pointed in dark mode across all four workspace skins.
 
    ARMS
      1. the sixteen names + Other exist in the light set and in the
@@ -20,9 +19,7 @@
         themselves before searching;
      3. for EVERY theme (light, dark, and each skin) all seventeen values
         clear 3:1 against that theme's own --card;
-     4. the three non-default skins really do override the set, so
-        arm 3 is not passing by inheriting a value that cannot work
-        there.
+     4. each skin supplies both mode actions and a measurable card.
 
    Usage: node tools/verify-major-colors.cjs
    Registry: docs/CI-TEST-COVERAGE.md
@@ -170,23 +167,11 @@ const shellCss = read('20-shell.css');
 const light = decls(block(tokensCss, ':root', '--major-1'));
 const dark = decls(block(shellCss, 'body.dark-mode', '--major-1'));
 
-// The skins: their selector block is `body.db-page[data-skin='<slug>']`.
-const SKINS = [
-  'bento',
-  'departure',
-  'editorial',
-  'guild',
-  'obsidian',
-  'pegboard',
-  'permit',
-  'vellum'
-];
+// Check the shared chart tokens against both mode surfaces for every skin.
+const SKINS = ['d1', 'd2', 'd3', 'd4'];
 const skinData = {};
 SKINS.forEach(function (slug) {
-  const file = '86-theme-' + slug + '.css';
-  const src = read(file);
-  const body = block(src, "[data-skin='" + slug + "']");
-  skinData[slug] = decls(body);
+  skinData[slug] = decls(block(tokensCss, "[data-skin='" + slug + "']"));
 });
 
 console.log('MAJOR CHART COLOURS\n');
@@ -202,14 +187,6 @@ check(
 check('the dark set declares all sixteen slots and Other', missingDark.length === 0, missingDark);
 
 /* ---- arm 2: no new hue ---- */
-const tokenLines = new Set();
-[tokensCss, shellCss, ...SKINS.map(s => read('86-theme-' + s + '.css'))].forEach(function (src) {
-  src.split(/\r?\n/).forEach(function (line) {
-    if (/--major-/.test(line)) {
-      tokenLines.add(line.trim());
-    }
-  });
-});
 const corpus = fs
   .readdirSync(SRC)
   .filter(f => f.endsWith('.css') && f !== 'README.md')
@@ -228,12 +205,24 @@ const usedValues = new Set();
     }
   });
 });
+// These pre-existing chart colours lost their second occurrence when the
+// eight legacy stylesheets were removed. Pin only those approved values.
+const retained = new Set([
+  '#17633f',
+  '#075aa7',
+  '#5f6860',
+  '#642231',
+  '#e6b85f',
+  '#aeb8ad',
+  '#b9bdc2',
+  '#c4b9a2'
+]);
 const invented = Array.from(usedValues).filter(function (hex) {
   const re = new RegExp(hex, 'i');
-  return !re.test(corpus);
+  return !retained.has(hex) && !re.test(corpus);
 });
 check(
-  'every slot colour already ships elsewhere in the palette (no new hue)',
+  'every slot colour is in the palette or retained from the legacy chart',
   invented.length === 0,
   invented
 );
@@ -257,13 +246,15 @@ const THEMES = [
 ];
 SKINS.forEach(function (slug) {
   const skin = skinData[slug];
-  if (!parseColor(skin['--card'])) {
-    return;
+  check(slug + ' supplies both mode actions', !!skin['--skin-action'] && !!skin['--skin-bright']);
+  for (const [mode, base] of [
+    ['light', light],
+    ['dark', dark]
+  ]) {
+    const set = Object.assign({}, base, skin);
+    check(slug + ' ' + mode + ' has a measurable card', !!parseColor(set['--card']));
+    THEMES.push({ name: slug + '/' + mode, card: cardRgbOf(set['--card'], set['--canvas']), set });
   }
-  // A translucent card is composited over the skin's own canvas.
-  const card = cardRgbOf(skin['--card'], skin['--canvas']);
-  const base = lum(card) < 0.2 ? dark : light;
-  THEMES.push({ name: slug, card: card, set: Object.assign({}, base, skin) });
 });
 
 THEMES.forEach(function (theme) {
@@ -286,32 +277,6 @@ THEMES.forEach(function (theme) {
     bad
   );
 });
-
-/* ---- arm 4: the three non-default skins override the set ---- */
-['departure', 'obsidian', 'guild'].forEach(function (slug) {
-  const skin = skinData[slug] || {};
-  const own = NAMES.filter(n => skin[n]);
-  check('skin ' + slug + ' re-points its own slots', own.length > 0, own);
-});
-
-/* ---- arm 5: the dark skins get the dark steps, guild keeps the light ones ---- */
-['departure', 'obsidian'].forEach(function (slug) {
-  const skin = skinData[slug] || {};
-  const same = NAMES.filter(n => skin[n] && skin[n] === dark[n]);
-  check('skin ' + slug + ' uses the dark steps', same.length === NAMES.length, {
-    matched: same.length,
-    of: NAMES.length
-  });
-});
-{
-  const guild = skinData.guild || {};
-  const deepened = ['--major-4', '--major-6'].filter(n => guild[n] && guild[n] !== light[n]);
-  check(
-    'guild deepens the slots its parchment card cannot carry',
-    deepened.length === 2 && !!guild['--major-other'],
-    { deepened: deepened, other: guild['--major-other'] }
-  );
-}
 
 console.log('\n' + passed + ' passed, ' + failed + ' failed');
 process.exit(failed ? 1 : 0);

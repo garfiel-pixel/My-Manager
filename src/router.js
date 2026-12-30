@@ -1425,6 +1425,14 @@ export async function routeApi(request, env, url) {
       return handleRatebookRate(request, env, ratebookRateMatch[1]);
     }
 
+    // A private, no-store hint keeps the HTML and offline shell identical worldwide.
+    if (path === '/api/landing-region' && request.method === 'GET') {
+      if (!sameOriginOnly(request)) {
+        return cloudForbidden();
+      }
+      return json({ region: request.cf?.country === 'JM' ? 'jm' : 'intl' });
+    }
+
     // 10b. HEALTH PROBE
     if (path === '/api/health' && request.method === 'GET') {
       return json({ ok: true, status: 'ok', app: 'my-manager', time: new Date().toISOString() });

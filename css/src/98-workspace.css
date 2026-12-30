@@ -1,0 +1,1595 @@
+/* Apply after legacy component layers. Only workspace pages load the skin helper. */
+body.db-page[data-skin] {
+  --canvas: var(--skin-canvas);
+  --sidebar: var(--card);
+  --surface: var(--card);
+  --surface-raised: var(--canvas);
+  --tile-bg: var(--canvas);
+  --track-bg: var(--border);
+  --text-heading: var(--precision-night);
+  --text: var(--precision-ink);
+  --text-muted: var(--precision-muted);
+  --text-secondary: var(--text-muted);
+  --slate: var(--text-muted);
+  --border: var(--precision-edge);
+  --brand: var(--skin-action);
+  --brand-on: var(--skin-on);
+  --focus-edge: var(--brand);
+  --radius-card: 12px;
+  --radius-control: 7px;
+  background-color: var(--canvas);
+  color: var(--text);
+}
+body.db-page[data-skin='d2'] {
+  --focus-edge: var(--gold-ink);
+}
+body.db-page.dark-mode[data-skin] {
+  --canvas: var(--skin-night);
+  --border: var(--precision-dark-edge);
+  --surface-raised: var(--precision-raised);
+  --tile-bg: var(--surface-raised);
+  --text: var(--precision-fog);
+  --text-heading: var(--precision-paper);
+  --text-muted: var(--precision-dim);
+  --brand: var(--skin-bright);
+  --brand-on: var(--precision-night);
+  --focus-edge: var(--brand);
+  --db-canvas: var(--canvas);
+  --db-surface: var(--card);
+  --db-surface-raised: var(--surface-raised);
+  --db-border: var(--border);
+  --db-text-secondary: var(--text-muted);
+  --db-accent: var(--brand);
+}
+body.db-page[data-skin] :is(.card, .pcard, .calc-card) {
+  border-radius: var(--radius-card);
+  border-color: var(--border);
+}
+body.db-page[data-skin] :is(h1, h2, .pc-name, .card-title) {
+  letter-spacing: -0.025em;
+}
+body.db-page[data-skin] :is(.btn, .db-link, .sec-btn, .db-new-project) {
+  font-family: inherit;
+  border-radius: var(--radius-control);
+}
+body.db-page[data-skin] .db-new-project {
+  background: var(--brand);
+  color: var(--brand-on);
+  border-color: var(--brand);
+  box-shadow: none;
+}
+body.db-page[data-skin] .db-new-project:hover {
+  background: color-mix(in srgb, var(--brand) 92%, var(--brand-on));
+}
+body.db-page[data-skin] :is(.db-side, #app-sidebar) {
+  background: var(--skin-rail);
+  --text: var(--precision-paper);
+  --text-heading: var(--text);
+  --text-secondary: var(--precision-dim);
+  --text-muted: var(--precision-dim);
+  --slate: var(--precision-dim);
+  --border: color-mix(in srgb, var(--precision-paper) 19%, transparent);
+  --gold-text: var(--precision-gold);
+  --focus-edge: var(--precision-paper);
+  color: var(--text);
+}
+body.db-page[data-skin]
+  :is(.db-side, #app-sidebar)
+  :is(.db-brand, .db-link, .sec-btn, .db-side-close, .db-g, .sec-group) {
+  color: var(--precision-fog);
+}
+body.db-page[data-skin] :is(.db-side, #app-sidebar) :is(.db-link, .sec-btn, .db-g):hover {
+  background: var(--lit-white-10);
+  color: var(--precision-paper);
+}
+body.db-page[data-skin]
+  :is(.db-side, #app-sidebar)
+  :is(.db-link.active, .sec-btn.active, [aria-current='page']) {
+  background: var(--skin-active);
+  color: var(--skin-active-ink);
+}
+body.db-page[data-skin] #app-sidebar .sec-btn :is(.ic-svg, path) {
+  color: inherit;
+}
+body.db-page[data-skin] .theme-preview[data-skin] {
+  background: var(--precision-paper);
+  color: var(--precision-ink);
+  --tile-bg: var(--skin-canvas);
+  --brand: var(--skin-action);
+  --brand-on: var(--skin-on);
+  --gold: var(--skin-rail);
+  --text-muted: var(--precision-muted);
+}
+.theme-preview[data-skin] .tp-bar {
+  height: 13px;
+}
+#theme-grid .theme-preview:is(.is-selected, :focus-visible) {
+  border-color: var(--precision-night);
+  outline: 2px solid var(--precision-gold);
+  outline-offset: 1px;
+}
+.skin-reset {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+  justify-content: space-between;
+  margin-top: 14px;
+  font-size: 0.82rem;
+}
+#customize-modal .skin-reset button {
+  background: var(--precision-fog);
+  color: var(--precision-ink);
+}
+@media (max-width: 540px) {
+  #theme-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  #theme-grid .theme-preview {
+    min-width: 0;
+    padding: 6px;
+  }
+}
+
+/* Navigation is a dark surface in both modes. Keep inherited controls legible. */
+body.db-page[data-skin] #app-sidebar {
+  --sidebar: var(--skin-rail);
+  --gold-ink: var(--precision-gold);
+}
+body.db-page[data-skin] #app-sidebar .sec-btn:not(.active):not(:hover),
+body.db-page[data-skin] #app-sidebar .sb-close:not(:hover) {
+  background: transparent;
+  border-color: transparent;
+  color: var(--precision-fog);
+  box-shadow: none;
+}
+body.db-page[data-skin] #app-sidebar .sec-btn.active {
+  border-color: transparent;
+  box-shadow: inset 3px 0 0 var(--skin-bright);
+}
+body.db-page[data-skin] #app-sidebar .rail-label {
+  font-size: 0.68rem;
+  letter-spacing: 0.08em;
+}
+body.db-page[data-skin] :is(.db-side, #app-sidebar) button:focus-visible {
+  outline: 2px solid var(--precision-paper);
+  outline-offset: 2px;
+}
+body.db-page[data-skin] .skin-reset .btn {
+  width: auto;
+  min-height: 36px;
+}
+body.db-page[data-skin]:not(.dark-mode) .top h1 .mark {
+  color: var(--gold-ink);
+}
+body.db-page[data-skin] .db-side .plan-badge {
+  color: var(--precision-gold);
+  background: transparent;
+  border: none;
+}
+body.db-page[data-skin] .db-side .plan-badge:hover {
+  background: var(--lit-white-10);
+}
+body.db-page[data-skin]:not(.dark-mode) .db-side .plan-pop {
+  --text: var(--precision-ink);
+  --text-heading: var(--precision-night);
+  --text-secondary: var(--precision-muted);
+  --slate: var(--precision-muted);
+  --text-muted: var(--precision-muted);
+  --gold-text: var(--gold-ink);
+  color: var(--text);
+}
+
+/* Launcher. Keep the directional bands and native card hit areas intact. */
+body.db-page[data-skin] .top .db-hero-title {
+  font-size: clamp(1.45rem, 2.6vw, 2rem);
+  letter-spacing: -0.035em;
+}
+#project-tools:not([hidden]),
+.project-layout {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+#project-tools {
+  flex-wrap: wrap;
+  margin: 22px 0 16px;
+}
+#project-count {
+  font-size: 0.9rem;
+  font-weight: 700;
+  margin-right: auto;
+  font-variant-numeric: tabular-nums;
+}
+#project-tools select,
+#project-tools button,
+.project-none button {
+  width: auto;
+  min-height: 38px;
+  margin: 0;
+  padding: 6px 11px;
+  border-radius: var(--radius-control);
+  font-weight: 600;
+  font-family: inherit;
+  font-size: 0.82rem;
+  color: var(--text);
+  background-color: var(--card);
+  border: 1px solid var(--border);
+  cursor: pointer;
+}
+.project-layout {
+  gap: 2px;
+}
+#project-tools button[aria-pressed='true'] {
+  background: var(--brand);
+  color: var(--brand-on);
+  border-color: var(--brand);
+}
+#project-tools :is(button, select):focus-visible,
+.project-none button:focus-visible {
+  outline: 2px solid var(--focus-edge);
+  outline-offset: 3px;
+}
+.project-none {
+  grid-column: 1 / -1;
+  padding-block: 26px;
+}
+body.db-page[data-skin] :is(#grid, #demo-grid, .cd-list) {
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 300px), 1fr));
+  gap: 16px;
+}
+body.db-page[data-skin] .pcard {
+  min-width: 0;
+  gap: 10px;
+  padding: 22px 20px 16px;
+  background: var(--card);
+  color: var(--text);
+  overflow-wrap: anywhere;
+  box-shadow:
+    var(--pc-band),
+    0 2px 4px rgb(0 0 0 / 4%);
+}
+body.db-page[data-skin] .pcard.unlocked {
+  box-shadow:
+    var(--pc-band-strong),
+    0 2px 4px rgb(0 0 0 / 4%);
+}
+body.db-page[data-skin] .pcard:hover {
+  border-color: var(--text-muted);
+  transform: translateY(-1px);
+}
+body.db-page[data-skin] .pcard .pc-title {
+  font-size: 1.09rem;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  color: var(--text-heading);
+}
+body.db-page[data-skin] .pc-desc {
+  color: var(--text-muted);
+  font-size: 0.85rem;
+  line-height: 1.55;
+}
+body.db-page[data-skin] .pc-foot {
+  border-top: 1px solid var(--border);
+  padding-top: 13px;
+  margin-top: auto;
+  font-variant-numeric: tabular-nums;
+}
+body.db-page[data-skin] .pc-status {
+  text-transform: capitalize;
+  font-size: 0.79rem;
+}
+body.db-page[data-skin] .pcard .pc-cta {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  margin-left: auto;
+  font-size: 0.8rem;
+  font-weight: 700;
+  color: var(--text-heading);
+}
+body.db-page[data-skin] #grid.project-list {
+  grid-template-columns: 1fr;
+  gap: 8px;
+}
+#grid.project-list .pcard {
+  padding: 14px 16px;
+}
+#grid.project-list .pc-desc {
+  display: none;
+}
+@media (min-width: 900px) {
+  #grid.project-list .pcard:not(.pg-off) {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(250px, 48%);
+    gap: 20px;
+    align-items: center;
+  }
+  #grid.project-list .pc-foot {
+    margin: 0;
+    padding: 0;
+    border: 0;
+  }
+}
+@media (max-width: 660px) {
+  #project-count {
+    flex-basis: 100%;
+  }
+  #project-tools select {
+    flex: 1;
+    min-width: 0;
+  }
+  #project-tools :is(select, button) {
+    min-height: 44px;
+  }
+  .project-layout {
+    flex-basis: 100%;
+  }
+  .project-layout button {
+    flex: 1;
+  }
+}
+
+/* Four records per page. Avoid stranding the fourth in a row by itself. */
+body.db-page[data-skin] #grid:not(.project-list),
+body.db-page[data-skin] #demo-grid {
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, max(286px, calc(50% - 8px))), 1fr));
+}
+
+/* Project overview. Use the available content width with either rail position. */
+#panel-dash .dash-brief {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 340px), 1fr));
+  gap: 16px;
+  margin: 16px 0;
+}
+#panel-dash .dash-brief > .card {
+  min-width: 0;
+  margin: 0;
+  padding: 18px 20px;
+}
+#panel-dash :is(.dash-brief, .g3) .card-title {
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 8px;
+  flex-wrap: wrap;
+  font-size: 0.95rem;
+  text-transform: none;
+  font-weight: 700;
+  color: var(--text-heading);
+  letter-spacing: -0.012em;
+  margin-bottom: 12px;
+}
+#dash-week-dates {
+  margin-left: auto;
+  color: var(--text-muted);
+  font-size: 0.78rem;
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0;
+}
+#panel-dash .dash-brief .dash-link {
+  min-height: 44px;
+  margin: 0;
+  font-variant-numeric: tabular-nums;
+}
+#panel-dash #attention-body .dash-link + .dash-link {
+  border-top: 1px solid var(--border);
+}
+#panel-dash #attention-body .dash-link {
+  font-size: 0.96rem;
+  font-weight: 600;
+}
+#this-week-card {
+  container-type: inline-size;
+}
+@container (min-width: 330px) {
+  #this-week-body:has(.dash-link) {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  #panel-dash #this-week-body .dash-link {
+    display: flex;
+    flex-direction: column-reverse;
+    align-items: flex-start;
+    justify-content: flex-end;
+    gap: 5px;
+    padding: 4px 12px;
+    border-radius: 0;
+    font-size: 0.79rem;
+    line-height: 1.35;
+  }
+  #this-week-body .dash-link + .dash-link {
+    border-left: 1px solid var(--border);
+  }
+  #this-week-body .dash-end {
+    width: 100%;
+    justify-content: space-between;
+  }
+  #this-week-body .ds-num {
+    font-size: 1.45rem;
+    font-weight: 700;
+    line-height: 1.1;
+  }
+}
+#panel-dash .priority-due {
+  flex: none;
+  color: var(--text-muted);
+  font-size: 0.75rem;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+#panel-dash #n3 li + li {
+  border-top: 1px solid var(--border);
+}
+#panel-dash #health-card .dash-link {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Leave room for the floating field tools on narrow screens. */
+@media (max-width: 600px) {
+  #panel-dash :is(#attention-body, #this-week-body, #health-card) .dash-link {
+    padding-right: 42px;
+  }
+}
+
+/* Project identity stays readable when the rail peeks out. */
+#app-header:has(.project-identity) {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr) minmax(0, 1fr);
+  gap: 8px;
+  padding: 9px 16px;
+}
+#app-header > [role='alert'],
+#app-header > [role='status'],
+#app-header > [id$='banner'] {
+  grid-column: 1/-1;
+}
+#app-header .hdr-right {
+  justify-self: end;
+  gap: 6px;
+}
+.project-identity {
+  min-width: 0;
+  text-align: center;
+}
+#app-header .project-identity .greeting {
+  display: block;
+  font-size: 1.02rem;
+  line-height: 1.4;
+  letter-spacing: -0.02em;
+  max-width: none;
+}
+.project-meta {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  font-size: 0.76rem;
+  font-weight: 500;
+  color: var(--text-muted);
+}
+#project-dot {
+  margin-left: 4px;
+}
+#app-header #lk-ind {
+  display: none;
+}
+.project-config {
+  padding: 16px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-card);
+  margin-bottom: 16px;
+}
+.project-config h2 {
+  font-size: 1rem;
+  margin: 0 0 10px;
+}
+.config-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 0.85rem;
+  min-height: 50px;
+}
+.config-row + .config-row {
+  border-top: 1px solid var(--border);
+}
+.project-config :is(select, #status-chip) {
+  width: 132px;
+  min-height: 38px;
+  border-radius: var(--radius-control);
+  border: 1px solid var(--border);
+  color: var(--text);
+  background: var(--card);
+  font-size: 0.82rem;
+  padding: 6px 10px;
+}
+.project-config :disabled {
+  cursor: not-allowed;
+  color: var(--text-muted);
+}
+#config-access {
+  font-size: 0.8rem;
+  color: var(--text-muted);
+  margin: 8px 0 0;
+}
+#config-access:empty {
+  display: none;
+}
+.definition-choice {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  padding: 14px 0;
+  font-size: 0.9rem;
+}
+.definition-choice input {
+  width: 18px;
+  height: 18px;
+  accent-color: var(--brand);
+}
+#def-tooltip:not(.vis) {
+  visibility: hidden;
+}
+#def-tooltip.vis {
+  pointer-events: auto;
+  max-height: 80vh;
+  overflow: auto;
+}
+.stop-hints {
+  display: block;
+  color: var(--text-muted);
+  font: inherit;
+  text-decoration: underline;
+  background: none;
+  border: none;
+  padding: 4px 0 8px;
+  cursor: pointer;
+}
+/* Keep the toggle anchored next to Projects even while the sidebar is pinned. */
+#app-header #nav-btn {
+  flex: 0 0 40px;
+  height: 40px;
+  color: var(--text-heading);
+}
+body.db-page[data-skin]:has(#app-header) .btn:not(#cfm-ok.btn-d, .chat-review .btn-d) {
+  background: var(--card);
+  color: var(--text-heading);
+  border-color: var(--border);
+  box-shadow: none;
+}
+body.db-page[data-skin]:has(#app-header)
+  .btn:is(.btn-g, .active, [aria-pressed='true'], :enabled:hover):not(
+    #cfm-ok.btn-d,
+    .chat-review .btn-d
+  ) {
+  background: var(--text-heading);
+  color: var(--canvas);
+  border-color: var(--text-heading);
+}
+#cfm-ok.btn-d,
+.chat-review .btn-d,
+.calc-review .btn-d {
+  color: var(--danger);
+  border-color: currentColor;
+  background: var(--card);
+}
+@media (max-width: 1100px) {
+  #app-header:has(.project-identity) {
+    grid-template-columns: 1fr 1.6fr 1fr;
+  }
+  #app-header .hdr-right {
+    flex-wrap: wrap;
+    min-width: 0;
+  }
+}
+@media (max-width: 850px) {
+  #app-header:has(.project-identity) {
+    grid-template-columns: 1fr 1.6fr 1fr;
+    padding: 6px 10px;
+    gap: 4px;
+    max-height: none;
+  }
+  #app-header .hdr-right {
+    grid-column: 1/-1;
+    width: 100%;
+    justify-content: flex-end;
+    padding: 0;
+    gap: 8px;
+    max-height: none;
+  }
+  #app-header .hdr-left {
+    flex-wrap: nowrap;
+    gap: 4px;
+    min-width: 0;
+  }
+  #app-header .nav-btn {
+    order: -1;
+  }
+  #app-header .project-identity .greeting {
+    font-size: 0.9rem;
+  }
+  .project-meta {
+    font-size: 0.7rem;
+    gap: 4px;
+    flex-wrap: wrap;
+  }
+}
+@media (max-width: 560px) {
+  #app-header:has(.project-identity) {
+    grid-template-columns: 88px 1fr 88px;
+  }
+  #app-header .hdr-back {
+    font-size: 0.72rem;
+    padding: 0;
+  }
+  #app-header .hdr-back .ico {
+    display: none;
+  }
+  #app-header .hdr-right {
+    justify-content: space-between;
+  }
+}
+@media (max-width: 520px) and (orientation: portrait) {
+  .toast.ok:not(:has(.toast-act)) {
+    width: auto;
+    min-width: 0;
+    max-width: 90vw;
+    padding: 10px 16px;
+  }
+  .toast.ok:not(:has(.toast-act)) .toast-body > span {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    clip-path: inset(50%);
+    overflow: hidden;
+    white-space: nowrap;
+  }
+  .toast.ok .toast-ico {
+    color: var(--green);
+  }
+}
+
+@media (max-height: 500px) and (min-width: 600px) {
+  #app-header:has(.project-identity) {
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    padding-block: 3px;
+    max-height: 44px;
+  }
+  #app-header .hdr-right {
+    grid-column: auto;
+    flex-wrap: nowrap;
+    gap: 4px;
+  }
+  #app-header .project-identity .greeting {
+    font-size: 0.86rem;
+    line-height: 1.2;
+  }
+  #app-header .project-meta {
+    font-size: 0.7rem;
+    line-height: 1.15;
+  }
+  #app-header:has([id$='banner']:not(.is-hide):not([hidden])) {
+    max-height: none;
+  }
+}
+#stop-method-hints {
+  pointer-events: auto;
+}
+body.db-page[data-skin] :is(#ai-fab, #calc-fab) {
+  background: var(--text-heading);
+  color: var(--canvas);
+  border-color: var(--border);
+}
+/* Keep the action, deadline and destination together on narrow cards. */
+#panel-dash #n3 .n3-link {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 5px 10px;
+  padding: 12px 0;
+  min-height: 44px;
+}
+#panel-dash #n3 .n3-link > span:first-child {
+  white-space: normal;
+  overflow-wrap: anywhere;
+  line-height: 1.4;
+  color: var(--text-heading);
+  font-weight: 600;
+}
+#panel-dash #n3 .priority-due {
+  grid-column: 1;
+}
+#panel-dash #n3 .priority-due.late {
+  color: var(--danger-ink);
+  font-weight: 600;
+}
+#panel-dash #n3 .dash-chev {
+  grid-column: 2;
+  grid-row: 1 / span 2;
+}
+#panel-dash #attention-card:has(.dash-link) {
+  border-inline-start: 3px solid var(--focus-edge);
+}
+@media (min-width: 1200px) {
+  #panel-dash > .g3:has(#health-card) {
+    grid-template-columns: 1fr 1fr 1.25fr;
+  }
+}
+/* Preserve the shared 34px row geometry used for drag and dependency routing. */
+#panel-gantt .gh {
+  background: var(--surface-raised);
+  color: var(--text-heading);
+  font-variant-numeric: tabular-nums;
+}
+#panel-gantt .gd-tick {
+  font-size: 0.7rem;
+  font-weight: 600;
+}
+#panel-gantt .gr {
+  border-bottom-color: var(--border);
+}
+#panel-gantt .gr-phase {
+  background: var(--surface-raised);
+}
+#panel-gantt #gantt-labels .gr {
+  font-size: 0.8rem;
+}
+#panel-gantt .gb:not(.gb-base, .od, .leadtime, .recurring, .gb-invalid) {
+  background-color: var(--text-heading);
+  color: var(--canvas);
+  border-radius: 4px;
+  font-size: 0.72rem;
+  font-weight: 600;
+}
+#panel-gantt .gb.crit:not(.gb-base, .od, .leadtime, .recurring, .gb-invalid) {
+  background:
+    repeating-linear-gradient(120deg, transparent 0 6px, var(--lit-white-14) 6px 9px),
+    var(--precision-gold);
+  color: var(--precision-night);
+}
+#panel-gantt .gb.dn:not(.gb-base) {
+  opacity: 0.75;
+}
+#panel-gantt .gb-ms-label {
+  color: var(--text-heading);
+  font-size: 0.75rem;
+  font-weight: 600;
+}
+#panel-gantt .gb-milestone {
+  outline: 1px solid var(--text-heading);
+}
+#panel-gantt .gantt-arrows line {
+  stroke: var(--text-heading);
+  stroke-width: 1.75;
+}
+#panel-gantt .gantt-arrows marker path {
+  fill: var(--text-heading);
+}
+/* Switch ink and surface together. Interpolating an inverted pair briefly
+   renders matching foreground and background colours on theme or hover. */
+body.db-page[data-skin] #panel-dash .card,
+body.db-page[data-skin]:has(#app-header) .btn {
+  transition-property: border-color, box-shadow, transform;
+}
+
+/* Settings has a persistent index and one scrolling content surface. */
+@media (min-width: 820px) {
+  #drw:has(#db-ctrl:not(.is-hide)) {
+    --drw-w: min(760px, 86vw);
+  }
+  #drw #db-ctrl {
+    padding: 24px 24px 36px 214px;
+  }
+  #drw .settings-index {
+    position: absolute;
+    left: 0;
+    width: 192px;
+    bottom: 0;
+    margin-top: -24px;
+    align-content: start;
+    border-right: 1px solid var(--border);
+    height: calc(100% - 108px);
+  }
+}
+.settings-index {
+  display: grid;
+  padding: 14px 10px;
+  background: var(--canvas);
+  gap: 4px;
+  z-index: 2;
+}
+.settings-index button {
+  font: inherit;
+  font-size: 0.87rem;
+  font-weight: 600;
+  text-align: left;
+  border: none;
+  border-radius: var(--radius-control);
+  background: transparent;
+  color: var(--text);
+  padding: 12px;
+  cursor: pointer;
+}
+.settings-index button:is(:hover, [aria-current]) {
+  background: var(--card);
+  color: var(--text-heading);
+  box-shadow: inset 3px 0 var(--focus-edge);
+}
+#drw #db-ctrl {
+  background: var(--surface-raised);
+}
+#drw .project-config {
+  padding: clamp(16px, 2vw, 26px);
+  background: var(--card);
+}
+#config-project {
+  color: var(--text-muted);
+  font-size: 0.83rem;
+  overflow-wrap: anywhere;
+}
+#drw .project-config h2 {
+  font-size: 1.45rem;
+  letter-spacing: -0.035em;
+  margin: 4px 0 18px;
+}
+#drw .config-row {
+  min-height: 54px;
+  border-top: 1px solid var(--border);
+}
+#drw #db-ctrl .ctl-sec {
+  padding: 16px;
+  margin: 8px 0 0;
+  color: var(--text-heading);
+  background: var(--card);
+  border-radius: var(--radius-control);
+  font-size: 0.92rem;
+  text-transform: none;
+  letter-spacing: normal;
+}
+#drw #db-ctrl .ctl-sec-group:not(.collapsed) {
+  padding: 0 14px 12px;
+  background: var(--card);
+}
+#drw .ctl-sec-group.collapsed {
+  visibility: hidden;
+}
+@media (max-width: 819px) {
+  #drw .settings-index {
+    display: flex;
+    position: sticky;
+    top: -16px;
+    margin: -16px -16px 16px;
+    overflow-x: auto;
+    white-space: nowrap;
+  }
+  #drw .ctl-sec {
+    scroll-margin-top: 78px;
+  }
+}
+body:has(#drw.open:not(.float-mode)) :is(#calc-fab, #ai-fab) {
+  visibility: hidden;
+}
+
+/* One solid surface per dashboard card, including the dynamic layout. */
+body.db-page[data-skin] #panel-dash .card {
+  background: var(--card);
+  color: var(--text);
+  border-color: var(--border);
+  box-shadow: none;
+  backdrop-filter: none;
+}
+body.db-page.dark-mode[data-skin] #panel-dash .card {
+  border-color: transparent;
+}
+body.db-page[data-skin] #panel-dash .card-title {
+  color: var(--text-heading);
+  font-size: 1rem;
+  font-weight: 650;
+  text-transform: none;
+  letter-spacing: -0.015em;
+}
+#panel-dash :is(.major-row, .dash-link, .t-sm, .priority-due, .hb-toggle) {
+  font-size: 0.85rem;
+  line-height: 1.45;
+}
+#panel-dash :is(.ds-num, .hs-num, .stat-xl, .major-count, .major-pts) {
+  font-variant-numeric: tabular-nums;
+}
+#panel-dash :is(.hs-num, .stat-xl) {
+  color: var(--text-heading);
+}
+#panel-dash .hb-toggle {
+  min-height: 36px;
+  line-height: 36px;
+}
+#panel-dash .major-row {
+  grid-template-columns: 10px minmax(0, 1fr) auto 14px;
+  grid-template-areas:
+    'dot name name next'
+    '. count points next'
+    '. bar bar next';
+  gap: 4px 9px;
+  padding: 9px 6px;
+}
+#panel-dash .major-dot {
+  grid-area: dot;
+}
+#panel-dash .major-name {
+  grid-area: name;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  color: var(--text-heading);
+}
+#panel-dash .major-count {
+  grid-area: count;
+}
+#panel-dash .major-pts {
+  grid-area: points;
+}
+#panel-dash .major-bar {
+  grid-area: bar;
+  display: block;
+  margin-top: 3px;
+}
+#panel-dash .major-chev {
+  grid-area: next;
+}
+#panel-dash :is(.major-row, .dash-link, .n3-link):focus-visible {
+  outline: 2px solid var(--focus-edge);
+  outline-offset: -2px;
+}
+
+/* Schedule and board share the dashboard's solid work surfaces. */
+body.db-page[data-skin] :is(#panel-gantt, #panel-kan, #panel-risk, #panel-wbs) > .card {
+  background: var(--card);
+  box-shadow: none;
+  border-color: var(--border);
+}
+#panel-gantt > .card:first-child > .card-title,
+:is(#panel-kan, #panel-risk, #panel-wbs) > .card > .card-title {
+  color: var(--text-heading);
+  font-size: 1.12rem;
+  letter-spacing: -0.02em;
+  text-transform: none;
+  align-items: flex-start;
+  flex-direction: column;
+  gap: 14px;
+}
+:is(#panel-gantt, #panel-kan, #panel-wbs, #panel-risk) .card-title .g6 {
+  align-items: center;
+  width: 100%;
+  margin: 0;
+  gap: 8px;
+}
+:is(#panel-gantt, #panel-kan, #panel-wbs, #panel-risk)
+  .card-title
+  :is(.btn, select, input[type='date']) {
+  min-height: 34px;
+  font-size: 0.8rem;
+  font-weight: 550;
+  font-variant-numeric: tabular-nums;
+}
+#panel-kan .card-title [data-action='startHold'] {
+  margin-inline-start: auto;
+}
+.schedule-context {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 20px;
+  align-items: baseline;
+  color: var(--text-muted);
+  font-size: 0.8rem;
+  margin-block: 10px 14px;
+  overflow-wrap: anywhere;
+}
+#schedule-period {
+  font-weight: 650;
+  color: var(--text-heading);
+}
+#panel-gantt .gw {
+  grid-template-columns: clamp(220px, 25%, 360px) minmax(0, 1fr);
+  --schedule-head: 34px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  overflow: hidden;
+}
+#panel-gantt .gw:has(.gl:empty) {
+  grid-template-columns: 0 minmax(0, 1fr);
+}
+#panel-gantt .gl {
+  overflow-y: auto;
+  scrollbar-width: none;
+  border-right: 1px solid var(--border);
+}
+#panel-gantt .gl:not(:empty)::before {
+  content: 'Activity';
+  display: flex;
+  align-items: center;
+  padding-inline: 10px;
+  font-size: 0.8rem;
+  font-weight: 650;
+}
+#panel-gantt .gl:not(:empty)::before,
+#panel-gantt .gh {
+  box-sizing: border-box;
+  height: var(--schedule-head);
+  position: sticky;
+  top: 0;
+  z-index: 6;
+  background: var(--surface-raised);
+  color: var(--text-heading);
+  border-bottom: 1px solid var(--border);
+}
+#panel-gantt .gh {
+  width: max-content;
+  min-width: 100%;
+}
+#panel-gantt .gd {
+  flex: none;
+  line-height: 18px;
+}
+#panel-gantt .gr {
+  min-width: 0;
+}
+#panel-gantt .gr-group {
+  background: var(--surface-raised);
+}
+#panel-gantt .activity-name {
+  min-width: 0;
+  font: inherit;
+  color: var(--text);
+  border: 0;
+  background: none;
+  padding: 0;
+  line-height: 30px;
+  text-align: start;
+  cursor: pointer;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  overflow: hidden;
+}
+#panel-gantt .gr-phase .activity-name {
+  font-weight: 700;
+  color: var(--text-heading);
+}
+#panel-gantt .activity-name:hover {
+  text-decoration: underline;
+}
+#panel-gantt .gl .gr:is(:hover, :focus-within) {
+  background: var(--tile-bg);
+}
+#panel-gantt .gb {
+  container-type: inline-size;
+}
+#panel-gantt .bar-name {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  pointer-events: none;
+}
+@container (max-width:44px) {
+  #panel-gantt .bar-name {
+    visibility: hidden;
+  }
+}
+#panel-gantt .gb.dn:not(.gb-base, .od, .crit, .leadtime, .recurring) {
+  background: color-mix(in srgb, var(--text-muted) 44%, var(--card));
+  color: var(--text-heading);
+  opacity: 1;
+}
+#panel-gantt .gb:has(.bar-name) {
+  padding-inline: min(5px, 1%);
+}
+#panel-gantt #schedule-today {
+  color: var(--text);
+  font-weight: 600;
+}
+#panel-gantt #schedule-today:disabled {
+  opacity: 0.65;
+  cursor: default;
+}
+#panel-gantt .gv-key-line,
+#panel-gantt .gantt-today {
+  background: var(--brand);
+}
+#panel-gantt .gantt-today::before {
+  border-top-color: var(--brand);
+}
+#panel-gantt :is(.activity-name, .gc):focus-visible,
+#panel-kan .board-jump button:focus-visible {
+  outline: 2px solid var(--focus-edge);
+  outline-offset: -2px;
+}
+#panel-kan .kb {
+  display: grid;
+  grid-template-columns: none;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(238px, 1fr);
+  overflow: auto;
+  max-height: 72vh;
+  gap: 12px;
+  padding-bottom: 6px;
+  scroll-snap-type: x proximity;
+}
+#panel-kan .kcol {
+  min-width: 0;
+  scroll-snap-align: start;
+  background: var(--canvas);
+  border-radius: 12px;
+}
+#panel-kan .kch {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  background: var(--canvas);
+  border-radius: 12px 12px 0 0;
+  padding: 14px;
+}
+#panel-kan .kct {
+  font-size: 0.92rem;
+  color: var(--text-heading);
+  text-transform: none;
+  letter-spacing: -0.01em;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+#panel-kan .kct::before {
+  content: '';
+  width: 8px;
+  height: 8px;
+  border: 2px solid var(--text-muted);
+  border-radius: 50%;
+}
+#panel-kan .col-ip .kct::before {
+  border-color: var(--brand);
+  background: linear-gradient(90deg, var(--brand) 50%, transparent 50%);
+}
+#panel-kan .col-bl .kct::before {
+  border-color: var(--danger);
+  border-radius: 2px;
+}
+#panel-kan .col-dn .kct::before {
+  background: var(--text-heading);
+  border-color: var(--text-heading);
+}
+#panel-kan .kc {
+  background: var(--card);
+  box-shadow: none;
+  padding: 14px;
+  border-radius: 10px;
+  color: var(--text);
+  overflow-wrap: anywhere;
+}
+#panel-kan .kc:not(.overdue, .pls, .leadtime, .recurring, .wex, .drop-before) {
+  border-inline-start-width: 1px;
+  border-inline-start-color: var(--border);
+}
+#panel-kan .kc:hover {
+  background: var(--surface-raised);
+}
+#panel-kan .cn {
+  font-size: 0.9rem;
+  color: var(--text-heading);
+  line-height: 1.4;
+  margin-bottom: 10px;
+}
+#panel-kan .cm,
+#panel-kan .card-parent {
+  color: var(--text-muted);
+  font-size: 0.77rem;
+  line-height: 1.45;
+}
+#panel-kan .card-parent {
+  margin-bottom: 6px;
+}
+#panel-kan .card-timing {
+  margin-left: auto;
+  font-variant-numeric: tabular-nums;
+}
+#panel-kan .overdue .card-timing {
+  font-weight: 700;
+  color: var(--text-heading);
+}
+#panel-kan .kqa-add {
+  color: var(--text-muted);
+  min-height: 40px;
+}
+.board-jump {
+  display: none;
+}
+@media (max-width: 1250px) {
+  #panel-kan .board-jump {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 5px;
+    margin-block: 10px;
+  }
+  .board-jump button {
+    font: inherit;
+    font-size: 0.8rem;
+    border: 0;
+    border-radius: 6px;
+    padding: 6px 10px;
+    min-height: 40px;
+    background: var(--canvas);
+    color: var(--text);
+    cursor: pointer;
+  }
+  .board-jump button:hover {
+    background: var(--surface-raised);
+  }
+  #panel-kan:has(#col-leadtime.is-hide) [aria-controls='col-leadtime'] {
+    display: none;
+  }
+}
+@media (max-width: 768px) {
+  #panel-gantt .gw {
+    grid-template-columns: 43% minmax(0, 1fr);
+  }
+  #panel-gantt #gantt-labels .gr {
+    padding-inline: 6px;
+    font-size: 0.77rem;
+  }
+  #panel-gantt .gl .gr > :not(.activity-name, .gr-group-name, .ms-diamond) {
+    display: none;
+  }
+  #panel-gantt .activity-name {
+    line-height: 1.18;
+    white-space: normal;
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow-wrap: anywhere;
+  }
+  #panel-kan .kb {
+    grid-auto-columns: min(91%, 306px);
+  }
+  #panel-kan .kch {
+    padding: 12px;
+  }
+  #panel-kan .board-jump button {
+    padding: 5px 6px;
+    flex: auto;
+  }
+  :is(#panel-kan, #panel-gantt) > .card:first-child {
+    padding: 12px;
+  }
+}
+
+.work-title {
+  display: flex;
+  width: 100%;
+  gap: 8px;
+  align-items: center;
+  flex-wrap: wrap;
+}
+.work-title > span {
+  margin-inline-end: auto;
+}
+.work-title .work-toggle {
+  display: none;
+}
+#panel-gantt .activity-name[aria-current='true'] {
+  font-weight: 700;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+#panel-gantt .activity-name {
+  scroll-margin-block-start: 38px;
+}
+#panel-kan .kc {
+  scroll-margin-block-start: 62px;
+}
+#panel-kan .kcol:focus-visible {
+  outline: 2px solid var(--focus-edge);
+  outline-offset: -2px;
+}
+#panel-kan .wip:not(.over) {
+  background: var(--card);
+  color: var(--text);
+}
+#panel-kan .kb.is-dragging {
+  scroll-snap-type: none;
+}
+@media (max-width: 768px) {
+  .work-title .work-toggle {
+    display: inline-flex;
+  }
+  :is(#panel-kan, #panel-gantt, #panel-wbs, #panel-risk)
+    .work-title:has([aria-expanded='false'])
+    + .g6 {
+    display: none;
+  }
+  #panel-kan .card-title,
+  #panel-gantt .card-title {
+    margin-bottom: 8px;
+  }
+  #panel-kan .card-title .btn,
+  #panel-gantt .card-title .btn {
+    min-height: 40px;
+  }
+  #panel-gantt .schedule-context {
+    margin-block: 6px 12px;
+  }
+  #panel-gantt .gw {
+    --schedule-head: 36px;
+  }
+}
+
+/* Every shortcut uses the same name as the section it opens. */
+#drw .settings-index {
+  overflow: auto;
+  overscroll-behavior: contain;
+}
+#drw .settings-index button {
+  min-height: 44px;
+}
+#drw #db-ctrl .ctl-sec.open {
+  border-radius: var(--radius-control) var(--radius-control) 0 0;
+}
+#drw #db-ctrl .ctl-sec-group:not(.collapsed) {
+  border-radius: 0 0 var(--radius-control) var(--radius-control);
+}
+#drw #db-ctrl .dtabs {
+  flex-wrap: wrap;
+}
+#drw #db-ctrl .dtab {
+  min-height: 40px;
+  color: var(--text);
+}
+#drw #db-ctrl .dtab.active {
+  color: var(--text-heading);
+  font-weight: 700;
+}
+#drw #config-access:not(:empty) {
+  color: var(--text);
+  line-height: 1.5;
+  margin-top: 12px;
+}
+#drw #config-access:empty {
+  display: none;
+}
+
+/* Keep names readable at the point where the rest of a register scrolls. */
+:is(#panel-wbs:not(.vp-simple), #panel-risk) .ox:has(> .dt) {
+  overflow: auto;
+  max-height: max(320px, 65dvh);
+  scroll-padding-top: 48px;
+}
+:is(#panel-wbs:not(.vp-simple), #panel-risk) .dt {
+  min-width: 1080px;
+  border-collapse: separate;
+  border-spacing: 0;
+}
+:is(#panel-wbs:not(.vp-simple), #panel-risk) .dt th {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  background: var(--surface-raised);
+  color: var(--text-heading);
+  font-size: 0.8rem;
+  letter-spacing: normal;
+  text-transform: none;
+  height: 42px;
+}
+:is(#panel-wbs:not(.vp-simple), #panel-risk) .dt tr > :nth-child(2) {
+  min-width: 240px;
+  overflow-wrap: anywhere;
+}
+#panel-risk #risk-body td:nth-child(5) {
+  min-width: 220px;
+}
+#panel-wbs:not(.vp-simple) .wbs-name {
+  font-size: 0.875rem;
+  line-height: 1.5;
+}
+#panel-risk .risk-matrix {
+  table-layout: fixed;
+  max-width: 660px;
+}
+#panel-risk .risk-matrix th {
+  text-transform: none;
+  font-size: clamp(0.69rem, 2vw, 0.83rem);
+  color: var(--text);
+  letter-spacing: normal;
+  padding: 4px 0;
+  overflow-wrap: anywhere;
+}
+#panel-risk .rm-cell button {
+  display: block;
+  width: 100%;
+  min-height: 44px;
+  background: transparent;
+  border: none;
+  font: inherit;
+  color: inherit;
+  cursor: pointer;
+}
+#panel-risk .rm-cell button:focus-visible {
+  outline: 2px solid var(--text-heading);
+  outline-offset: -3px;
+}
+@media (min-width: 820px) {
+  :is(#panel-wbs, #panel-risk) .dt tr > :nth-child(2) {
+    position: sticky;
+    left: 0;
+    box-shadow: 1px 0 var(--border);
+  }
+  :is(#panel-wbs, #panel-risk) .dt td:nth-child(2) {
+    background: var(--card);
+    z-index: 1;
+  }
+  :is(#panel-wbs, #panel-risk) .dt th:nth-child(2) {
+    z-index: 3;
+  }
+}
+@media (max-width: 768px) {
+  :is(#panel-wbs, #panel-risk) .work-title {
+    flex-wrap: nowrap;
+  }
+  :is(#panel-wbs, #panel-risk) .card-title .btn {
+    min-height: 40px;
+  }
+  :is(#panel-wbs, #panel-risk) > .card {
+    padding: 12px;
+  }
+}
+
+/* Settings content shares one reading scale across the drawer tabs. */
+#db-ctrl .ctl-panel {
+  padding-block: 14px 6px;
+  overflow-wrap: anywhere;
+}
+#db-ctrl .ctl-panel .sr {
+  gap: 12px;
+  flex-wrap: wrap;
+  margin-block: 10px;
+}
+#db-ctrl .ctl-panel .sl {
+  color: var(--text-heading);
+  font-size: 0.95rem;
+  line-height: 1.4;
+}
+#db-ctrl .ctl-panel :is(.sr-hint, .drive-status, .ctl-lead) {
+  color: var(--text-muted);
+  font-size: 0.9rem;
+  line-height: 1.55;
+  margin: 6px 0 14px;
+}
+#db-ctrl .ctl-panel :is(.btn, .ctl-in) {
+  min-height: 42px;
+  max-width: 100%;
+  font-size: 0.875rem;
+}
+#db-ctrl .ctl-panel .exp-row {
+  gap: 10px;
+  margin-bottom: 16px;
+}
+#db-ctrl :is(#cloud-section, #drive-section) > .sr {
+  padding: 0;
+  border: 0;
+  background: none;
+  margin-bottom: 4px;
+}
+#db-ctrl :is(#cloud-section, #drive-section) > .sr:not(:first-child) {
+  border-top: 1px solid var(--border);
+  border-radius: 0;
+  padding-top: 18px;
+}
+#db-ctrl :is(#cloud-section, #drive-section) > .sr:first-child .sl {
+  font-size: 1.18rem;
+  letter-spacing: -0.025em;
+}
+#db-ctrl :is(#cloud-section, #drive-section) > .sr .sl {
+  font-weight: 650;
+}
+#db-ctrl #cloud-code-in {
+  width: 100%;
+  font-size: 1rem;
+  padding: 12px;
+}
+#db-ctrl .code-which {
+  font-size: 0.875rem;
+  color: var(--text);
+}
+#db-ctrl .ctl-panel .drive-status:empty {
+  margin: 0;
+}
+#db-ctrl .ctl-panel .sr:has(+ .sr-hint) {
+  margin-bottom: 6px;
+}
+@media (max-width: 560px) {
+  #db-ctrl .ctl-panel .ctl-in {
+    font-size: 1rem;
+  }
+  #db-ctrl #drive-section .ctl-in {
+    width: 100%;
+  }
+  #db-ctrl .ctl-panel .btn {
+    min-height: 44px;
+    white-space: normal;
+  }
+}
+@media (max-width: 560px) {
+  #drw #db-ctrl [data-ctl-group-body='connect'] > .dtabs {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+body.db-page .mb .btn.btn-g:not(.is-busy),
+body.admin-page .gatewrap .gbox .btn-g:not(.is-busy),
+body.db-page .team-pop .team-card-actions .btn-g {
+  color: var(--canvas);
+  background: var(--text-heading);
+  border-color: var(--text-heading);
+  box-shadow: none;
+}
+body.admin-page .gatewrap .gbox .btn {
+  min-height: 44px;
+  font-size: 0.9rem;
+  white-space: normal;
+}
+#shared-dash .pc-desc {
+  font-size: 0.9rem;
+  line-height: 1.55;
+  overflow-wrap: anywhere;
+}
+#shared-dash .pc-desc strong {
+  color: var(--text-heading);
+}
+.team-pop .team-card-scope {
+  padding-block: 10px;
+  border-block: 1px solid var(--border);
+  color: var(--text);
+}
+body.db-page .mb {
+  background: var(--card);
+  backdrop-filter: none;
+  box-shadow: none;
+}
+body.db-page .mb .btn {
+  min-height: 42px;
+  font-size: 0.875rem;
+}
+body.db-page .mb .mbody :is(.hint, .modal-txt) {
+  line-height: 1.55;
+  font-size: 0.875rem;
+  overflow-wrap: anywhere;
+}
+
+dialog:is(.drive-review, .chat-review, .calc-review) {
+  margin: auto;
+  width: min(420px, calc(100% - 32px));
+  padding: clamp(18px, 4vw, 28px);
+  border-radius: 18px;
+  border: 1px solid var(--border);
+  background: var(--card);
+  color: var(--text);
+}
+dialog:is(.drive-review, .chat-review, .calc-review)::backdrop {
+  background: rgb(0 0 0 / 68%);
+}
+:is(.drive-review, .chat-review, .calc-review) h2 {
+  font-size: 1.25rem;
+  line-height: 1.3;
+}
+:is(.drive-review, .chat-review, .calc-review) p {
+  overflow-wrap: anywhere;
+  margin: 12px 0 24px;
+  font-size: 0.96rem;
+  line-height: 1.55;
+  color: var(--text-muted);
+}
+:is(.drive-review, .chat-review, .calc-review) form > div {
+  display: flex;
+  gap: 10px;
+  justify-content: flex-end;
+}
+:is(.drive-review, .chat-review, .calc-review) .btn {
+  min-height: 44px;
+  min-width: 96px;
+}

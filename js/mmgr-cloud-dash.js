@@ -642,7 +642,7 @@
               escapeHtml(p.projectId) +
               '">' +
               '<svg class="ico" aria-hidden="true"><use href="css/mmgr-icons.svg#i-download"></use></svg> Save offline copy</button>' +
-              '<button type="button" class="cd-menu-item" role="menuitem" data-cd-del="' +
+              '<button type="button" class="cd-menu-item cd-menu-danger" role="menuitem" data-cd-del="' +
               escapeHtml(p.projectId) +
               '" data-cd-del-name="' +
               escapeHtml(title) +
@@ -1160,9 +1160,9 @@
     const d = document.getElementById('cdm-desc');
     if (d) {
       d.textContent =
-        'Deleting "' +
+        'Deleting “' +
         (name || projectId) +
-        '" removes it from the cloud backend. Every shared copy stops working (discontinued) and it disappears from your launcher. You can undo this for a few seconds after confirming. After that, you have 5 days to recover it from the Recover Deleted Projects section.';
+        '” removes it from Projects. Everyone you shared it with will lose access.';
     }
     const err = document.getElementById('cdm-err');
     if (err) {
@@ -1170,14 +1170,15 @@
     }
     const m = document.getElementById('cdm');
     if (m) {
-      m.classList.add('open');
+      m.showModal();
+      m.oncancel = closeDeleteConfirm;
     }
   }
   function closeDeleteConfirm() {
     _pendingDelete = null;
     const m = document.getElementById('cdm');
     if (m) {
-      m.classList.remove('open');
+      m.close();
     }
   }
   async function deleteProject(projectId, name) {
@@ -1191,11 +1192,9 @@
         return {};
       });
       if (!res.ok || !data.ok) {
-        closeDeleteConfirm();
         setStatus((data && data.error) || 'Could not delete the project.', true);
         return;
       }
-      closeDeleteConfirm();
       notify('"' + (name || projectId) + '" deleted. You have 5 days to recover it.', 'ok', {
         label: 'Undo',
         fn: function () {
@@ -1205,7 +1204,6 @@
       setStatus('');
       loadList();
     } catch (e) {
-      closeDeleteConfirm();
       setStatus('Could not reach the cloud service.', true);
     }
   }
@@ -1262,6 +1260,48 @@
     }
   }
 
+  function navigateCardMenu(event) {
+    const button = event.target.closest('[data-cd-menu]');
+    const menu = event.target.closest('.cd-menu-pop');
+    if (button && ['ArrowDown', 'ArrowUp'].includes(event.key)) {
+      event.preventDefault();
+      if (button.getAttribute('aria-expanded') !== 'true') {
+        toggleMenu(button.dataset.cdMenu, button);
+      }
+      const items = button.nextElementSibling.querySelectorAll('[role="menuitem"]');
+      items[event.key === 'ArrowUp' ? items.length - 1 : 0].focus();
+    } else if (menu) {
+      moveMenuFocus(event, menu);
+    }
+  }
+
+  function moveMenuFocus(event, menu) {
+    const items = Array.from(menu.querySelectorAll('[role="menuitem"]'));
+    const index = items.indexOf(event.target);
+    const positions = {
+      Home: 0,
+      End: items.length - 1,
+      ArrowDown: (index + 1) % items.length,
+      ArrowUp: (index + items.length - 1) % items.length
+    };
+    if (event.key === 'Escape') {
+      menu.previousElementSibling.focus();
+    } else if (Object.hasOwn(positions, event.key)) {
+      event.preventDefault();
+      items[positions[event.key]].focus();
+    }
+  }
+
+  document.addEventListener('keydown', navigateCardMenu);
+  document.addEventListener('focusin', event => {
+    if (
+      event.relatedTarget?.closest?.('.cd-menu-pop, [data-cd-menu]') &&
+      !event.target.closest('.cd-menu-pop, [data-cd-menu]')
+    ) {
+      closeMenus();
+    }
+  });
+
   // ---- toast (delegates to shared MMGR.Components.showToast from
   //      js/app/components.js, which loads before this file) ----
   function notify(msg, type, action) {
@@ -1295,6 +1335,7 @@
     const del = e.target && e.target.closest ? e.target.closest('[data-cd-del]') : null;
     if (del) {
       e.preventDefault();
+      del.closest('.cd-menu-pop')?.previousElementSibling?.focus();
       closeMenus();
       const id = del.getAttribute('data-cd-del');
       if (id) {
@@ -1341,6 +1382,7 @@
       e.preventDefault();
       const p = _pendingDelete;
       if (p) {
+        closeDeleteConfirm();
         deleteProject(p.id, p.name);
       }
       return;
@@ -1362,7 +1404,9 @@
   document.addEventListener('keydown', function (e) {
     if (e.key === 'Escape') {
       closeMenus();
-      closeDeleteConfirm();
+      if (document.getElementById('cdm')?.open) {
+        closeDeleteConfirm();
+      }
     }
     // HAVE A CODE?: Enter in the code box opens, like every other form here.
     if (e.key === 'Enter') {
@@ -1499,6 +1543,25 @@
   const PG_PER_PAGE = 4;
   let pgCurrent = 0;
 
+  function buildDots(pages) {
+    const dotsEl = document.getElementById('pg-dots');
+    if (!dotsEl || dotsEl.children.length === pages) {
+      return;
+    }
+    let html = '';
+    for (let p = 0; p < pages; p++) {
+      html +=
+        '<button type="button" class="pg-dot" data-pg="' +
+        p +
+        '" aria-label="Go to page ' +
+        (p + 1) +
+        '" aria-pressed="' +
+        (p === pgCurrent ? 'true' : 'false') +
+        '"></button>';
+    }
+    dotsEl.innerHTML = html;
+  }
+
   function paginateGrid() {
     const grid = document.getElementById('grid');
     if (!grid) {
@@ -1549,26 +1612,10 @@
       }
     }
 
-    function buildDots() {
-      const dotsEl = document.getElementById('pg-dots');
-      if (!dotsEl || dotsEl.children.length === pages) {
-        return;
-      }
-      let html = '';
-      for (let p = 0; p < pages; p++) {
-        html +=
-          '<button type="button" class="pg-dot" data-pg="' +
-          p +
-          '" aria-label="Go to page ' +
-          (p + 1) +
-          '" aria-pressed="' +
-          (p === pgCurrent ? 'true' : 'false') +
-          '"></button>';
-      }
-      dotsEl.innerHTML = html;
+    if (nav) {
+      nav.remove();
     }
-
-    if (!nav) {
+    function createPager() {
       nav = document.createElement('div');
       nav.id = 'pg-nav';
       nav.className = 'pg-nav';
@@ -1596,11 +1643,18 @@
         }
       });
     }
-    buildDots();
+    createPager();
+    buildDots(pages);
     showPage(pgCurrent);
   }
 
   function initGridPager() {
+    const controls = document.getElementById('project-tools');
+    if (controls) {
+      controls.addEventListener('project-order-change', function () {
+        pgCurrent = 0;
+      });
+    }
     const grid = document.getElementById('grid');
     if (grid && window.MutationObserver) {
       new MutationObserver(function () {

@@ -38,18 +38,17 @@ const INLINE_SCRIPT_HASHES = [
   "'sha256-5zwY7VuJS3UrbdPmpvJBMAK1plLSvLq6uINjysG3x+I='",
   "'sha256-PcY9TdIJsXGVPic0Qujx0Ov+GCt9gZG0hEtBVRDiLiM='",
   "'sha256-/rn4nZmAOKw6szwtzwLGwkPTpaoXMeww0Z6xlMgFhbQ='",
-  "'sha256-f1cmAzry6szdQezOWwV7QlgJ1KeJ3pyP1eVnszWNLn0='",
+  "'sha256-G+u2zcBTaz16zJnOkekgaNSP0GKpES+cEj4nInXKjwU='",
   "'sha256-7BIp3SE8LrjSq5puH0lRtmP51SnLzcmBy32sBq0Zcps='",
   "'sha256-PcY9TdIJsXGVPic0Qujx0Ov+GCt9gZG0hEtBVRDiLiM='",
   "'sha256-hkXebphLbybaZt8yNpjkxPc3WjJNQDh0zB2AxsplVEg='",
-  "'sha256-EofjxyCiokawfnB+ZGK9lh6FeBbCjemEg4lMLlcJHfk='",
+  "'sha256-FkOVqc7QCmJDgwUK8zCidtZK++BuvHtfEBqZ9bvMamU='",
   "'sha256-Oa7ON+9A164SSXhnxu08mFn0V9Tj2SlZ2SzFXFoqKNE='",
   "'sha256-pmiUsOqQa0BPAXsieggzTCopGA0jQO863MBE2hEoBb8='",
   "'sha256-bBLmD1FrvkOBl+RUkaKpJ3PCaD05i4bSieJF2H0UqwE='",
   "'sha256-c2U+m5SzyupzeOrPEiOjlnaSgS1KdAxZTFnYA5dW/Rk='",
   "'sha256-Is0jD76ptemzKTfgnVGlSCSEHBJeveC1gRTl/Wv4JBw='",
   "'sha256-LY0JQdz5654g5F/8MX9rar85L79qpG8PQlbE3Az/y/4='",
-  "'sha256-z4fAK08A0qg3PUv1ejEGYpYFFQ9B8R2/33mul8SlRjs='",
   "'sha256-LY0JQdz5654g5F/8MX9rar85L79qpG8PQlbE3Az/y/4='",
   "'sha256-LY0JQdz5654g5F/8MX9rar85L79qpG8PQlbE3Az/y/4='",
   "'sha256-LY0JQdz5654g5F/8MX9rar85L79qpG8PQlbE3Az/y/4='",
@@ -85,7 +84,7 @@ const CONSENT_ANALYTICS_HOST = ' https://static.cloudflareinsights.com';
 // v4 (2026-11-24): Microsoft Clarity joins the optional "Usage statistics"
 // category, so every existing choice is re-asked once. Adding a processor
 // without re-asking would apply an old yes to a new vendor.
-const CONSENT_INVENTORY_VERSION = 4;
+const CONSENT_INVENTORY_VERSION = 6;
 // A choice is re-asked every 12 months (js/consent.js MAX_AGE_MS).
 const CONSENT_MAX_AGE_MS = 365 * 24 * 60 * 60 * 1000;
 // Tolerate a device clock a little ahead of this server's.

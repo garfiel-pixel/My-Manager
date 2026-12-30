@@ -98,12 +98,8 @@ const HEADING_PAGES = ['signin.html', 'verify.html', 'reset.html', 'admin.html']
 // PAGES WITH NO DARK-MODE PATH AT ALL (measured 2026-10-16).
 //
 // A dark pass is only meaningful on a page that can actually become dark.
-// The nine marketing pages and the field guide ship no way to get there:
-// none of them loads js/mmgr-theme.js, none carries the inline FOUC script
-// that app/admin use, js/marketing.js holds no theme logic, and
-// css/marketing.css has no prefers-color-scheme block - its body.dark-mode
-// token block is written and reachable in CSS but nothing ever applies the
-// class, so those rules are currently dormant.
+// The public landing page is always dark. The marketing pages listed below
+// have no dark-mode path and must be measured in their actual light palette.
 //
 // seed-test.html is deliberately NOT in this list even though it has no
 // theme script of its own: it ends in location.replace('project.html?id=...'),
@@ -122,7 +118,6 @@ const HEADING_PAGES = ['signin.html', 'verify.html', 'reset.html', 'admin.html']
 // list must be shortened in the same change, so a page can never silently
 // drift back into being measured light twice.
 const LIGHT_ONLY = [
-  'index.html',
   'features.html',
   'about.html',
   'contact.html',
@@ -251,7 +246,9 @@ function axeSource() {
   const lightOnlySeen = []; // pages whose dark pass did NOT engage dark mode
 
   for (const file of PAGES) {
-    for (const theme of ['light', 'dark']) {
+    for (const preference of ['light', 'dark']) {
+      // The landing page stays dark independently of workspace preference. Scan both requests.
+      const theme = file === 'index.html' ? 'dark' : preference;
       const ctx = await browser.newContext({ viewport: { width: 1440, height: 900 } });
       // demo-project must be unlocked or the page redirects to the launcher
       // and the sweep would measure app.html twice (see qa-health-sweep).
@@ -261,7 +258,7 @@ function axeSource() {
           localStorage.setItem('mmgr_unlocked_demo-project', '1');
           localStorage.setItem('mmgr_scope_demo-project', 'full');
         } catch (e) {}
-      }, theme);
+      }, preference);
       const page = await ctx.newPage();
       const pageErrors = [];
       page.on('pageerror', e => pageErrors.push(String((e && e.message) || e).slice(0, 120)));
@@ -315,7 +312,12 @@ function axeSource() {
             h1Hidden: document.querySelectorAll('h1[hidden]').length
           };
         });
-        const tag = file.replace('.html', '') + '[' + theme + ']';
+        const tag =
+          (file === 'index.html' ? preference + ' preference, ' : '') +
+          file.replace('.html', '') +
+          '[' +
+          theme +
+          ']';
         for (const v of res.violations) {
           byRule[v.impact + '  ' + v.id] = (byRule[v.impact + '  ' + v.id] || 0) + v.nodes.length;
           if (v.impact === 'serious' || v.impact === 'critical') {
@@ -398,7 +400,9 @@ function axeSource() {
   check(
     'public pages have a visible h1',
     ['index.html', 'features.html', 'about.html', 'contact.html', 'pricing.html'].every(
-      f => headingRows.find(r => r.file === f && r.theme === 'light').visible === 1
+      f =>
+        headingRows.find(r => r.file === f && r.theme === (f === 'index.html' ? 'dark' : 'light'))
+          .visible === 1
     ),
     headingRows.filter(r => r.visible === 0).map(r => r.tag)
   );

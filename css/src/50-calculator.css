@@ -197,6 +197,7 @@ body.dark-mode .bcp-ico-moon {
     font-size: 0.92rem;
   }
   .bcp-title-page {
+    white-space: normal;
     font-size: 0.85rem;
   }
   .bcp-back,
@@ -370,9 +371,12 @@ body.dark-mode .bcp-ico-moon {
   gap: 5px;
   min-width: 0;
 }
+.bcp-field + .bcp-field:has(#calc-work) {
+  margin-top: 12px;
+}
 .bcp-field label {
-  font-size: 0.72rem;
-  color: var(--slate);
+  font-size: 0.82rem;
+  color: var(--text);
   font-weight: 600;
   letter-spacing: 0.02em;
 }
@@ -518,7 +522,7 @@ body.dark-mode .bcp-ico-moon {
   border-radius: var(--radius);
   color: var(--text);
   padding: 7px 10px;
-  font-size: 0.82rem;
+  font-size: 0.875rem;
   font-family: inherit;
 }
 .bcp-sheets-bar input:focus {
@@ -533,7 +537,7 @@ body.dark-mode .bcp-ico-moon {
   border-radius: var(--radius);
   color: var(--text);
   padding: 7px 10px;
-  font-size: 0.8rem;
+  font-size: 0.875rem;
   font-family: inherit;
 }
 .bcp-sheet-row {
@@ -572,15 +576,15 @@ body.dark-mode .bcp-ico-moon {
    ink is near-black: the pulse is a glow + brightness cycle on the button, never
    a colour that drops the label under 4.5:1 at any point in the cycle. Light
    mode keeps its green run button. */
-body.dark-mode .bcp-run {
+body.dark-mode .bcp-run[data-action='calcRun'] {
   background: linear-gradient(180deg, #f2c94c 0%, #d4a017 100%);
   border-color: transparent;
   color: #1a1204;
   font-weight: 700;
   animation: bcp-run-gold 2.8s ease-in-out infinite;
 }
-body.dark-mode .bcp-run:hover,
-body.dark-mode .bcp-run:focus-visible {
+body.dark-mode .bcp-run[data-action='calcRun']:hover,
+body.dark-mode .bcp-run[data-action='calcRun']:focus-visible {
   background: linear-gradient(180deg, #ffd869 0%, #e0ad1c 100%);
 }
 @keyframes bcp-run-gold {
@@ -702,7 +706,7 @@ body.dark-mode .bcp-run:focus-visible {
   border: 1px solid var(--border);
   border-radius: 10px;
   padding: 10px 12px;
-  font-size: 0.82rem;
+  font-size: 0.875rem;
   min-width: 0;
   margin-bottom: 8px;
 }
@@ -810,9 +814,9 @@ body.dark-mode .bcp-run:focus-visible {
   margin-bottom: 10px;
 }
 .bcp-hist-note {
-  color: var(--slate);
+  color: var(--text-secondary);
   font-weight: 400;
-  font-size: 0.78rem;
+  font-size: 0.875rem;
 }
 /* T-17: the second-level row inside a Saved estimates tab (the hint + the
    tab's own action). Same flex row, quieter, separated from the list. */
@@ -1292,23 +1296,16 @@ html.mmgr-tour-active .bcp-tour-nudge {
 }
 .set-name {
   display: block;
-  font-size: 0.8rem;
+  font-size: 0.92rem;
   font-weight: 600;
-  color: var(--slate);
-  letter-spacing: 0.02em;
+  color: var(--text);
 }
 .set-hint {
   display: block;
   color: var(--slate);
-  /* NO opacity. The 0.82 that used to be here composited --slate (#666666)
-     down to #828282 on a white card, which is 3.84:1 at this 0.74rem size -
-     under AA for body text, and axe caught it on every setting hint on the
-     calculator (measured-manual, tax-toggle, on-cost). --slate alone is
-     5.74:1 on white and 5.5:1 on the dark card, so the hint stays quiet by
-     size and colour rather than by being made see-through. */
-  font-size: 0.74rem;
-  line-height: 1.45;
-  margin-top: 2px;
+  font-size: 0.875rem;
+  line-height: 1.5;
+  margin-top: 4px;
 }
 .set-row > .tgl {
   flex-shrink: 0;
@@ -1602,11 +1599,14 @@ html.mmgr-tour-active .bcp-tour-nudge {
 .bcp-hint {
   display: block;
   font-size: 0.78rem;
-  color: var(--ink-soft, inherit);
-  opacity: 0.75;
+  color: var(--text-muted);
+  line-height: 1.5;
   margin-top: 4px;
 }
 /* W3 business details card + document-row inputs. */
+#calc-brand-card {
+  scroll-margin-top: calc(var(--bcp-topbar-h, 64px) + 72px);
+}
 .bcp-brand-body {
   margin-top: 10px;
 }
@@ -1615,9 +1615,25 @@ html.mmgr-tour-active .bcp-tour-nudge {
 }
 .bcp-brand-grid {
   display: grid;
-  grid-template-columns: minmax(180px, 240px) 1fr 1fr;
+  grid-template-columns: minmax(180px, 240px) repeat(2, minmax(0, 1fr));
   gap: 14px;
   align-items: start;
+}
+.bcp-brand-grid label {
+  font-size: 0.9rem;
+  font-weight: 600;
+  color: var(--text);
+}
+.bcp-brand-grid input + label {
+  margin-top: 8px;
+}
+.bcp-brand-grid input[type='text'] {
+  min-height: 44px;
+  font-size: 1rem;
+  background: var(--tile-bg);
+}
+.bcp-brand-grid > div {
+  min-width: 0;
 }
 .bcp-brand-logo {
   display: flex;
@@ -1634,8 +1650,8 @@ html.mmgr-tour-active .bcp-tour-nudge {
   padding: 4px;
 }
 .bcp-brand-logo input[type='file'] {
-  font-size: 0.78rem;
-  max-width: 220px;
+  font-size: 0.875rem;
+  max-width: 100%;
 }
 .bcp-logo-note {
   font-size: 0.75rem;
@@ -1661,10 +1677,35 @@ html.mmgr-tour-active .bcp-tour-nudge {
   min-width: 0;
   flex-wrap: wrap;
 }
-.bcp-doc-row input {
-  flex: 1;
+.bcp-entry {
+  display: grid;
+  gap: 6px;
+  flex: 1 1 170px;
   min-width: 0;
+  color: var(--text);
+  font-size: 0.875rem;
+  font-weight: 600;
 }
+.bcp-entry :is(input, select) {
+  width: 100%;
+  max-width: none;
+  min-width: 0;
+  min-height: 42px;
+  font-weight: 400;
+}
+.bcp-sheets-bar:has(.bcp-entry) {
+  align-items: end;
+  margin-block: 18px;
+}
+.bcp-sheets-bar:has(.bcp-entry) .btn,
+#calc-boq-project,
+#calc-hist-card .bcp-tab {
+  min-height: 40px;
+}
+#calc-hist-card .bcp-tabs {
+  flex-wrap: wrap;
+}
+
 /* W2 companion chips (one-tap add-on work suggestions). */
 .bcp-cp-row {
   display: flex;
@@ -1732,8 +1773,28 @@ html.mmgr-tour-active .bcp-tour-nudge {
   }
 }
 /* Shared result + history render names (page only; see block header). */
+.rate-links {
+  display: none;
+}
+@media screen {
+  .bcp-grid:has(#calc-fx-note:not([hidden])) #calc-output:has(.calc-empty) + .rate-links {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0 16px;
+  }
+  .rate-links a {
+    color: var(--text);
+    font-weight: 600;
+    line-height: 44px;
+    text-underline-offset: 4px;
+  }
+  #calc-rate-lab,
+  #calc-fx-code {
+    scroll-margin-top: calc(var(--bcp-topbar-h, 64px) + 72px);
+  }
+}
 .calc-empty {
-  color: var(--slate);
+  color: var(--text);
   font-size: 0.86rem;
   line-height: 1.5;
   padding: 10px 0;
@@ -1813,12 +1874,12 @@ html.mmgr-tour-active .bcp-tour-nudge {
   border: 1px solid var(--border);
   border-radius: 10px;
   padding: 8px 12px;
-  font-size: 0.82rem;
+  font-size: 0.875rem;
   min-width: 0;
 }
 .calc-hist-date {
   color: var(--slate);
-  font-size: 0.72rem;
+  font-size: 0.875rem;
   min-width: 74px;
 }
 .calc-hist-work {
@@ -2653,11 +2714,10 @@ body.dark-mode .ai-hist-when {
   border-radius: var(--radius-control);
   background: transparent;
   color: var(--slate);
-  font-size: 0.7rem;
+  font-size: 0.8rem;
   font-weight: 700;
   padding: 0 8px;
   cursor: pointer;
-  transition: var(--tr-ui);
 }
 #ai-win .ai-tier-badge:hover {
   color: var(--gold-text);
@@ -2880,9 +2940,6 @@ body.dark-mode .vp-prompt {
 }
 body.dark-mode .panel.vp-simple table.dt tr {
   background: var(--lit-white-04);
-}
-.ai-ctx {
-  min-height: 150px;
 }
 .ai-actions {
   display: flex;

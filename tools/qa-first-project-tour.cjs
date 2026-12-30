@@ -49,7 +49,7 @@ const EXPECTED = [
   { title: 'Calculator', sel: '.sec-btn[data-section="bud"]' },
   // The methodology SECTION button is hidden until the method pack is on, so
   // the tour points at the always-visible Waterfall/Agile/Hybrid switcher.
-  { title: 'Methodologies', sel: '[data-action="swMeth"]' }
+  { title: 'Methodologies', sel: '#meth-lbl' }
 ];
 
 let pass = 0;

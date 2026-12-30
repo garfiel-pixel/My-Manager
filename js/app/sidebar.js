@@ -190,13 +190,13 @@ var MMGR = window.MMGR || {};
     }
     const desktop =
       window.matchMedia && window.matchMedia('(min-width: 769px) and (pointer: fine)');
-    if (!desktop || !desktop.matches) {
+    if (!desktop) {
       return;
     }
     trackPointer();
     const zone = document.querySelector('.sb-peek');
     const openPeek = function () {
-      if (_userPinned || tourHoldsRail() || sidebarIsOpen()) {
+      if (!desktop.matches || _userPinned || tourHoldsRail() || sidebarIsOpen()) {
         return;
       }
       clearPeekTimer();

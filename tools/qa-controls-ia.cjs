@@ -363,8 +363,8 @@ function check(name, val, detail) {
     deviceScaleFactor: 1,
     mobile: false
   });
-  await ev(`(function(){ if (MMGR.App && MMGR.App.closeDrw) { MMGR.App.closeDrw(); } })()`);
-  await delay(250);
+  await ev(`(function(){ document.querySelector('[aria-label="Open settings"]').click(); })()`);
+  await delay(400);
   await ev(`(function(){
       var chip = document.getElementById('status-chip');
       if (chip) { chip.click(); }
@@ -422,6 +422,30 @@ function check(name, val, detail) {
       c9.connectOpened === true &&
       c9.aiPanelShown === true,
     c9
+  );
+
+  const c10 = await ev(`(function(){
+    const ctrl = document.querySelector('#db-ctrl');
+    const shortcut = key => ctrl.querySelector('[data-jump="' + key + '"]');
+    const groups = [...ctrl.querySelectorAll('.ctl-sec[data-ctl-group]:not([data-ctl-static])')];
+    const complete = groups.every(sec => {
+      const button = shortcut(sec.dataset.ctlGroup);
+      return button && button.textContent.trim() === sec.textContent.trim();
+    });
+    shortcut('connect').click();
+    const sync = ctrl.querySelector('[data-ctl-group-body="connect"]');
+    const open = !sync.classList.contains('collapsed');
+    const backup = ['drive','cloud'].every(tab => {
+      sync.querySelector('[data-ctl-tab="' + tab + '"]').click();
+      return !sync.querySelector('[data-ctl-panel="' + tab + '"]').classList.contains('is-hide');
+    });
+    shortcut('project').click();
+    return {complete,open,backup,project:ctrl.scrollTop === 0};
+  })()`);
+  check(
+    'C10 each settings group has a matching shortcut and both backup tabs are reachable',
+    c10.complete && c10.open && c10.backup && c10.project,
+    c10
   );
 
   // ---- Tear down -------------------------------------------------------

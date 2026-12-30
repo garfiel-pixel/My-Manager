@@ -5,7 +5,7 @@
    from the actual viewport (width/height ratio + orientation
    media query), never from user-agent sniffing.
 
-   For views built for wide layouts (Gantt, RACI matrix, EVM /
+   For views built for wide layouts (RACI matrix, EVM /
    budget tables, WBS) on a narrow viewport, the user is offered a
    SINGLE, dismissible prompt per device (stored in localStorage , 
    the same device-level preference slot Rank 4's PWA layer uses;
@@ -25,7 +25,14 @@ var MMGR = window.MMGR || {};
 
   // Sections whose natural layout is wide/dense and therefore benefit from
   // a simplified stacked presentation on a narrow screen.
-  const DENSE_SECTIONS = ['gantt', 'raci', 'bud', 'wbs', 'res'];
+  // Schedule and board keep their working layouts on narrow screens.
+  document.addEventListener('click', function (event) {
+    const toggle = event.target.closest('.work-toggle');
+    if (toggle) {
+      toggle.setAttribute('aria-expanded', String(toggle.getAttribute('aria-expanded') !== 'true'));
+    }
+  });
+  const DENSE_SECTIONS = ['raci', 'bud', 'wbs', 'res'];
 
   // Preference storage: device-level, one slot per section. Values:
   //   undefined -> never asked

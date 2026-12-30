@@ -1798,3 +1798,27 @@ added, and the header wraps at tablet/phone widths like #app-header. The
 three-column row keeps 3 columns down to 769px, 2 columns to 521px, then
 1 column. project.html and css/mmgr.css are SHELL assets, so returning
 clients must refetch. No inline script changed - CSP hashes stay.
+
+## v739
+
+Cache the skin helper offline and refresh the four workspace palettes, appearance controls and preference migration.
+
+## v740
+
+Refresh consent inventory v5 and launcher project cards, status filtering, ordering, layout and pagination.
+
+## v741
+
+Refresh the project overview, visible week range and priority due dates.
+
+## v742
+
+Refresh project navigation, role-aware settings, device glossary controls, consent inventory v6 and compact confirmations.
+
+## v743
+
+Refresh project navigation, action colours, dashboard priorities and Gantt styles. Cache the three synthetic Obsidian gallery screens with the landing page for offline use.
+
+## v744
+
+Refresh project settings, dashboard work item counts and the dashboard-first public tour.

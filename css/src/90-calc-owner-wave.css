@@ -313,24 +313,6 @@ body.calculator-page {
   }
 }
 
-/* ---- (13) THE APP BAR'S SURFACE, ON THE CALCULATOR (UI-4) -------
-   An earlier pass tinted this bar with its own gold gradient, which is exactly
-   what UI-4 calls "does not mirror the app bar": the two bars read as different
-   products. The light surface now comes from .bcp-top itself (the app bar's own
-   values, copied), and this block only carries the DARK half of the same
-   mirror - background, glass blur, hairline and lift, taken from
-   body.dark-mode.db-page .top. Both themes are checked against the app bar by
-   computed style in tools/qa-calc-controls.cjs (the UI-4 family). */
-body.dark-mode.calculator-page .bcp-top {
-  background: var(--glass-fill-dark);
-  backdrop-filter: blur(var(--glass-blur)) saturate(var(--glass-saturate));
-  -webkit-backdrop-filter: blur(var(--glass-blur)) saturate(var(--glass-saturate));
-  border-color: var(--glass-border);
-  box-shadow:
-    inset 0 1px 0 var(--lit-white-06),
-    0 14px 34px -18px rgba(0, 0, 0, 0.55);
-}
-
 /* ---- (11) NO PILL ICONS ANYWHERE ON THIS PAGE -----------------
    Owner: "move away from pill shaped icon and go to rectangle
    with curved edges - make the pill icons gone". Every control on
