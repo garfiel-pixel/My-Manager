@@ -60,7 +60,11 @@ function fixture() {
       if (url.endsWith('/sample?alt=media')) {
         return Response.json({ app: 'mymanager', kind: 'workspace-backup', data: mock.data });
       }
-      assert.match(url, /^https:\/\/www.googleapis.com\/upload\/drive\/v3\/files/);
+      const upload = new URL(url);
+      assert.equal(upload.origin, 'https://www.googleapis.com');
+      assert.ok(
+        ['/upload/drive/v3/files', '/upload/drive/v3/files/sample'].includes(upload.pathname)
+      );
       uploads.push({
         url,
         method: options.method,
