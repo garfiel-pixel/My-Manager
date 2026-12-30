@@ -629,6 +629,12 @@
           "planShard": 3
         },
         {
+          "name": "T4: Cloud edit ordering and section restoration",
+          "seconds": 5,
+          "shard": 3,
+          "planShard": 3
+        },
+        {
           "name": "T4: Auto-accept control by plan (qa-autoaccept-ui)",
           "seconds": 2,
           "shard": 1,
