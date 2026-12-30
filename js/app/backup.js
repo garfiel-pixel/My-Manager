@@ -77,9 +77,19 @@ var MMGR = window.MMGR || {};
     if (_cloudAutoTimer) {
       clearTimeout(_cloudAutoTimer);
     }
+    // Post-release backup audit: the header chip reports "Syncing" from the
+    // moment an edit schedules a push until the server confirms it, instead
+    // of keeping "Synced to cloud" during the debounce window.
+    const C = window.MMGR.Cloud;
+    if (C && C._markPendingSync) {
+      try {
+        C._markPendingSync();
+      } catch (e) {
+        /* indicator is best-effort */
+      }
+    }
     _cloudAutoTimer = setTimeout(function () {
       _cloudAutoTimer = null;
-      const C = window.MMGR.Cloud;
       if (C && C.autoSaveToCloud && !cloudReadOnly()) {
         try {
           C.autoSaveToCloud();
@@ -109,6 +119,47 @@ var MMGR = window.MMGR || {};
     }
   }
   window.addEventListener('pagehide', flushCloudAutoSave);
+
+  // Post-release backup audit: connection changes re-render the header chip
+  // (offline never claims "Synced to cloud") and a pending or failed cloud
+  // push retries as soon as the browser is back online, without waiting for
+  // another edit.
+  function renderChip() {
+    if (!ns.Render || !ns.Render.renderDirtyIndicator) {
+      return;
+    }
+    try {
+      ns.Render.renderDirtyIndicator();
+    } catch (e) {
+      /* indicator is best-effort */
+    }
+  }
+
+  function retryPendingPush() {
+    const C = window.MMGR.Cloud;
+    if (!C || !C.autoSaveToCloud || !cloudLinked() || cloudReadOnly()) {
+      return;
+    }
+    const st = C._pushState ? C._pushState() : { pending: false, failed: false };
+    if (!st.pending && !st.failed) {
+      return;
+    }
+    try {
+      Promise.resolve(C.autoSaveToCloud()).catch(function () {});
+    } catch (e) {
+      /* never throws */
+    }
+  }
+
+  function onConnectionChange() {
+    renderChip();
+    if (typeof navigator !== 'undefined' && navigator.onLine === false) {
+      return;
+    }
+    retryPendingPush();
+  }
+  window.addEventListener('online', onConnectionChange);
+  window.addEventListener('offline', onConnectionChange);
 
   function bkToggle() {
     const pop = $('bk-pop');
@@ -146,6 +197,26 @@ var MMGR = window.MMGR || {};
     return ns.scope === 'readonly' || grant?.role === 'view' || grant?.role === 'client';
   }
 
+  function cloudHintText(C, linked) {
+    if (!linked) {
+      return 'Link this project to your account to sync edits across devices.';
+    }
+    if (C.getECode()) {
+      return 'Your permitted edits sync automatically for owner review.';
+    }
+    if (typeof navigator !== 'undefined' && navigator.onLine === false) {
+      return 'You are offline. Edits are saved on this device and sync when you reconnect.';
+    }
+    const st = C._pushState ? C._pushState() : { pending: false, failed: false };
+    if (st.failed) {
+      return 'The last cloud sync did not complete. Edits stay safe on this device and retry when connected.';
+    }
+    if (st.pending) {
+      return 'Saving changes to the cloud copy. You can also save now.';
+    }
+    return 'Edits sync automatically. You can also save now.';
+  }
+
   function bkSyncHint() {
     const el = $('bk-cloud-hint');
     if (!el) {
@@ -154,19 +225,15 @@ var MMGR = window.MMGR || {};
     const C = ns.Cloud;
     const button = el.closest('button');
     const linked = cloudLinked();
-    const manual = linked && C.getSyncMode() === 'manual';
-    button.disabled = cloudReadOnly();
+    const readOnly = cloudReadOnly();
+    button.disabled = readOnly;
     button.querySelector('b').textContent = linked ? 'Cloud backup' : 'Backup to cloud';
-    if (button.disabled) {
+    if (readOnly) {
       el.textContent = 'View only. You cannot publish changes to this project.';
-    } else if (manual) {
+    } else if (linked && C.getSyncMode() === 'manual') {
       el.textContent = 'Manual sync. Changes stay on this device until you publish a snapshot.';
-    } else if (linked && C.getECode()) {
-      el.textContent = 'Your permitted edits sync automatically for owner review.';
-    } else if (linked) {
-      el.textContent = 'Edits sync automatically. You can also save now.';
     } else {
-      el.textContent = 'Link this project to your account to sync edits across devices.';
+      el.textContent = cloudHintText(C, linked);
     }
   }
 

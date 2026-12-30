@@ -1380,6 +1380,7 @@ var MMGR = window.MMGR || {};
       return;
     }
     setStatus('Saving to cloud…', 'busy');
+    _settlePush(true, false);
     try {
       const headers = { 'Content-Type': 'application/json' };
       if (cred.header) {
@@ -1462,6 +1463,7 @@ var MMGR = window.MMGR || {};
           }
         }
         await render();
+        _settlePush(false, !!activeCredential());
         setStatus(msg, 'err');
         return;
       }
@@ -1549,15 +1551,54 @@ var MMGR = window.MMGR || {};
       if (data.previousUpdatedAt && prevSeen && data.previousUpdatedAt !== prevSeen) {
         statusMsg += ' Another device saved since you last synced , this save overwrote it.';
       }
+      _settlePush(false, false);
       setStatus(statusMsg, 'ok');
     } catch (e) {
       var _detail = (e && (e.message || e.name || String(e))) || 'unknown';
+      _settlePush(false, !!activeCredential());
       setStatus(
         'Cloud is unavailable on this host (needs the Worker API). [' + _detail + ']',
         'err'
       );
       console.error('[cloud] saveToCloud failed:', e);
     }
+  }
+
+  // ---- push-state honesty (post-release backup audit 2026-12-29) ---------
+  // The header chip must never claim "Synced to cloud" without provider
+  // confirmation. These two flags describe the current push cycle for the
+  // linked project and are read by Render.renderDirtyIndicator():
+  //   _pushPending: local changes are waiting for / in flight to the server
+  //   _pushFailed : the last push did not reach the server (credential kept)
+  // Both settle only on the server's answer: a 200 with data.ok clears them,
+  // any other outcome that keeps the link sets _pushFailed.
+  let _pushPending = false;
+  let _pushFailed = false;
+  function _notifyDirty() {
+    try {
+      if (ns.Render && ns.Render.renderDirtyIndicator) {
+        ns.Render.renderDirtyIndicator();
+      }
+    } catch (e) {
+      /* indicator is best-effort */
+    }
+  }
+  function _settlePush(pending, failed) {
+    if (_pushPending === pending && _pushFailed === failed) {
+      return;
+    }
+    _pushPending = pending;
+    _pushFailed = failed;
+    _notifyDirty();
+  }
+  function _markPendingSync() {
+    if (!activeCredential()) {
+      return;
+    }
+    _settlePush(true, false);
+  }
+  function _pushState() {
+    return { pending: _pushPending, failed: _pushFailed };
   }
 
   // ---- SILENT background auto-sync (OWNER 2026-08-15) ---------------------
@@ -1573,18 +1614,22 @@ var MMGR = window.MMGR || {};
   async function autoSaveToCloud(opts) {
     const cred = activeCredential();
     if (!cred) {
+      _settlePush(false, false);
       return false;
     }
     if (cred.header === 'X-View-Code') {
+      _settlePush(false, false);
       return false;
     } // viewers never push
     if (cred.header === 'X-Client-Code') {
+      _settlePush(false, false);
       return false;
     } // C19: clients never push
     // Wave 2: a MANUAL project publishes only when the person closes the
     // snapshot (force) - the whole point of the choice is that work in
     // progress never leaves the device on its own.
     if (!(opts && opts.force) && getSyncMode() === 'manual') {
+      _settlePush(false, false);
       return false;
     }
     if (_autoBusy) {
@@ -1592,9 +1637,11 @@ var MMGR = window.MMGR || {};
     }
     const state = readProjectState();
     if (!state) {
+      _settlePush(false, false);
       return false;
     }
     _autoBusy = true;
+    _settlePush(true, false);
     try {
       const headers = { 'Content-Type': 'application/json' };
       if (cred.header) {
@@ -1658,15 +1705,18 @@ var MMGR = window.MMGR || {};
             clearSessOwner();
           }
         } // stale credential - drop the link
+        _settlePush(false, !!activeCredential());
         setStatus('Auto cloud backup failed , open Cloud Backup and Save manually.', 'err:quiet'); // background path - the dirty indicator already flags it; a toast on every failed auto-save would spam
         return false;
       }
       if (data.savedAt) {
         setLastSeen(data.savedAt);
       }
+      _settlePush(false, false);
       return true;
     } catch (e) {
       // offline / Worker unavailable , retry on the next edit cycle
+      _settlePush(false, !!activeCredential());
       return false;
     } finally {
       _autoBusy = false;
@@ -5304,6 +5354,8 @@ var MMGR = window.MMGR || {};
     setSyncMode: setSyncMode,
     ensureLinked: ensureLinked,
     _lastSeen: getLastSeen,
+    _markPendingSync: _markPendingSync,
+    _pushState: _pushState,
     loadFromCloud: loadFromCloud,
     // TWO-WAY SYNC (owner 2026-09-19): watcher controls + tick hook for QA.
     _startSyncWatcher: startSyncWatcher,

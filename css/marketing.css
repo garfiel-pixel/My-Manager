@@ -5155,56 +5155,58 @@ body.dark-mode .pricing-card .pc-list li {
    visitor must read and act on. Driven by js/consent.js. */
 .consent-card {
   position: fixed;
-  left: 16px;
-  right: 16px;
-  bottom: 16px;
+  left: 12px;
+  right: 12px;
+  bottom: max(12px, env(safe-area-inset-bottom));
   margin: 0 auto;
-  max-width: 720px;
+  max-width: 640px;
   background: var(--card);
   border: 1px solid var(--border);
   border-radius: 12px;
-  box-shadow: 0 12px 32px var(--lit-black-18);
-  padding: 16px 18px;
+  box-shadow: 0 10px 26px var(--lit-black-18);
+  padding: 11px 14px;
   z-index: 920;
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 12px 16px;
-  padding-bottom: max(16px, env(safe-area-inset-bottom));
+  gap: 8px 14px;
 }
 .consent-card[hidden] {
   display: none;
 }
 .consent-body {
-  flex: 1 1 260px;
+  flex: 1 1 280px;
   min-width: 0;
 }
 .consent-title {
-  margin: 0 0 2px;
+  margin: 0 0 1px;
+  font-size: 13px;
+  line-height: 1.3;
   font-weight: 600;
   color: var(--text-primary);
 }
 .consent-text {
   margin: 0;
-  font-size: 14px;
-  line-height: 1.45;
+  font-size: 12.5px;
+  line-height: 1.38;
   color: var(--text-secondary);
 }
 .consent-actions {
   display: flex;
   flex-wrap: wrap;
-  gap: 8px;
+  gap: 6px;
 }
 .consent-actions[hidden] {
   display: none;
 }
 .consent-btn {
   flex: 1 1 auto;
-  min-width: 110px;
+  min-width: 92px;
+  min-height: 36px;
   font: inherit;
-  font-size: 14px;
+  font-size: 13px;
   font-weight: 500;
-  padding: 9px 14px;
+  padding: 7px 11px;
   border-radius: 8px;
   border: 1px solid var(--border);
   background: var(--card);
@@ -5226,13 +5228,13 @@ body.dark-mode .pricing-card .pc-list li {
 .consent-choose {
   flex: 1 1 100%;
   border-top: 1px solid var(--border);
-  padding-top: 12px;
+  padding-top: 9px;
 }
 .consent-choose[hidden] {
   display: none;
 }
 .consent-opt {
-  margin-bottom: 12px;
+  margin-bottom: 8px;
 }
 .consent-opt label {
   font-weight: 600;
@@ -5267,9 +5269,9 @@ body.dark-mode .pricing-card .pc-list li {
   border-radius: 3px;
 }
 body.dark-mode .consent-card {
-  background: var(--glass-tint, #201c18);
+  background: var(--card);
   border-color: var(--lit-white-14);
-  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.55);
+  box-shadow: 0 10px 26px rgba(0, 0, 0, 0.55);
 }
 body.dark-mode .consent-title,
 body.dark-mode .consent-opt label {
@@ -5297,13 +5299,35 @@ body.dark-mode .consent-choose {
 }
 @media (max-width: 560px) {
   .consent-card {
-    left: 10px;
-    right: 10px;
-    bottom: 10px;
-    padding: 14px;
+    left: 8px;
+    right: 8px;
+    bottom: max(8px, env(safe-area-inset-bottom));
+    padding: 10px 11px;
+    gap: 7px 10px;
+  }
+  .consent-body {
+    flex-basis: 100%;
+  }
+  .consent-title {
+    display: inline;
+    margin-right: 6px;
+    font-size: 12.5px;
+  }
+  .consent-text {
+    display: inline;
+    font-size: 12px;
+    line-height: 1.35;
+  }
+  .consent-actions {
+    flex-wrap: nowrap;
+    width: 100%;
   }
   .consent-btn {
-    min-width: 96px;
+    min-width: 0;
+    min-height: 38px;
+    padding: 6px 6px;
+    font-size: 12.5px;
+    white-space: nowrap;
   }
 }
 
@@ -5954,25 +5978,38 @@ html body.dark-mode .btn-gold:disabled {
   display: none;
 }
 .bento {
+  --bento-big-h: 0px;
+  --bento-small-h: 0px;
+  --bento-wide-h: 0px;
   display: grid;
   grid-template-columns: 1.4fr 1fr;
   grid-template-areas:
     'big col'
     'wide wide';
+  grid-template-rows: minmax(var(--bento-big-h), auto) minmax(var(--bento-wide-h), auto);
   gap: 18px;
   margin-bottom: 18px;
 }
+/* Post-release polish: js/marketing.js measures the tallest card in each slot
+   shape and writes these heights, so the 5s rotation never shifts the page
+   and the bento stays as compact as its content allows. */
+.bento .fcard {
+  padding: 24px;
+  gap: 12px;
+}
 .bento-big {
   grid-area: big;
+  min-height: var(--bento-big-h);
 }
 .bento-col {
   grid-area: col;
   display: grid;
-  grid-template-rows: 1fr 1fr;
+  grid-template-rows: repeat(2, minmax(var(--bento-small-h), 1fr));
   gap: 18px;
 }
 .bento-wide {
   grid-area: wide;
+  min-height: var(--bento-wide-h);
 }
 .bento-slot {
   display: flex;
@@ -5980,6 +6017,14 @@ html body.dark-mode .btn-gold:disabled {
 .bento-slot > .fcard {
   width: 100%;
   margin: 0;
+}
+/* The big slot is two small cards tall; center its content so shorter cards
+   read as composed instead of top-heavy with a large empty tail. */
+.bento-big > .fcard {
+  justify-content: center;
+}
+.bento-big > .fcard p {
+  flex: 0 0 auto;
 }
 /* OWNER 2026-11-10: a card that moves into a bento slot is pushed forward
    instead of popping. 600ms with a soft scale so the arrival is a glide, and
@@ -6020,6 +6065,9 @@ html body.dark-mode .btn-gold:disabled {
   .bento-col {
     grid-template-rows: none;
     grid-template-columns: 1fr 1fr;
+  }
+  .bento-sm {
+    min-height: var(--bento-small-h);
   }
 }
 @media (max-width: 460px) {
@@ -6217,17 +6265,17 @@ html body.dark-mode .btn-gold:disabled {
   border: 1px solid var(--lit-white-14);
   border-radius: 12px;
 }
-.tour-views a {
-  flex: 0 0 100%;
-  min-width: 0;
-  scroll-snap-align: start;
-}
 .tour-views img {
   display: block;
+  flex: 0 0 100%;
+  min-width: 0;
   width: 100%;
   height: auto;
+  scroll-snap-align: start;
+  user-select: none;
+  -webkit-user-drag: none;
 }
-.tour-views a:focus-visible {
+.tour-views:focus-visible {
   outline: 3px solid var(--lit-white);
   outline-offset: -4px;
 }
@@ -6279,16 +6327,23 @@ html body.dark-mode .btn-gold:disabled {
 .dashboard-preview span {
   color: var(--lit-white-70);
 }
-.dashboard-preview a,
+.dashboard-preview .dash-demo-name {
+  color: inherit;
+}
+.dashboard-preview picture {
+  display: block;
+  position: relative;
+  border: 1px solid var(--lit-white-14);
+  border-radius: 12px;
+  overflow: hidden;
+}
 .dashboard-preview img {
   display: block;
   width: 100%;
   height: auto;
   border-radius: 12px;
-}
-.dashboard-preview a {
-  border: 1px solid var(--lit-white-14);
-  cursor: zoom-in;
+  user-select: none;
+  -webkit-user-drag: none;
 }
 .project-facts {
   padding: 32px 0;
@@ -6363,10 +6418,10 @@ body.landing .site-header .brand {
 .landing .dashboard-preview figcaption {
   position: relative;
 }
-.landing .dashboard-preview a {
+.landing .dashboard-preview picture {
   position: relative;
 }
-.landing .dashboard-preview a::after {
+.landing .dashboard-preview picture::after {
   content: '';
   position: absolute;
   inset: 0 0 auto;

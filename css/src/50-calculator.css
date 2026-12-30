@@ -964,29 +964,43 @@ body.dark-mode .bcp-run[data-action='calcRun']:focus-visible {
   }
 }
 /* First-visit tutorial (owner 2026-09-30): dim+blur overlay, anchored
-   popover, click-to-start nudge. [hidden] guards are mandatory (author
-   display rules would override the UA default otherwise). */
+   popover, click-to-start nudge. The prompt is now a compact inline row
+   inside the How to use card, not a floating card: it pushes nothing over
+   the form and never overlaps inputs or the sticky results bar at any
+   viewport (desktop, tablet, phone portrait and landscape). [hidden]
+   guards are mandatory (author display rules override the UA default). */
 .bcp-tour-nudge {
-  position: fixed;
-  left: 50%;
-  bottom: 18px;
-  transform: translateX(-50%);
-  z-index: 390;
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
-  gap: 12px;
-  padding: 12px 16px;
-  max-width: min(560px, calc(100vw - 24px));
-  box-shadow: 0 8px 28px var(--lit-black-18);
+  gap: 6px 8px;
+  margin: 0 0 10px;
+  padding: 7px 9px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--card);
+  box-shadow: none;
 }
 .bcp-tour-nudge-txt {
   display: flex;
-  flex-direction: column;
-  gap: 2px;
-  font-size: 0.84rem;
+  flex-direction: row;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 2px 6px;
+  font-size: 0.82rem;
+  line-height: 1.35;
   color: var(--text);
   min-width: 0;
-  flex: 1;
+  flex: 1 1 200px;
+}
+.bcp-tour-nudge-txt strong {
+  font-weight: 600;
+}
+.bcp-tour-nudge-txt span {
+  color: var(--slate);
+}
+.bcp-tour-nudge .btn {
+  flex: 0 0 auto;
 }
 .bcp-tour-nudge[hidden] {
   display: none !important;
@@ -1105,7 +1119,14 @@ html.mmgr-tour-active .bcp-tour-nudge {
     right: auto !important;
   }
   .bcp-tour-nudge {
-    flex-wrap: wrap;
+    padding: 7px 8px;
+  }
+  .bcp-tour-nudge-txt {
+    flex-basis: 100%;
+  }
+  .bcp-tour-nudge .btn {
+    flex: 1 1 0;
+    min-height: 36px;
   }
   .bcp-tour-spot {
     border-radius: 8px;

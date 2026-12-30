@@ -1,58 +1,74 @@
 # My MaNaGeR - reflection.txt (active; last session only)
 
-SESSION 2026-12-23 - MOBILE / IPHONE UI FIXES (owner report: cooked UI on mobile)
+SESSION 2026-12-29 - POST-RELEASE REFINEMENT CYCLE (branch fix/post-release-ui-refinements, PR open, NOT merged, NOT deployed)
 
 WHAT CHANGED
-- iOS input zoom: phone-width rule in css/src/91-design-system.css and
-  css/marketing.css raises visible inputs, selects and textareas to 16px.
-  iPhone Safari was zooming the page in on the first field tap (almost every
-  app input was 11-14px).
-- app.html launcher hero: wrapped the title text in .db-hero-txt and added a
-  <=560px size/flow rule in css/src/82-launcher.css. "My MaNaGeR Projects" no
-  longer splits into separate flex columns (My / MaNaGeR Projects).
-- css/src/20-shell.css .core-callout-txt: block flow instead of flex, so the
-  inline <strong> no longer renders as a narrow vertical column. Also added
-  min-height: 100dvh beside 100vh on body.
-- css/src/50-calculator.css .bcp-guide-head: flex-wrap: wrap so the "How to
-  use" title stays one line and the tabs/buttons wrap below.
-- css/src/92-procurement.css .proc-empty: removed display:block (it broke the
-  td colspan cell and squeezed the empty-row sentence into one word per line);
-  td.proc-empty keeps white-space: normal.
-- css/src/97-scrub-smart-time.css: <=480px stacks the meeting clock row so
-  each label sits above its own input.
-- js/mmgr-tour.js: flush() uses 'none' as the key for a target-less step, so
-  place(null) runs and centres the opening/closing tour card (it previously
-  stayed at the document origin).
-- css/marketing.css .promo-note: normal block paragraph instead of flex-wrap
-  over inline strong/text runs.
-- sw.js CACHE v735 -> v736, ledger entry in docs/SW-CHANGELOG.md.
-- tools/qa-first-project-tour.cjs T8 re-baselined: the opening card is
-  target-less by owner design (2026-11-21 E) and dims the viewport from
-  #tour-root; the old ring check passed only because of the place() bug.
+- Landing previews (index.html, css/marketing.css): gallery/dashboard
+  previews are presentation images - no lightbox/zoom links, no zoom cursor,
+  draggable=false + dragstart prevent. Carousel nav/swipe/pills/arrows kept.
+- Cookie consent (index.html, js/consent.js, css/marketing.css): compact
+  matte card, less height/padding, phone placement clear of the primary CTA.
+  Same accept/reject/preferences and consent-gated analytics.
+- Gallery screenshots regenerated from the real app via
+  tools/capture-landing-shots.cjs (new tool): synthetic demo project with a
+  genuine current file-backup watermark so the header reads "Backed up" from
+  the real render path. New images/workspace-*-jm.webp (7) for the Jamaican
+  region; js/marketing.js landingRegion() swaps img/source/[data-jm-text].
+  images/readme/* and docs/PHOTO-CREDITS.md refreshed.
+- Calculator onboarding (calculator.html, css/src/50-calculator.css): floating
+  "First time here?" removed; inline #calc-tour-nudge inside #calc-guide-card
+  plus persistent #calc-guide-tour Tour button in the card header. Start tour,
+  dismissal, preference and restart kept. tools/qa-calc-playwright-audit.cjs N1
+  re-baselined.
+- Backup status honesty:
+  * js/mmgr-cloud.js: _pushPending/_pushFailed settled only on server answers
+    (_settlePush/_markPendingSync/_pushState); autoSaveToCloud and saveToCloud
+    settle on success, HTTP error and catch.
+  * js/app/backup.js: armCloudAutoSave marks pending; onConnectionChange on
+    online/offline re-renders and retries when linked; bkSyncHint has
+    offline/failed/pending copy.
+  * js/mmgr-render.js renderDirtyIndicator(): states Saved on this device /
+    Backed up (.ci-backed, i-check) / Backed up to Drive (.ci-drive) /
+    Syncing / Sync needs attention / Offline, saved here / Synced to cloud /
+    Viewing cloud copy; footer adds the Drive last-saved line.
+  * js/mmgr-google-auth.js: Drive watermark = snapshot r.exportedAt; exports
+    getLastAutoBackup. Intervals, tick, encryption, restore untouched.
+  * css/src/35-workspace.css: .ci-drive rules.
+  * qa-full.cjs: new 21d/21e/21f (199/199). Field guide labels updated.
+- Bento stability (js/marketing.js mountBento lockHeights(); css/marketing.css):
+  card heights measured from the tallest real card per shape, written to
+  --bento-big-h/--bento-small-h/--bento-wide-h, re-run on debounced resize and
+  fonts.ready; compact padding/gap; big card centred. Section height constant
+  across rotations (desk 1119, tablet 1352, phone 1498). qa-landing-ui L-03
+  added, 72/72.
+- Release identity gate: new tools/verify-live-release.cjs (npm run
+  verify:release, registry POST-DEPLOY). Compares SW version, sw.js bytes,
+  bundles, CSS, five HTML shells (CF edge-injected scripts stripped) and
+  /api/health. Local 18/18 PASS; production FAIL 13 (v784 vs live v783).
+- sw.js CACHE v783 -> v784, docs/SW-CHANGELOG.md entry, field guide Tour note,
+  docs/design-audit/POST-RELEASE.md refinement section, docs/history/log-2026-12.md
+  and a CONTINUATION-DIRECTIVE.md status line.
 
 VERIFICATION ACTUALLY RUN
-- node build.js: rebuilt css/mmgr.css, css/marketing.css outputs and bundles.
-- npm run verify: exit 0 (all static gates, ESLint, Prettier, sizes, tests).
-- node tools/verify-css-integrity.cjs: PASS (ARM 0, ARM 1, ARM 2).
-- node tools/qa-first-project-tour.cjs: 13/13.
-- node tools/qa-tour.cjs: 61/61.
-- node tools/qa-ux-landscape.cjs: 58/58.
-- node tools/qa-calc-picker-mobile.cjs: 13/13.
-- node tools/qa-procurement.cjs: 51/51.
-- node tools/qa-marketing-layout.cjs: PASS.
-- Local Playwright mobile scans at 390x844 and 320x568: zero horizontal
-  document overflow on all 24 project sections and the main pages; visible
-  inputs/selects/textarea now 16px; tour opening card centred at x=12; no
-  small-input matches on index, features, pricing, contact, signin, app,
-  calculator.
+- npm run verify: exit 0 (after touch sw.js; verify-sw-cache needs sw.js newer
+  than the edited field guide).
+- qa-full 199/199; qa-landing-ui 72/72; qa-landing-motion 40/0; qa-hero-polish
+  12/0; qa-marketing-layout PASS; qa-hero-globe 41/0; qa-consent 39/0;
+  qa-calc-playwright-audit 63/0; qa-calculator-page 261/261; qa-drive-smoke
+  A/B PASS then watchdog (documented MANUAL/TRIAGE); verify-test-registry 260.
+- Playwright walkthroughs (tmp/walk): prod vs local at 1440x900, 820x1180,
+  390x844 + reduced motion; 0 console errors, 0 failed requests, no horizontal
+  overflow.
 
 NOT DONE, AND WHY
-- Real iPhone Safari device test: only Chromium mobile emulation was
-  available in this environment; the 16px rule targets the known Safari zoom
-  trigger but had no physical iOS run.
-- Not committed or deployed (owner did not ask).
+- Not merged or deployed (owner approval required; PR is the gate).
+- verify:release not wired into a workflow or tools/deploy.cjs (needs owner
+  approval; recommended in POST-RELEASE.md).
+- Live account checks (Drive schedule/restore, two-device sync, invitations by
+  email, auth expiry reconnect) are owner-deferred; no credentials used.
+- The CF edge-injected inline challenge script on production HTML is stripped
+  only for comparison; CSP untouched.
 
 BRANCH STATE
-- Working tree on main has the 13 modified files listed in git diff --stat.
-  Untracked folders "ppf reg/" and "review then throw away/" were already
-  present before this session and were not touched.
+- Branch fix/post-release-ui-refinements from origin/main 9e21a1c. Untracked
+  "ppf reg/" and "review then throw away/" pre-existed and are not committed.

@@ -8,6 +8,7 @@
 
 ## Status log (newest at top)
 
+- **2026-12-29** - **Post-release refinement cycle** on `fix/post-release-ui-refinements` (PR open, not merged, not deployed): landing previews are non-clickable presentation images, compact matte cookie consent, regenerated gallery screenshots with a genuinely backed-up synthetic demo project plus `-jm` regional variants, calculator "First time here?" moved inline into the How to use card with a persistent Tour button, backup status honesty (`js/mmgr-cloud.js` push-state flags, six chip states, Drive watermark = snapshot `exportedAt`, Drive footer line), bento height lock (no more 5 s section jump), live diagnostics classified as expected/third-party, new `tools/verify-live-release.cjs` (`npm run verify:release`) proven against production. `sw.js` -> `mmgr-shell-v784`. Full entry: `docs/history/log-2026-12.md`.
 - **2026-11-06 (later)** - **Wave H started.** H-0 wrote `docs/BUDGET-MAP-2026-11.md`: every
   A1-A10 assumption gets a verdict against the live tree, and every later task is annotated
   "as written" or "adapted as follows". Three assumptions moved under the directive: A3 is

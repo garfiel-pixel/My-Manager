@@ -3060,8 +3060,11 @@ var MMGR = window.MMGR || {};
     setDriveBusy(true);
     setDriveStatus('Auto-backup…', 'busy');
     try {
-      await backupToDrive(true); // silentOnly , every call stays quiet
-      setLastAutoBackup(new Date().toISOString());
+      const r = await backupToDrive(true); // silentOnly , every call stays quiet
+      // Watermark = the snapshot's own exportedAt (taken before upload), so
+      // edits made while the upload was in flight are never counted as
+      // covered by this backup. Only reached after Drive returned a file id.
+      setLastAutoBackup((r && r.exportedAt) || new Date().toISOString());
       setDriveStatus('Saved to Google Drive at ' + new Date().toLocaleTimeString() + '.', 'ok');
       return true;
     } catch (e) {
@@ -3223,8 +3226,9 @@ var MMGR = window.MMGR || {};
     try {
       const r = await backupToDrive();
       // A successful manual backup also resets the auto-interval clock, so
-      // the timer never fires right after a manual one.
-      setLastAutoBackup(new Date().toISOString());
+      // the timer never fires right after a manual one. The watermark is the
+      // snapshot's exportedAt (pre-upload), matching the auto-backup path.
+      setLastAutoBackup(r.exportedAt || new Date().toISOString());
       setDriveStatus(
         'Backed up ' +
           r.keyCount +
@@ -3556,6 +3560,7 @@ var MMGR = window.MMGR || {};
     setAutoInterval: setAutoInterval,
     setAutoIntervalFrom: setAutoIntervalFrom,
     runAutoBackupCheck: runAutoBackupCheck,
+    getLastAutoBackup: getLastAutoBackup,
     // Passphrase-encryption API (optional; safe to call from console too)
     encryptionEnabled: encryptionEnabled,
     getDrivePass: getDrivePass,

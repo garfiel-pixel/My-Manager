@@ -43,11 +43,12 @@ from the page. Each file is listed below with what is known about its source.
 
 ## Obsidian workspace gallery
 
-These first-party desktop screenshots show the My MaNaGeR project interface at 1440 × 925. The Kingston Bank Renovation example uses synthetic tasks from `tools/fixtures/gantt-bank.json`. The captures contain no customer project data or third-party photography.
+These first-party desktop screenshots show the My MaNaGeR project interface at 1440 × 925. They are generated from the real application by `tools/capture-landing-shots.cjs`, which seeds a synthetic editable project built from `tools/fixtures/gantt-bank.json` with the clock fixed to 3 February 2027 09:00. The demo project's `lastBackedUpAt` watermark equals its `updatedAt` (the same shape a real file backup writes), so the header's "Backed up" state comes from the application's own backup check, not from a hardcoded label. The captures contain no customer project data or third-party photography.
 
+- `images/workspace-dash.webp` shows the project overview and priority actions for **Riverside Bank Renovation** (international default, USD).
 - `images/workspace-gantt.webp` shows the programme and phase milestones.
-- `images/workspace-dash.webp` shows the project overview and priority actions.
-- `images/workspace-kan.webp` shows tasks by status. The capture uses each fixture task’s assignedTo or trade as its example assignee.
-- `images/workspace-risk.webp`, `images/workspace-wbs.webp` and `images/workspace-ai.webp` show sample risks, work packages and the view-only demo assistant.
-
+- `images/workspace-kan.webp` shows tasks by status. Each fixture task's `assignedTo` is its example assignee.
+- `images/workspace-risk.webp`, `images/workspace-wbs.webp` and `images/workspace-ai.webp` show sample risks, work packages and the AI Assistant panel with the project's intelligence options.
 - `images/workspace-phone.webp` shows the dashboard in a 390 × 840 phone viewport. The desktop and phone screens use the same synthetic snapshot on 3 February 2027.
+- `images/workspace-dash-jm.webp`, `images/workspace-gantt-jm.webp`, `images/workspace-kan-jm.webp`, `images/workspace-risk-jm.webp`, `images/workspace-wbs-jm.webp`, `images/workspace-ai-jm.webp` and `images/workspace-phone-jm.webp` are the confirmed-JM regional variants for **Kingston Bank Renovation** (JMD). The landing page swaps to them only when `/api/landing-region` answers `jm`; every other visitor keeps the international set.
+- `images/readme/workspace-{dash,gantt,kan,wbs}.webp` are copies of the international screens used by the repository README artwork.

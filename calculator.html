@@ -29,7 +29,7 @@
 <link rel="icon" href="/favicon.ico" sizes="48x48">
 <link rel="icon" type="image/svg+xml" href="/images/mpw-favicon.svg">
 <link rel="apple-touch-icon" href="/images/mpw-apple-touch-180.png">
-<link rel="stylesheet" href="dist/mmgr.min.css?v=40">
+<link rel="stylesheet" href="dist/mmgr.min.css?v=41">
 <script src="js/mmgr-theme.js" data-sync="1"></script>
 <script src="js/mmgr-skin.js" data-sync="1"></script>
 <script src="js/mmgr-perf-boot.js" data-sync="1"></script>
@@ -174,8 +174,21 @@
         <button type="button" class="bcp-tab is-on" id="calc-guide-tab-steps" role="tab" aria-selected="true" aria-controls="calc-guide-panel-steps" data-action="calcGuideTab" data-tab="steps">Steps</button>
         <button type="button" class="bcp-tab" id="calc-guide-tab-notes" role="tab" aria-selected="false" aria-controls="calc-guide-panel-notes" data-action="calcGuideTab" data-tab="notes" tabindex="-1">Notes</button>
       </div>
+      <button type="button" class="btn btn-n btn-s bcp-guide-tour" data-action="calcTourStart" id="calc-guide-tour" title="Start the 60-second calculator tour">Tour</button>
       <button type="button" class="btn btn-n btn-s bcp-guide-kbd" data-mmks="open" aria-haspopup="dialog" title="Open the keyboard shortcut list">Shortcuts</button>
       <button type="button" class="btn btn-n btn-s" data-action="calcGuideClose" id="calc-guide-toggle" title="Hide the guide">Hide</button>
+    </div>
+    <!-- First-visit tour prompt: a compact inline row inside the guide card,
+         never a floating card over the form or the sticky results bar. It
+         stays discoverable here until the visitor starts or dismisses the
+         tour; the header's Tour button restarts the walkthrough any time. -->
+    <div class="bcp-tour-nudge" id="calc-tour-nudge" hidden>
+      <div class="bcp-tour-nudge-txt">
+        <strong>First time here?</strong>
+        <span>Take the 60-second tour and learn the calculator.</span>
+      </div>
+      <button type="button" class="btn btn-n btn-s" data-action="calcTourStart">Start tour</button>
+      <button type="button" class="btn btn-n btn-s" data-action="calcTourDismiss">No thanks</button>
     </div>
     <div class="bcp-guide-body" id="calc-guide-body">
       <div id="calc-guide-panel-steps" role="tabpanel" aria-labelledby="calc-guide-tab-steps" tabindex="0">
@@ -1027,15 +1040,9 @@
   <!-- OWNER 2026-09-30 first-visit tutorial: click-to-start (never auto),
        spotlight walkthrough in guide order, once per device (the flag
        survives until browser data is cleared). Fail-soft: a missing
-       element id skips its step; the calculator never blocks. -->
-  <div class="bcp-tour-nudge card" id="calc-tour-nudge" hidden>
-    <div class="bcp-tour-nudge-txt">
-      <strong>First time here?</strong>
-      <span>Take the 60-second tour and learn the calculator.</span>
-    </div>
-    <button type="button" class="btn btn-n btn-s" data-action="calcTourStart">Start tour</button>
-    <button type="button" class="btn btn-n btn-s" data-action="calcTourDismiss">No thanks</button>
-  </div>
+       element id skips its step; the calculator never blocks. The prompt
+       now lives inline in the How to use card (#calc-guide-card) so it
+       never floats over inputs or the sticky results bar. -->
 </main>
 
 <!-- OWNER 2026-09-30 spotlight fix: the tour furniture is BODY-LEVEL, never

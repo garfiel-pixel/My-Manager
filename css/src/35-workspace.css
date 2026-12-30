@@ -1785,6 +1785,39 @@ body.db-page .db-user[hidden] {
 .dirty-ind.ci-cloud:hover {
   background: color-mix(in srgb, var(--dot-green) 12%, transparent);
 }
+/* Google Drive backup state (post-release backup audit): shown only when the
+   last confirmed Drive backup covers the project's latest edit. Same quiet
+   green treatment as the cloud chip. */
+.dirty-ind.ci-drive {
+  color: var(--green);
+}
+.dirty-ind.ci-drive::before {
+  background: var(--dot-green);
+  box-shadow: none;
+}
+.dirty-ind.ci-drive:hover {
+  background: color-mix(in srgb, var(--dot-green) 12%, transparent);
+}
+/* Backed-up state: only rendered when the file-backup watermark is at or
+   after the last edit (lastBackedUpAt >= updatedAt). Same quiet positive
+   treatment as the cloud chip, with the shared i-check sprite standing in
+   for the tick (AGENTS rule 7: SVG icon, never an emoji glyph). */
+.dirty-ind.ci-backed {
+  color: var(--green);
+}
+.dirty-ind.ci-backed::before {
+  display: none;
+}
+.dirty-ind.ci-backed .ico {
+  display: inline-block;
+  width: 13px;
+  height: 13px;
+  flex: 0 0 13px;
+  color: var(--dot-green);
+}
+.dirty-ind.ci-backed:hover {
+  background: color-mix(in srgb, var(--dot-green) 12%, transparent);
+}
 
 /* Backup popover (owner 2026-08-15). OWNER 2026-09-09: solid card fill.
    The old translucent glass fill (rgba 7% white in dark) rendered the

@@ -360,10 +360,51 @@ async function walkFocus(page, openDrawers) {
       const page = await ctx.newPage();
       await page.goto(BASE + '/calculator.html', { waitUntil: 'networkidle' });
 
-      // T-22 CI repair 2026-11-12: a fresh context has no tour flag, so the
-      // first-visit nudge renders bottom-right. On the 390 pass it covered the
-      // Recall button once Playwright scrolled it into view. Dismiss it the way
-      // a reader would; the tour's own T5 check manages its flag separately.
+      // Post-release refinement (section 4): the first-visit prompt lives
+      // inline in the How to use card, not as a fixed card over the form or
+      // the sticky results bar, and the header Tour button restarts the walk.
+      const tourPrompt = await page.evaluate(() => {
+        const n = document.getElementById('calc-tour-nudge');
+        const card = document.getElementById('calc-guide-card');
+        const tourBtn = document.getElementById('calc-guide-tour');
+        if (!n || n.hidden) {
+          return { visible: false };
+        }
+        const r = n.getBoundingClientRect();
+        const cs = getComputedStyle(n);
+        const work = document.getElementById('calc-work');
+        const wr = work ? work.getBoundingClientRect() : null;
+        const overlaps = (a, b) =>
+          !!(
+            a &&
+            b &&
+            a.left < b.right &&
+            a.right > b.left &&
+            a.top < b.bottom &&
+            a.bottom > b.top
+          );
+        return {
+          visible: r.width > 0 && r.height > 0,
+          pos: cs.position,
+          inside: !!card && card.contains(n),
+          overlapsWork: overlaps(r, wr),
+          tourBtn: !!tourBtn && tourBtn.offsetWidth > 0
+        };
+      });
+      check(
+        'N1 [' + vp.n + '] first-visit prompt sits inline in the guide card, clear of the form',
+        tourPrompt.visible &&
+          tourPrompt.pos === 'static' &&
+          tourPrompt.inside &&
+          !tourPrompt.overlapsWork &&
+          tourPrompt.tourBtn,
+        tourPrompt
+      );
+
+      // A fresh context has no tour flag, so the inline first-visit prompt
+      // shows. Dismiss it the way a reader would so the later checks click
+      // the form without the prompt in the way; the tour's own T5 check
+      // manages its flag separately.
       if (await page.locator('[data-action=calcTourDismiss]').isVisible()) {
         await page.click('[data-action=calcTourDismiss]');
         await page.waitForTimeout(100);

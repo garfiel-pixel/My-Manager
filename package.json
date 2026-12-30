@@ -92,6 +92,7 @@
     "qa:budget-truth": "node tools/qa-budget-truth.cjs",
     "verify:wording": "node tools/verify-assistant-wording.cjs",
     "verify:action-pins": "node tools/verify-action-pins.cjs",
-    "verify:ppc": "node tools/qa-ppc-tool.cjs"
+    "verify:ppc": "node tools/qa-ppc-tool.cjs",
+    "verify:release": "node tools/verify-live-release.cjs"
   }
 }
