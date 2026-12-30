@@ -35,3 +35,29 @@ Item number, device, screen, role, what I did, expected result, actual result, w
 ### Prompt for the terminal assistant
 
 Read the repository directives, docs/design-audit/THEME-DECISIONS.md and this checklist. Start from current main on a new fix branch. Group my notes by checklist number. Reproduce each issue using test data and the current UI. Prioritize data integrity and permissions. Preserve calculations, regional behaviour, offline sync and MCP integrations. Add regression coverage and capture the affected screens before and after. Run the applicable checks and CI, open a PR, and report each issue as fixed, blocked or awaiting retest. Require fresh approval for merge or deployment.
+
+## Post-release refinement cycle (2026-12-29, branch `fix/post-release-ui-refinements`)
+
+The first pass over the deployed redesign (SW v783) is on that branch; the service worker moves to `mmgr-shell-v784`. It has not been merged or deployed.
+
+### Confirmed defects fixed
+
+1. **Backup status overstated cloud sync.** The linked chip read "Synced to cloud" while offline, during the 25 second save debounce and after a failed push. It now reads "Syncing" until the server confirms, "Sync needs attention" after a failed push, "Offline, saved here" with no connection, and "Synced to cloud" only on a confirmed save. Reconnecting retries a pending or failed save.
+2. **Local-only work looked alarming.** A project kept only on this device read "Not backed up" although autosave had saved it. It now reads "Saved on this device", and "Backed up" only when the file-backup watermark is at or after the last edit.
+3. **Drive backup time was taken after upload.** The watermark used the upload finish time, so edits made during the upload counted as covered. It now uses the snapshot's own export time, recorded only after Drive returns a file id. A covered project reads "Backed up to Drive" and the popover footer names the last Drive backup.
+4. **Feature cards shifted the page every 5 seconds.** The bento rotation changed the features section height at every size. Card heights are now measured once from the tallest real card in each shape, on load, resize and font load, and the big card is compact and centred. Section height is constant across rotations at desktop, tablet and phone.
+5. **No release identity check after deploy.** A merge into `main` does not publish: there is no Workers Build and the deploy is manual (`tools/deploy.cjs`). The post-deploy smoke only checked SEO files, so it stayed green while the old app was live. `tools/verify-live-release.cjs` (`npm run verify:release`) now compares the service-worker version and the exact bytes of `sw.js`, bundles, stylesheets and the five page shells on the live origin.
+
+### Refinements
+
+- Landing previews are presentation images: no zoom links, no hover cursor, no dragging; carousel navigation and scrolling are unchanged.
+- Cookie consent is a compact matte card with the same options and consent-gated analytics.
+- The gallery screenshots come from the real app with a synthetic demo project whose backup state is genuinely current, in international and Jamaican variants.
+- The calculator's "First time here?" prompt sits inside the How to use card with a persistent Tour button, never over the inputs or the sticky results.
+- Production console noise (Cloudflare edge-injected inline script blocked by CSP, consent-gated analytics beacon, signed-out API 403s, Google sign-in iframe abort) was classified as expected or third-party. No CSP, auth or privacy rule was weakened.
+
+### Recommendations (need owner approval)
+
+- Run `npm run verify:release` after every deploy, either by adding it to the post-deploy workflow after `verify-live-seo.cjs` or by calling it at the end of `tools/deploy.cjs`. It exits non-zero while the live app differs from the checkout.
+- Add "run `npm run verify:release` and read the result" to the deploy checklist, since no workflow publishes on merge.
+- The owner's live checks below still stand: Drive schedules and restore, two-device sync, invitations by email, offline edit then reconnect.

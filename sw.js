@@ -18,7 +18,7 @@
    and every client that installs the worker was downloading them.
    Bump CACHE below on any shell change; add the why to the ledger.
    ============================================================ */
-const CACHE = 'mmgr-shell-v783';
+const CACHE = 'mmgr-shell-v784';
 
 const SHELL = [
   './',
@@ -83,6 +83,15 @@ const SHELL = [
   'images/workspace-risk.webp',
   'images/workspace-wbs.webp',
   'images/workspace-ai.webp',
+  // Confirmed-JM regional variants (Kingston Bank Renovation) swapped in by
+  // js/marketing.js only when /api/landing-region answers region === 'jm'.
+  'images/workspace-phone-jm.webp',
+  'images/workspace-gantt-jm.webp',
+  'images/workspace-dash-jm.webp',
+  'images/workspace-kan-jm.webp',
+  'images/workspace-risk-jm.webp',
+  'images/workspace-wbs-jm.webp',
+  'images/workspace-ai-jm.webp',
   // unbundled modules not in any bundle (loaded by non-project pages)
   'js/mmgr-theme.js',
   'js/mmgr-skin.js',
