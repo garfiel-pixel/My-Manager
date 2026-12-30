@@ -2,7 +2,8 @@ const { chromium } = require('playwright');
 const assert = require('node:assert/strict');
 (async () => {
   const browser = await chromium.launch({
-    executablePath: process.env.CHROME_PATH || undefined,
+    executablePath:
+      process.env.CHROME_PATH || (process.env.CI ? '/usr/bin/google-chrome' : undefined),
     args: ['--no-sandbox']
   });
   try {
@@ -17,7 +18,7 @@ const assert = require('node:assert/strict');
       localStorage.mmgr_first_project_tour_v1 = '1';
     });
     await page.goto(
-      (process.env.QA_BASE || 'http://127.0.0.1:8769') + '/project.html?id=demo-project#kan'
+      (process.env.QA_BASE || 'http://127.0.0.1:8765') + '/project.html?id=demo-project#kan'
     );
     await page.waitForFunction(
       () => window.MMGR?.Cloud?.autoSaveToCloud && document.querySelector('.panel.active')
@@ -52,11 +53,17 @@ const assert = require('node:assert/strict');
       const old = window.fetch;
       let conflict = false;
       window.fetch = async (url, opts) => {
-        if (!String(url).endsWith('/save')) return old(url, opts);
-        if (bodies.length > 5) throw new Error('extra save');
+        if (!String(url).endsWith('/save')) {
+          return old(url, opts);
+        }
+        if (bodies.length > 5) {
+          throw new Error('extra save');
+        }
         const b = JSON.parse(opts.body);
         bodies.push([b.baseRevision, b.state.projectName]);
-        if (bodies.length === 1) await barrier;
+        if (bodies.length === 1) {
+          await barrier;
+        }
         return conflict
           ? Response.json({ code: 'stale_revision', ok: false }, { status: 409 })
           : Response.json({ ok: true, revision: ++rev, savedAt: new Date().toISOString() });

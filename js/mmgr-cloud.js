@@ -1586,7 +1586,9 @@ var MMGR = window.MMGR || {};
     return 'mmgr_unsynced_' + pid();
   }
   function resumePendingSave() {
-    if (_autoBusy || _pushPending || _pushFailed || !activeCredential()) return;
+    if (_autoBusy || _pushPending || _pushFailed || !activeCredential()) {
+      return;
+    }
     try {
       const stamp = localStorage.getItem(pendingSlot());
       if (stamp && stamp === readProjectState()?.updatedAt && getSyncMode() !== 'manual') {
@@ -1600,8 +1602,11 @@ var MMGR = window.MMGR || {};
   function _settlePush(pending, failed) {
     try {
       const stamp = (pending || failed) && readProjectState()?.updatedAt;
-      if (stamp) localStorage.setItem(pendingSlot(), stamp);
-      else if (!pending && !failed) localStorage.removeItem(pendingSlot());
+      if (stamp) {
+        localStorage.setItem(pendingSlot(), stamp);
+      } else if (!pending && !failed) {
+        localStorage.removeItem(pendingSlot());
+      }
     } catch (e) {
       /* status still works with storage disabled */
     }

@@ -244,7 +244,7 @@ const FLUSH_RAF = `new Promise(function (res) {
       check('the project page carries the AI floating button', false, result.error);
     } else {
       const rows = result.rows || [];
-      check('every skin x accent x mode was sampled', rows.length === 30, rows.length);
+      check('every skin x accent x mode was sampled', rows.length === 78, rows.length);
 
       // Project actions are monochrome. The conversation still carries the accent.
       const gradients = rows.filter(r => r.fabImage !== 'none');

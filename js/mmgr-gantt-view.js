@@ -389,8 +389,12 @@ var MMGR = window.MMGR || {};
     var visibleDays = daysBetween(win.from, win.to) + 1;
     // The interactive window sets magnification. Keep adjacent dates reachable.
     if (o.pan && /^next/.test(win.mode)) {
-      if (min < win.from) win.from = min;
-      if (max > win.to) win.to = max;
+      if (min < win.from) {
+        win.from = min;
+      }
+      if (max > win.to) {
+        win.to = max;
+      }
     }
     var totalDays = daysBetween(win.from, win.to) + 1;
     if (totalDays < 1) {

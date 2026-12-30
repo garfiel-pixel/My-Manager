@@ -2869,7 +2869,9 @@ var MMGR = window.MMGR || {};
       }
     });
     const entire = document.getElementById('gx-entire');
-    if (entire) entire.checked = o.entire;
+    if (entire) {
+      entire.checked = o.entire;
+    }
     const bl = document.getElementById('gx-baseline');
     if (bl) {
       bl.checked = !!o.baseline;
@@ -8432,11 +8434,19 @@ window.MMGR = MMGR;
   // page. Containers marked role="presentation" (scrims, dialog backdrops) are
   // deliberately NOT activated here: they have a visible close control and Esc.
   document.addEventListener('keydown', function (e) {
-    if (e.key !== 'Enter' && e.key !== ' ' && e.key !== 'Spacebar') return;
-    if (e.defaultPrevented) return;
+    if (e.key !== 'Enter' && e.key !== ' ' && e.key !== 'Spacebar') {
+      return;
+    }
+    if (e.defaultPrevented) {
+      return;
+    }
     const el = e.target;
-    if (!el || el.nodeType !== 1 || !el.hasAttribute('data-action')) return;
-    if (el.getAttribute('role') !== 'button') return;
+    if (!el || el.nodeType !== 1 || !el.hasAttribute('data-action')) {
+      return;
+    }
+    if (el.getAttribute('role') !== 'button') {
+      return;
+    }
     const tag = el.tagName;
     if (
       tag === 'BUTTON' ||

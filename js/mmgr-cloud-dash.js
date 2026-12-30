@@ -6,7 +6,9 @@
   );
   let active;
   function reset() {
-    if (active) active.style.translate = '';
+    if (active) {
+      active.style.translate = '';
+    }
     active = null;
   }
   document.addEventListener(
@@ -21,8 +23,12 @@
         return;
       }
       const next = e.target.closest('.db-new-project, .first-project');
-      if (next !== active) reset();
-      if (!next) return;
+      if (next !== active) {
+        reset();
+      }
+      if (!next) {
+        return;
+      }
       active = next;
       const r = next.getBoundingClientRect();
       next.style.translate =
@@ -1470,11 +1476,17 @@
       const prefix = 'mmgr_cloud_code_';
       for (let i = 0; i < localStorage.length; i++) {
         const k = localStorage.key(i);
-        if (!k || k.indexOf(prefix) !== 0) continue;
+        if (!k || k.indexOf(prefix) !== 0) {
+          continue;
+        }
         const code = localStorage.getItem(k);
-        if (!code || code === 'session') continue;
+        if (!code || code === 'session') {
+          continue;
+        }
         const pidv = k.slice(prefix.length);
-        if (pidv) out.push({ pid: pidv, code: code });
+        if (pidv) {
+          out.push({ pid: pidv, code: code });
+        }
       }
     } catch (e) {}
     return out;
@@ -1491,9 +1503,13 @@
     } catch (e) {
       /* offline / static host */
     }
-    if (!signedIn) return 0;
+    if (!signedIn) {
+      return 0;
+    }
     const held = collectHeldOwnerCodes();
-    if (!held.length) return 0;
+    if (!held.length) {
+      return 0;
+    }
     let claimed = 0;
     for (const h of held) {
       try {

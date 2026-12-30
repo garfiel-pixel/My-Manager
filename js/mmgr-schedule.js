@@ -1440,9 +1440,12 @@ var MMGR = window.MMGR || {};
     isoWeekStart: isoWeekStart,
     previewMove: function (taskId, start, end) {
       const tasks = getTasks();
-      if (tasks.some(t => !t.duration && !t.isPhase) || findCycles(tasks).length) return [];
-      if (!tasks.some(t => (t.predecessors || []).some(id => String(id) === String(taskId))))
+      if (tasks.some(t => !t.duration && !t.isPhase) || findCycles(tasks).length) {
         return [];
+      }
+      if (!tasks.some(t => (t.predecessors || []).some(id => String(id) === String(taskId)))) {
+        return [];
+      }
       const moved = tasks.map(t =>
         t.id === taskId ? { ...t, startDate: start, endDate: end } : t
       );

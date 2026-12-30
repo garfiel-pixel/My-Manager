@@ -161,8 +161,11 @@ var MMGR = window.MMGR || {};
   window.addEventListener('online', onConnectionChange);
   window.addEventListener('offline', onConnectionChange);
   document.addEventListener('visibilitychange', function () {
-    if (document.hidden) flushCloudAutoSave();
-    else onConnectionChange();
+    if (document.hidden) {
+      flushCloudAutoSave();
+    } else {
+      onConnectionChange();
+    }
   });
 
   function bkToggle() {

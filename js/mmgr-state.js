@@ -1402,9 +1402,15 @@ var MMGR = window.MMGR || {};
           if (v && typeof v === 'object') {
             // Per-DELIVERY on-costs in the supplier's own currency (never
             // converted - C2 honesty). Lead time is the delivery window.
-            if (v.landFreight === undefined) v.landFreight = '';
-            if (v.landHandling === undefined) v.landHandling = '';
-            if (v.landLeadDays === undefined) v.landLeadDays = '';
+            if (v.landFreight === undefined) {
+              v.landFreight = '';
+            }
+            if (v.landHandling === undefined) {
+              v.landHandling = '';
+            }
+            if (v.landLeadDays === undefined) {
+              v.landLeadDays = '';
+            }
           }
         });
       }

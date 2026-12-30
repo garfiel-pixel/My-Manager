@@ -3319,7 +3319,9 @@ var MMGR = window.MMGR || {};
   // chart, the arrow overlay and the export dialog can never disagree about
   // the link policy, the Tidy switch, the swimlane axis or the window.
   function scheduleWindow(ui) {
-    if (!ui.ganttWindow) return window.innerWidth < 768 ? 'next14' : 'next30';
+    if (!ui.ganttWindow) {
+      return window.innerWidth < 768 ? 'next14' : 'next30';
+    }
     return /^next(14|30|60|90)$/.test(ui.ganttWindow) || ui.ganttWindow === 'custom'
       ? ui.ganttWindow
       : 'all';
@@ -3828,7 +3830,9 @@ var MMGR = window.MMGR || {};
     gc.addEventListener(
       'scroll',
       function () {
-        if (Math.abs(gl.scrollTop - gc.scrollTop) > 1) gl.scrollTop = gc.scrollTop;
+        if (Math.abs(gl.scrollTop - gc.scrollTop) > 1) {
+          gl.scrollTop = gc.scrollTop;
+        }
       },
       { passive: true }
     );
@@ -3837,8 +3841,12 @@ var MMGR = window.MMGR || {};
       function () {
         if (Math.abs(gc.scrollTop - gl.scrollTop) > 1) {
           // A horizontal scrollbar may make the chart viewport shorter.
-          if (gl.scrollTop >= gl.scrollHeight - gl.clientHeight - 1 && gc.scrollTop > gl.scrollTop)
+          if (
+            gl.scrollTop >= gl.scrollHeight - gl.clientHeight - 1 &&
+            gc.scrollTop > gl.scrollTop
+          ) {
             return;
+          }
           gc.scrollTop = gl.scrollTop;
         }
       },
@@ -4753,10 +4761,14 @@ var MMGR = window.MMGR || {};
     d.preview = [];
   }
   function previewSchedule(d, start, end) {
-    if (start === d.lastStart) return;
+    if (start === d.lastStart) {
+      return;
+    }
     d.lastStart = start;
     clearSchedulePreview(d);
-    if (start === d.origStartDate || !ns.Schedule?.previewMove) return;
+    if (start === d.origStartDate || !ns.Schedule?.previewMove) {
+      return;
+    }
     const changes = ns.Schedule.previewMove(d.taskId, start, end);
     const bars = new Map();
     $('gantt-chart')
@@ -4764,12 +4776,18 @@ var MMGR = window.MMGR || {};
       .forEach(el => bars.set(el.dataset.id, el));
     for (const change of changes) {
       const bar = bars.get(String(change.id));
-      if (!bar || !change.fromStart || String(change.id) === String(d.taskId)) continue;
+      if (!bar || !change.fromStart || String(change.id) === String(d.taskId)) {
+        continue;
+      }
       const shift = U.daysBetween(change.fromStart, change.toStart) * _ganttMeta.dayWidth;
-      if (!shift) continue;
+      if (!shift) {
+        continue;
+      }
       const label = bar.nextElementSibling;
       for (const el of [bar, label?.matches('.gb-ms-label') ? label : null]) {
-        if (!el) continue;
+        if (!el) {
+          continue;
+        }
         el.style.translate = shift + 'px 0';
         el.classList.add('schedule-preview');
         d.preview.push(el);
@@ -4832,7 +4850,9 @@ var MMGR = window.MMGR || {};
     if (tip) {
       tip.classList.remove('vis');
     }
-    if (d) clearSchedulePreview(d);
+    if (d) {
+      clearSchedulePreview(d);
+    }
     if (!d || !d.moved) {
       return;
     }
