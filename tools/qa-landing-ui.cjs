@@ -207,6 +207,24 @@ async function newPage(browser, opts) {
       .evaluateAll(els => els.map(el => el.getAttribute('src')).join(','))) ===
       'images/workspace-gantt.webp,images/workspace-kan.webp,images/workspace-risk.webp,images/workspace-wbs.webp,images/workspace-ai.webp'
   );
+  const previews = await page.evaluate(() => {
+    const imgs = [...document.querySelectorAll('.dashboard-preview img, .tour-views img')];
+    return {
+      links: document.querySelectorAll('.dashboard-preview a, .tour-views a').length,
+      imgs: imgs.length,
+      draggable: imgs.filter(i => i.getAttribute('draggable') !== 'false').length,
+      zoomCursors: imgs.filter(i => getComputedStyle(i).cursor === 'zoom-in').length
+    };
+  });
+  check(
+    'U-09',
+    'product previews are presentation images, not links',
+    previews.links === 0 &&
+      previews.imgs === 6 &&
+      previews.draggable === 0 &&
+      previews.zoomCursors === 0,
+    JSON.stringify(previews)
+  );
 
   check(
     'U-14',
@@ -774,6 +792,39 @@ async function newPage(browser, opts) {
       slots.every(s => parseFloat(s.opacity) >= 0.95 && !/rgba\([^)]*,\s*0(\.\d+)?\)/.test(s.bg)),
       JSON.stringify(slots.map(s => [s.id, s.opacity]))
     );
+    // Post-release polish: the 5s rotation used to change the bento height
+    // whenever a card with longer or shorter copy swapped in, shifting the
+    // whole page below. Slot heights are now locked to the tallest card at the
+    // current width; one swap must leave offsetHeight unchanged.
+    const bentoStable = await p3.evaluate(async () => {
+      const wait = ms => new Promise(r => setTimeout(r, ms));
+      const h = () => ({
+        bento: document.querySelector('.bento').offsetHeight,
+        sec: document.getElementById('features').offsetHeight,
+        ids: Array.prototype.map
+          .call(document.querySelectorAll('.bento-slot > .fcard'), c => c.id)
+          .join(',')
+      });
+      const before = h();
+      let changed = null;
+      for (let i = 0; i < 70; i++) {
+        await wait(100);
+        const now = h();
+        if (now.ids !== before.ids) {
+          changed = now;
+          break;
+        }
+      }
+      return { before, changed, after: h() };
+    });
+    check(
+      'L-03',
+      'the bento rotation keeps the section height stable (no layout shift)',
+      !!bentoStable.changed &&
+        bentoStable.after.bento === bentoStable.before.bento &&
+        bentoStable.after.sec === bentoStable.before.sec,
+      JSON.stringify(bentoStable)
+    );
 
     const gold = await p3.evaluate(() => {
       const b = document.querySelector('.btn-gold');
@@ -906,6 +957,68 @@ async function newPage(browser, opts) {
       merrs.join(' | ')
     );
     await c4.close();
+
+    // Regional workspace screenshots: only a confirmed Jamaican answer from
+    // /api/landing-region swaps the international project to the Kingston
+    // Bank Renovation variants; intl and failed answers keep Riverside.
+    async function regionPass(region, label, id) {
+      const rctx = await browser.newContext({ viewport: { width: 1440, height: 900 } });
+      const rpage = await rctx.newPage();
+      await rpage.route('**/api/landing-region', route => {
+        if (region === 'fail') {
+          return route.fulfill({ status: 500, body: 'nope' });
+        }
+        return route.fulfill({
+          status: 200,
+          contentType: 'application/json',
+          body: JSON.stringify({ region })
+        });
+      });
+      await rpage.goto(BASE + '/index.html', { waitUntil: 'load' });
+      await rpage.waitForTimeout(900);
+      const state = await rpage.evaluate(() => {
+        const hero = document.querySelector('.dashboard-preview img');
+        const source = document.querySelector('.dashboard-preview source');
+        const tour = [...document.querySelectorAll('.tour-views img')];
+        return {
+          heroSrc: hero ? hero.getAttribute('src') : '',
+          sourceSrcset: source ? source.getAttribute('srcset') : '',
+          tourSrcs: tour.map(i => i.getAttribute('src')),
+          caption:
+            (document.querySelector('.dashboard-preview figcaption') || {}).textContent || '',
+          intro: (document.querySelector('#workspace p') || {}).textContent || '',
+          example: (document.getElementById('region-example') || {}).textContent || ''
+        };
+      });
+      const imgs = state.tourSrcs.concat(state.heroSrc);
+      if (region === 'jm') {
+        check(
+          id,
+          label + ': confirmed JM swaps every screenshot and the project name',
+          imgs.every(s => /-jm\.webp$/.test(s)) &&
+            /workspace-phone-jm\.webp/.test(state.sourceSrcset) &&
+            /Kingston Bank Renovation/.test(state.caption) &&
+            /Kingston Bank Renovation/.test(state.intro) &&
+            /J\$/.test(state.example),
+          JSON.stringify({ hero: state.heroSrc, source: state.sourceSrcset, n: imgs.length })
+        );
+      } else {
+        check(
+          id,
+          label + ': ' + region + ' keeps the international screenshots',
+          imgs.every(s => /^images\/workspace-(dash|gantt|kan|risk|wbs|ai)\.webp$/.test(s)) &&
+            !/-jm\.webp/.test(state.sourceSrcset) &&
+            /Riverside Bank Renovation/.test(state.caption) &&
+            /Riverside Bank Renovation/.test(state.intro) &&
+            !/J\$/.test(state.example),
+          JSON.stringify({ hero: state.heroSrc, source: state.sourceSrcset, n: imgs.length })
+        );
+      }
+      await rctx.close();
+    }
+    await regionPass('jm', 'R-01', 'R-01');
+    await regionPass('intl', 'R-02', 'R-02');
+    await regionPass('fail', 'R-03', 'R-03');
   }
 
   await browser.close();

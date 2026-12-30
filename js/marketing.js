@@ -2023,6 +2023,20 @@
       line.textContent = 'Made for Jamaican construction.';
       example.textContent =
         'Estimate quantities and price work in J$. At J$120 per m², 69 m² costs J$8,280.';
+      // The workspace screenshots share the same synthetic project; the
+      // confirmed-JM copy uses the Jamaican variant (Kingston Bank Renovation).
+      document.querySelectorAll('img[data-jm-src]').forEach(function (img) {
+        img.src = img.getAttribute('data-jm-src');
+        if (img.hasAttribute('data-jm-alt')) {
+          img.alt = img.getAttribute('data-jm-alt');
+        }
+      });
+      document.querySelectorAll('source[data-jm-srcset]').forEach(function (source) {
+        source.srcset = source.getAttribute('data-jm-srcset');
+      });
+      document.querySelectorAll('[data-jm-text]').forEach(function (el) {
+        el.textContent = el.getAttribute('data-jm-text');
+      });
     }
   } catch (error) {
     // Offline, unrecognized or late responses leave the original example intact.
@@ -2328,6 +2342,10 @@ function paintSurveyRibbon(field, time) {
   var order = ['big', 'top', 'mid', 'wide'];
   var reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   var perf = document.documentElement.getAttribute('data-perf') === 'on';
+  var bento = section.querySelector('.bento');
+  // Which card currently sits in each slot, so a re-measure can put the
+  // rotation back exactly where it was.
+  var shown = {};
 
   function place(slotName, card) {
     var host = slots[slotName];
@@ -2339,23 +2357,81 @@ function paintSurveyRibbon(field, time) {
     }
     host.appendChild(card);
   }
+  function show(slotName, card) {
+    shown[slotName] = card;
+    place(slotName, card);
+  }
+  function restoreShown() {
+    order.forEach(function (name) {
+      if (shown[name]) {
+        place(name, shown[name]);
+      }
+    });
+  }
 
   // Static (reduced motion / perf): show the first four and stop.
   if (reduce || perf) {
-    place('big', cards[0]);
-    place('top', cards[1]);
-    place('mid', cards[2]);
-    place('wide', cards[3]);
+    show('big', cards[0]);
+    show('top', cards[1]);
+    show('mid', cards[2]);
+    show('wide', cards[3]);
     section.classList.add('bento-on');
     return;
   }
 
+  // Post-release polish: rotating cards of different copy lengths used to
+  // change the bento (and every section below it) height every 5s - a layout
+  // shift while reading. Measure every card once in each slot shape and lock
+  // the slot heights to the tallest card, so the bento is stable and as
+  // compact as the content allows at this viewport width.
+  function lockHeights() {
+    if (!bento) {
+      return;
+    }
+    // Reset first so a re-measure after resize can shrink as well as grow.
+    bento.style.setProperty('--bento-big-h', '0px');
+    bento.style.setProperty('--bento-small-h', '0px');
+    bento.style.setProperty('--bento-wide-h', '0px');
+    // Every card lives in the hidden pool while measuring (nothing detached,
+    // so the page keeps all 16 cards in the DOM at all times).
+    order.forEach(function (name) {
+      var cur = slots[name].firstChild;
+      if (cur) {
+        slots[name].removeChild(cur);
+        pool.appendChild(cur);
+      }
+    });
+    function measure(slotName, card) {
+      var host = slots[slotName];
+      host.appendChild(card);
+      var h = card.offsetHeight;
+      host.removeChild(card);
+      pool.appendChild(card);
+      return h;
+    }
+    var bigH = 0;
+    var smallH = 0;
+    var wideH = 0;
+    cards.forEach(function (card) {
+      bigH = Math.max(bigH, measure('big', card));
+      smallH = Math.max(smallH, measure('top', card));
+      wideH = Math.max(wideH, measure('wide', card));
+    });
+    if (bigH > 0) {
+      bento.style.setProperty('--bento-big-h', bigH + 'px');
+      bento.style.setProperty('--bento-small-h', smallH + 'px');
+      bento.style.setProperty('--bento-wide-h', wideH + 'px');
+    }
+    restoreShown();
+  }
+
   // Pre-fill all four slots so the bento is full on first paint.
-  place('big', cards[0]);
-  place('top', cards[1]);
-  place('mid', cards[2]);
-  place('wide', cards[3]);
+  show('big', cards[0]);
+  show('top', cards[1]);
+  show('mid', cards[2]);
+  show('wide', cards[3]);
   section.classList.add('bento-on');
+  lockHeights();
 
   var g = 4; // next card index to show
   var timer = null;
@@ -2365,7 +2441,7 @@ function paintSurveyRibbon(field, time) {
   function step() {
     var slotName = order[g % 4];
     var card = cards[g % cards.length];
-    place(slotName, card);
+    show(slotName, card);
     // OWNER 2026-11-10: the incoming card is pushed forward instead of
     // popping in. One class, one 420ms ease; the outgoing card is removed by
     // place() above, so there is no layout gap.
@@ -2388,7 +2464,6 @@ function paintSurveyRibbon(field, time) {
   }
 
   // Pause on hover / focus within the bento.
-  var bento = section.querySelector('.bento');
   if (bento) {
     bento.addEventListener('mouseenter', function () {
       paused = true;
@@ -2405,6 +2480,24 @@ function paintSurveyRibbon(field, time) {
     bento.addEventListener('focusout', function () {
       paused = false;
       start();
+    });
+  }
+
+  // Re-measure when the viewport or font metrics change card heights, so the
+  // locked slot heights stay compact and the rotation stays shift-free.
+  var resizeTimer = null;
+  window.addEventListener('resize', function () {
+    if (resizeTimer) {
+      clearTimeout(resizeTimer);
+    }
+    resizeTimer = setTimeout(function () {
+      resizeTimer = null;
+      lockHeights();
+    }, 150);
+  });
+  if (document.fonts && document.fonts.ready) {
+    document.fonts.ready.then(function () {
+      lockHeights();
     });
   }
 

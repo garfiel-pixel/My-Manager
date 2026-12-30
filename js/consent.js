@@ -261,9 +261,8 @@
     el.innerHTML =
       '<div class="consent-body">' +
       '<p class="consent-title">Cookies on this site</p>' +
-      '<p class="consent-text">A few cookies keep you signed in and remember your work on this ' +
-      'device. With your permission we also count visits, to see which pages get used. ' +
-      'Nothing is used for advertising.</p>' +
+      '<p class="consent-text">Necessary cookies keep you signed in and remember your work on this ' +
+      'device. With your permission we also count visits. Nothing is used for advertising.</p>' +
       '</div>' +
       '<div class="consent-actions">' +
       '<button type="button" class="consent-btn" data-consent="all">Accept all</button>' +

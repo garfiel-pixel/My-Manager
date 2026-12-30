@@ -123,13 +123,11 @@
         </div>
       </div>
       <figure class="dashboard-preview">
-        <figcaption>Riverside Bank Renovation <span>Sample project · 3 Feb 2027</span></figcaption>
-        <a href="images/workspace-dash.webp" aria-label="Enlarge project dashboard">
-          <picture>
-            <source media="(max-width: 600px)" srcset="images/workspace-phone.webp" width="390" height="840">
-            <img src="images/workspace-dash.webp" alt="Dashboard with 26 of 40 tasks complete, no overdue tasks and one due soon" width="1440" height="925" fetchpriority="high">
-          </picture>
-        </a>
+        <figcaption><span class="dash-demo-name" data-jm-text="Kingston Bank Renovation">Riverside Bank Renovation</span> <span>Sample project · 3 Feb 2027</span></figcaption>
+        <picture>
+          <source media="(max-width: 600px)" srcset="images/workspace-phone.webp" data-jm-srcset="images/workspace-phone-jm.webp" width="390" height="840">
+          <img src="images/workspace-dash.webp" data-jm-src="images/workspace-dash-jm.webp" alt="Dashboard with 26 of 40 tasks complete, no overdue tasks and one due soon" width="1440" height="925" fetchpriority="high" draggable="false">
+        </picture>
       </figure>
     </div>
   </section>
@@ -149,7 +147,7 @@
   <section class="section slide workspace-tour" id="workspace" data-tone="dark" aria-labelledby="tour-title">
     <div class="container">
       <h2 id="tour-title">Explore the renovation.</h2>
-      <p>Choose a view to see how the team manages Riverside Bank Renovation.</p>
+      <p>Choose a view to see how the team manages <span data-jm-text="Kingston Bank Renovation">Riverside Bank Renovation</span>.</p>
       <div class="tour-controls" hidden>
         <button type="button" aria-label="Previous view" data-step="-1">&#8592;</button>
         <div class="tour-choices">
@@ -161,12 +159,12 @@
         </div>
         <button type="button" aria-label="Next view" data-step="1">&#8594;</button>
       </div>
-      <div class="tour-views" tabindex="0" role="region" aria-label="Project views. Scroll horizontally or open a screen to enlarge it.">
-        <a aria-label="Enlarge Gantt schedule" href="images/workspace-gantt.webp"><img loading="lazy" decoding="async" src="images/workspace-gantt.webp" width="1440" height="925" alt="Gantt schedule with phase gates and dependencies. Open full size."></a>
-        <a aria-label="Enlarge task board" href="images/workspace-kan.webp"><img loading="lazy" decoding="async" src="images/workspace-kan.webp" width="1440" height="925" alt="Task board showing work by status. Open full size."></a>
-        <a aria-label="Enlarge risk register" href="images/workspace-risk.webp"><img loading="lazy" decoding="async" src="images/workspace-risk.webp" width="1440" height="925" alt="Probability and impact matrix with mitigation plans for four risks"></a>
-        <a aria-label="Enlarge work breakdown" href="images/workspace-wbs.webp"><img loading="lazy" decoding="async" src="images/workspace-wbs.webp" width="1440" height="925" alt="Renovation tasks grouped by phase with dates, assignees and progress"></a>
-        <a aria-label="Enlarge AI Assistant" href="images/workspace-ai.webp"><img loading="lazy" decoding="async" src="images/workspace-ai.webp" width="1440" height="925" alt="View-only AI Assistant demo showing reporting, forecasting and risk analysis options"></a>
+      <div class="tour-views" tabindex="0" role="region" aria-label="Project views. Scroll horizontally to see each screen.">
+        <img loading="lazy" decoding="async" src="images/workspace-gantt.webp" data-jm-src="images/workspace-gantt-jm.webp" width="1440" height="925" alt="Gantt schedule with phase gates and dependencies." draggable="false">
+        <img loading="lazy" decoding="async" src="images/workspace-kan.webp" data-jm-src="images/workspace-kan-jm.webp" width="1440" height="925" alt="Task board showing work by status." draggable="false">
+        <img loading="lazy" decoding="async" src="images/workspace-risk.webp" data-jm-src="images/workspace-risk-jm.webp" width="1440" height="925" alt="Probability and impact matrix with mitigation plans for four risks" draggable="false">
+        <img loading="lazy" decoding="async" src="images/workspace-wbs.webp" data-jm-src="images/workspace-wbs-jm.webp" width="1440" height="925" alt="Renovation tasks grouped by phase with dates, assignees and progress" draggable="false">
+        <img loading="lazy" decoding="async" src="images/workspace-ai.webp" data-jm-src="images/workspace-ai-jm.webp" width="1440" height="925" alt="AI Assistant showing reporting, forecasting and risk analysis options" draggable="false">
       </div>
     </div>
   </section>
