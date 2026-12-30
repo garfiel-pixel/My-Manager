@@ -2645,10 +2645,74 @@ function paintSurveyRibbon(field, time) {
       button.setAttribute('aria-pressed', String(index === selected));
     });
   }
+  var cover;
+  var motion = matchMedia('(prefers-reduced-motion: no-preference)');
+  function uncover() {
+    if (cover) {
+      cover.remove();
+      cover = null;
+    }
+  }
+  function reveal(image, layer) {
+    if (cover !== layer) {
+      return;
+    }
+    if (!image.naturalWidth || !motion.matches || document.documentElement.dataset.perf === 'on') {
+      uncover();
+      return;
+    }
+    var fade = layer.animate([{ opacity: 1 }, { opacity: 0 }], {
+      duration: 300,
+      easing: 'ease-in-out',
+      fill: 'forwards'
+    });
+    fade.onfinish = function () {
+      if (cover === layer) {
+        uncover();
+      }
+    };
+  }
+  function select(index) {
+    var current = views.children[Math.round(views.scrollLeft / views.clientWidth)];
+    var next = views.children[index];
+    if (current === next) {
+      return;
+    }
+    if (current && current.naturalWidth && !cover && current.animate) {
+      cover = new Image();
+      cover.alt = '';
+      cover.draggable = false;
+      cover.src = current.currentSrc;
+      views.parentElement.appendChild(cover);
+    }
+    views.scrollLeft = next.offsetLeft - views.children[0].offsetLeft;
+    sync();
+    if (cover) {
+      var layer = cover;
+      layer.getAnimations().forEach(function (animation) {
+        animation.cancel();
+      });
+      next.loading = 'eager';
+      next.decode().then(
+        function () {
+          if (next === views.children[Math.round(views.scrollLeft / views.clientWidth)]) {
+            reveal(next, layer);
+          }
+        },
+        function () {
+          if (layer === cover) {
+            uncover();
+          }
+        }
+      );
+    }
+  }
+  views.addEventListener('pointerdown', uncover);
+  views.addEventListener('wheel', uncover, { passive: true });
+  views.addEventListener('keydown', uncover);
   buttons.forEach(function (button, index) {
     button.addEventListener('click', function () {
-      views.scrollLeft = views.children[index].offsetLeft - views.children[0].offsetLeft;
-      sync();
+      select(index);
     });
   });
   views.addEventListener('scroll', sync, { passive: true });

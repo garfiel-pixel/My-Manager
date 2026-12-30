@@ -1830,3 +1830,7 @@ Post-release UI refinements: the backup chip now shows a real positive "Backed u
 ## v785
 
 Protect local cloud edits, preserve navigation and improve workspace controls.
+
+## v786
+
+Refresh the landing page, marketing bundles and both regional sets of high-density workspace previews.

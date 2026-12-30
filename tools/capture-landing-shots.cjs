@@ -354,7 +354,7 @@ async function openSeeded(browser, variant, viewport, mobile) {
   const v = VARIANTS[variant];
   const ctx = await browser.newContext({
     viewport,
-    deviceScaleFactor: 1,
+    deviceScaleFactor: 2,
     isMobile: !!mobile,
     hasTouch: !!mobile
   });
@@ -576,9 +576,10 @@ for name, src in pairs.items():
     if not os.path.exists(p):
         continue
     im = Image.open(p).convert('RGB')
-    im.save(os.path.join('images', name + '.webp'), 'WEBP', quality=86, method=6)
+    im.save(os.path.join('images', name + '.webp'), 'WEBP', lossless=True, method=4)
     readme = ('workspace-dash', 'workspace-gantt', 'workspace-kan', 'workspace-wbs')
     if name in readme:
+        im = im.resize((im.width // 2, im.height // 2), Image.Resampling.LANCZOS)
         im.save(os.path.join('images', 'readme', name + '.webp'), 'WEBP', quality=86, method=6)
     print('wrote images/' + name + '.webp')
 `;
@@ -593,7 +594,8 @@ async function run() {
   fs.mkdirSync(OUT, { recursive: true });
   const server = await startServer();
   const browser = await chromium.launch({
-    channel: process.env.QA_CHANNEL || 'chrome',
+    channel: process.env.CHROME_PATH ? undefined : process.env.QA_CHANNEL || 'chrome',
+    executablePath: process.env.CHROME_PATH,
     args: ['--disk-cache-size=0']
   });
   try {

@@ -6258,6 +6258,17 @@ html body.dark-mode .btn-gold:disabled {
   color: var(--lit-night);
   background: var(--lit-white);
 }
+.tour-frame {
+  position: relative;
+}
+.tour-frame > img {
+  position: absolute;
+  inset: 1px;
+  width: calc(100% - 2px);
+  height: calc(100% - 2px);
+  border-radius: 11px;
+  pointer-events: none;
+}
 .tour-views {
   display: flex;
   overflow-x: auto;
