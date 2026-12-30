@@ -94,5 +94,10 @@
     "verify:action-pins": "node tools/verify-action-pins.cjs",
     "verify:ppc": "node tools/qa-ppc-tool.cjs",
     "verify:release": "node tools/verify-live-release.cjs"
+  },
+  "overrides": {
+    "miniflare": {
+      "ws": "8.23.0"
+    }
   }
 }
