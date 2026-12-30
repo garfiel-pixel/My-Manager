@@ -2377,10 +2377,10 @@ function paintSurveyRibbon(field, time) {
 
   // Static (reduced motion / perf): show the first four and stop.
   if (reduce || perf) {
-    show('big', cards[0]);
-    show('top', cards[1]);
-    show('mid', cards[2]);
-    show('wide', cards[3]);
+    place('big', cards[0]);
+    place('top', cards[1]);
+    place('mid', cards[2]);
+    place('wide', cards[3]);
     section.classList.add('bento-on');
     return;
   }
