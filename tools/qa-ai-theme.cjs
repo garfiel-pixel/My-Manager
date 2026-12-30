@@ -130,7 +130,7 @@ const FLUSH_RAF = `new Promise(function (res) {
     await delay(800);
 
     const result = await page.evaluate(() => {
-      const SKINS = ['', 'd1', 'd2', 'd3', 'd4'];
+      const SKINS = ['', 'd1', 'd2', 'd3', 'd4', 'c1', 'c2', 'c3', 'c4', 'c5', 'c6', 'c7', 'c8'];
       const ACCENTS = ['', 'cyan', 'magenta'];
       const fab = document.getElementById('ai-fab');
       if (!fab) {
@@ -244,7 +244,7 @@ const FLUSH_RAF = `new Promise(function (res) {
       check('the project page carries the AI floating button', false, result.error);
     } else {
       const rows = result.rows || [];
-      check('every skin x accent x mode was sampled', rows.length === 30, rows.length);
+      check('every skin x accent x mode was sampled', rows.length === 78, rows.length);
 
       // Project actions are monochrome. The conversation still carries the accent.
       const gradients = rows.filter(r => r.fabImage !== 'none');

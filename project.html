@@ -768,9 +768,12 @@
               <option value="assignee">Assignee</option>
             </select>
           </label>
-          <label class="wx-field" data-def="Show the whole project, the next ninety days, or your own date window. The scale follows the window automatically."><span class="t-xs">Window</span>
+          <label class="wx-field" data-def="Show the whole project, the next two weeks, 30, 60 or 90 days, or your own date window. The scale follows the window automatically."><span class="t-xs">Window</span>
             <select id="gantt-window" data-action="setGanttWindow" aria-label="Time window">
               <option value="all">Whole project</option>
+              <option value="next14">Next 2 weeks</option>
+              <option value="next30">Next 30 days</option>
+              <option value="next60">Next 60 days</option>
               <option value="next90">Next 90 days</option>
               <option value="custom">Custom</option>
             </select>
@@ -1992,6 +1995,7 @@
       <!-- D-1 step 4: ONE composer card. The message box owns the full width
            on top, the tools (tier, mic, Send) sit on a row underneath. Same
            ids and actions, so every existing binding still resolves. -->
+      <div class="ai-accuracy">My Manager AI can make mistakes. Check important info.</div>
       <div class="ai-composer-row">
         <textarea id="ai-q" class="ai-q" rows="1" aria-label="Ask about this project" placeholder="Ask anything about this project…" title="Enter to send · Shift+Enter for a new line"></textarea>
         <div class="ai-composer-tools">
@@ -2549,6 +2553,7 @@
         <label class="gx-opt"><input type="checkbox" id="gx-c-finish" checked aria-label="Finish column"> Finish</label>
         <label class="gx-opt"><input type="checkbox" id="gx-c-pct" checked aria-label="Percent complete column"> % complete</label>
         <label class="gx-opt"><input type="checkbox" id="gx-c-assignee" checked aria-label="Assignee column"> Assignee</label>
+        <label class="gx-opt"><input type="checkbox" id="gx-entire" checked> Entire project (clear for selected window)</label>
         <label class="gx-opt"><input type="checkbox" id="gx-baseline" checked aria-label="Baseline bars"> Baseline bars</label>
         </div>
       </fieldset>

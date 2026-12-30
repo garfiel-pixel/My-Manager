@@ -163,7 +163,11 @@ async function checkSkins(page, assert) {
   const skins = await page
     .locator('[data-skin-preview]')
     .evaluateAll(cards => cards.map(c => c.dataset.skinPreview));
-  assert('T6 exactly four choices', skins.join() === 'd1,d2,d3,d4', skins);
+  assert(
+    'T6 four current and eight classic choices',
+    skins.join() === 'd1,d2,d3,d4,c1,c2,c3,c4,c5,c6,c7,c8',
+    skins
+  );
   await page.locator('[data-skin-preview="d3"]').focus();
   assert(
     'T6 preview is temporary',
@@ -216,7 +220,11 @@ async function checkSkins(page, assert) {
       );
       paints.add(state[2]);
     }
-    assert('T6 distinct canvas colours in ' + mode, paints.size === 4, Array.from(paints));
+    assert(
+      'T6 distinct canvas colours in ' + mode,
+      paints.size === skins.length,
+      Array.from(paints)
+    );
   }
   await page.locator('[data-skin-set=""]').click();
   await page.reload();

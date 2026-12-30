@@ -63,8 +63,15 @@ var MMGR = window.MMGR || {};
       return;
     }
     const s = S();
+    const membership = ns.Cloud?.getEScope?.();
     const name =
-      String(s?.projectName || s?.charter?.name || '').trim() ||
+      String(
+        (membership?.teamRole && membership.projectName) ||
+          s?.projectName ||
+          s?.charter?.projectName ||
+          s?.charter?.name ||
+          ''
+      ).trim() ||
       registryTitle() ||
       'Untitled project';
     g.textContent = '';
@@ -3311,6 +3318,14 @@ var MMGR = window.MMGR || {};
   // GANTT-1: ONE place reads the view options off the project state, so the
   // chart, the arrow overlay and the export dialog can never disagree about
   // the link policy, the Tidy switch, the swimlane axis or the window.
+  function scheduleWindow(ui) {
+    if (!ui.ganttWindow) {
+      return window.innerWidth < 768 ? 'next14' : 'next30';
+    }
+    return /^next(14|30|60|90)$/.test(ui.ganttWindow) || ui.ganttWindow === 'custom'
+      ? ui.ganttWindow
+      : 'all';
+  }
   function ganttViewFor(s) {
     if (!ns.GanttView || !ns.GanttView.build) {
       return null;
@@ -3325,19 +3340,18 @@ var MMGR = window.MMGR || {};
         : 'gates';
     const groupBy =
       ui.ganttGroupBy === 'trade' || ui.ganttGroupBy === 'assignee' ? ui.ganttGroupBy : 'phase';
-    const windowMode =
-      ui.ganttWindow === 'next90' || ui.ganttWindow === 'custom' ? ui.ganttWindow : 'all';
-    const winOpt =
-      windowMode === 'next90'
-        ? 'next90'
-        : windowMode === 'custom' && ui.ganttWindowFrom && ui.ganttWindowTo
-          ? { from: ui.ganttWindowFrom, to: ui.ganttWindowTo }
-          : 'all';
+    const windowMode = scheduleWindow(ui);
+    const winOpt = /^next(14|30|60|90)$/.test(windowMode)
+      ? windowMode
+      : windowMode === 'custom' && ui.ganttWindowFrom && ui.ganttWindowTo
+        ? { from: ui.ganttWindowFrom, to: ui.ganttWindowTo }
+        : 'all';
     return ns.GanttView.build(s, {
       links: linkPolicy,
       tidy: flagOn('ganttTidy') && ui.ganttTidy === true,
       groupBy: groupBy,
       window: winOpt,
+      pan: true,
       today: U.todayStr()
     });
   }
@@ -3400,8 +3414,7 @@ var MMGR = window.MMGR || {};
     const vui = s.ui || {};
     const vGroup =
       vui.ganttGroupBy === 'trade' || vui.ganttGroupBy === 'assignee' ? vui.ganttGroupBy : 'phase';
-    const vWindow =
-      vui.ganttWindow === 'next90' || vui.ganttWindow === 'custom' ? vui.ganttWindow : 'all';
+    const vWindow = scheduleWindow(vui);
     const tidyBox = $('gantt-tidy');
     if (tidyBox) {
       tidyBox.checked = !!vui.ganttTidy;
@@ -3460,7 +3473,14 @@ var MMGR = window.MMGR || {};
     // pixels per day follow, which is what keeps header labels from
     // colliding without any per-page tuning.
     const unit = view.scale.unit;
-    const dayWidth = unit === 'day' ? 28 : unit === 'week' ? 9 : 4;
+    const minWidth = unit === 'day' ? 28 : unit === 'week' ? 9 : 4;
+    const dayWidth = Math.max(minWidth, gc.clientWidth / Math.max(1, view.scale.visibleDays));
+    const windowKey = [vWindow, view.scale.anchor, dayWidth].join(':');
+    const targetX =
+      gc.dataset.windowKey === windowKey
+        ? gc.scrollLeft
+        : U.daysBetween(minDate, view.scale.anchor) * dayWidth;
+    gc.dataset.windowKey = windowKey;
     const msSet = {};
     view.milestones.forEach(id => {
       msSet[id] = true;
@@ -3759,6 +3779,7 @@ var MMGR = window.MMGR || {};
 
     // Draw dependency arrows (SVG overlay) from the VIEW's link list, so the
     // arrows on screen are the same edges the export draws.
+    gc.scrollLeft = targetX;
     drawDependencyArrows(view);
   }
 
@@ -3809,7 +3830,9 @@ var MMGR = window.MMGR || {};
     gc.addEventListener(
       'scroll',
       function () {
-        gl.scrollTop = gc.scrollTop;
+        if (Math.abs(gl.scrollTop - gc.scrollTop) > 1) {
+          gl.scrollTop = gc.scrollTop;
+        }
       },
       { passive: true }
     );
@@ -3817,6 +3840,13 @@ var MMGR = window.MMGR || {};
       'scroll',
       function () {
         if (Math.abs(gc.scrollTop - gl.scrollTop) > 1) {
+          // A horizontal scrollbar may make the chart viewport shorter.
+          if (
+            gl.scrollTop >= gl.scrollHeight - gl.clientHeight - 1 &&
+            gc.scrollTop > gl.scrollTop
+          ) {
+            return;
+          }
           gc.scrollTop = gl.scrollTop;
         }
       },
@@ -4011,20 +4041,7 @@ var MMGR = window.MMGR || {};
     });
   }
 
-  // Scroll events don't bubble, so catch them in the capture phase. Redraw
-  // when the scroll originates on the chart, anything inside it, or its
-  // .gw wrapper (the grid can also scroll on narrow layouts).
-  document.addEventListener(
-    'scroll',
-    function (e) {
-      const t = e.target;
-      const gc = document.getElementById('gantt-chart');
-      if (t && gc && (gc.contains(t) || t.contains(gc))) {
-        redrawGanttArrows();
-      }
-    },
-    true
-  );
+  // The SVG shares the bars' scroll coordinates. Scrolling requires no layout reads.
   window.addEventListener('resize', redrawGanttArrows);
 
   // ---- Kanban ----
@@ -4736,6 +4753,50 @@ var MMGR = window.MMGR || {};
     document.body.classList.add('gantt-dragging');
   }
 
+  function clearSchedulePreview(d) {
+    for (const el of d.preview || []) {
+      el.style.translate = '';
+      el.classList.remove('schedule-preview');
+    }
+    d.preview = [];
+  }
+  function previewSchedule(d, start, end) {
+    if (start === d.lastStart) {
+      return;
+    }
+    d.lastStart = start;
+    clearSchedulePreview(d);
+    if (start === d.origStartDate || !ns.Schedule?.previewMove) {
+      return;
+    }
+    const changes = ns.Schedule.previewMove(d.taskId, start, end);
+    const bars = new Map();
+    $('gantt-chart')
+      .querySelectorAll('.gb,.gb-milestone')
+      .forEach(el => bars.set(el.dataset.id, el));
+    for (const change of changes) {
+      const bar = bars.get(String(change.id));
+      if (!bar || !change.fromStart || String(change.id) === String(d.taskId)) {
+        continue;
+      }
+      const shift = U.daysBetween(change.fromStart, change.toStart) * _ganttMeta.dayWidth;
+      if (!shift) {
+        continue;
+      }
+      translatePreview(d, bar, shift);
+    }
+  }
+  function translatePreview(d, bar, shift) {
+    const label = bar.nextElementSibling;
+    for (const el of [bar, label?.matches('.gb-ms-label') ? label : null]) {
+      if (!el) {
+        continue;
+      }
+      el.style.translate = shift + 'px 0';
+      el.classList.add('schedule-preview');
+      d.preview.push(el);
+    }
+  }
   function ganttDragMove(e) {
     const d = _ganttDrag;
     if (!d || !_ganttMeta) {
@@ -4766,6 +4827,7 @@ var MMGR = window.MMGR || {};
       bar.style.left = left + 'px';
       bar.classList.toggle('gb-invalid', constrained);
       bar.setAttribute('data-preview-start', U.fmtDate(newStart));
+      previewSchedule(d, U.fmtDate(newStart), U.fmtDate(U.addWorkingDays(newStart, dur - 1)));
     }
     const tip = $('gantt-tip');
     if (tip) {
@@ -4791,6 +4853,9 @@ var MMGR = window.MMGR || {};
     if (tip) {
       tip.classList.remove('vis');
     }
+    if (d) {
+      clearSchedulePreview(d);
+    }
     if (!d || !d.moved) {
       return;
     }
@@ -4802,6 +4867,7 @@ var MMGR = window.MMGR || {};
     const bar = ganttBarById(d.taskId);
     const newStart = bar ? bar.getAttribute('data-preview-start') : null;
     if (!newStart || newStart === task.startDate) {
+      ns.Render.renderGantt();
       return;
     }
 

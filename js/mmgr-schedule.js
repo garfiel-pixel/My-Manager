@@ -439,8 +439,8 @@ var MMGR = window.MMGR || {};
   // ---- Compute the full schedule plan on a transient clone ----
   // Returns { sched, schedMap, changes } where changes lists every live task
   // whose start/end date would be rewritten, with before/after values.
-  function computePlan(regionId, bufferDays) {
-    const live = getTasks();
+  function computePlan(regionId, bufferDays, source) {
+    const live = source || getTasks();
     // Transient work clone , mutating it never touches live task data.
     const work = live.map(t => {
       const c = Object.assign({}, t);
@@ -1438,6 +1438,20 @@ var MMGR = window.MMGR || {};
     lookaheadTasks: lookaheadTasks,
     computePpc: computePpc,
     isoWeekStart: isoWeekStart,
+    previewMove: function (taskId, start, end) {
+      const tasks = getTasks();
+      if (tasks.some(t => !t.duration && !t.isPhase) || findCycles(tasks).length) {
+        return [];
+      }
+      if (!tasks.some(t => (t.predecessors || []).some(id => String(id) === String(taskId)))) {
+        return [];
+      }
+      const moved = tasks.map(t =>
+        t.id === taskId ? { ...t, startDate: start, endDate: end } : t
+      );
+      return computePlan(ns.State.getState().weatherRegion || 'northern-temperate', 5, moved)
+        .changes;
+    },
     cascade: cascade,
     findCycles: findCycles,
     topologicalSort: topologicalSort,

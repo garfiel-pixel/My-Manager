@@ -52,6 +52,7 @@ fails the gate.
 | `mmgr_state_<id>` | A project's full data. | necessary |
 | `mmgr_unlocked_<id>` | Whether a project was unlocked on this device. | necessary |
 | `mmgr_scope_<id>` | Your access level on a project (full or view only). | necessary |
+| `mmgr_unsynced_<id>` | Timestamp of pending local changes for retry after reopening a linked project. Cleared after a confirmed save. | necessary |
 | `mmgr_cloud_id_<id>` | Links a local project to its cloud copy. | necessary |
 | `mmgr_cloud_bond_<id>` | Cloud link record for a project. | necessary |
 | `mmgr_cloud_code_<id>` , `mmgr_cloud_ecode_<id>` , `mmgr_cloud_escope_<id>` | Owner and editor codes cached for cloud projects. | necessary |

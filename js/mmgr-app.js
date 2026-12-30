@@ -659,7 +659,7 @@ var MMGR = window.MMGR || {};
     });
 
     // OWNER 2026-08-15: background cloud auto-sync , once the user goes
-    // idle (~25s), a cloud-linked project's snapshot is pushed silently so
+    // idle (~3s), a cloud-linked project's snapshot is pushed silently so
     // the header's green "Cloud backed up" chip stays honest. No-op for
     // unlinked / editor-only / readonly projects (Cloud.autoSaveToCloud
     // guards on the owner credential). The timer resets on every edit.
@@ -1760,11 +1760,18 @@ var MMGR = window.MMGR || {};
       groupBy:
         ui.ganttGroupBy === 'trade' || ui.ganttGroupBy === 'assignee' ? ui.ganttGroupBy : 'phase',
       window:
-        ui.ganttWindow === 'next90'
-          ? 'next90'
-          : ui.ganttWindow === 'custom' && ui.ganttWindowFrom && ui.ganttWindowTo
-            ? { from: ui.ganttWindowFrom, to: ui.ganttWindowTo }
-            : 'all',
+        saved.entire !== false
+          ? 'all'
+          : !ui.ganttWindow
+            ? window.innerWidth < 768
+              ? 'next14'
+              : 'next30'
+            : /^next(14|30|60|90)$/.test(ui.ganttWindow)
+              ? ui.ganttWindow
+              : ui.ganttWindow === 'custom' && ui.ganttWindowFrom && ui.ganttWindowTo
+                ? { from: ui.ganttWindowFrom, to: ui.ganttWindowTo }
+                : 'all',
+      entire: saved.entire !== false,
       baseline: saved.baseline !== false,
       columns: {
         wbs: c.wbs !== false,
@@ -2861,6 +2868,10 @@ var MMGR = window.MMGR || {};
         el.checked = !!o.columns[k];
       }
     });
+    const entire = document.getElementById('gx-entire');
+    if (entire) {
+      entire.checked = o.entire;
+    }
     const bl = document.getElementById('gx-baseline');
     if (bl) {
       bl.checked = !!o.baseline;
@@ -2898,6 +2909,7 @@ var MMGR = window.MMGR || {};
       page: val('gx-page') === 'a4' || val('gx-page') === 'a3' ? val('gx-page') : 'fit',
       theme: val('gx-theme') === 'dark' ? 'dark' : 'light',
       columns: cols,
+      entire: document.getElementById('gx-entire')?.checked !== false,
       baseline: bl ? !!bl.checked : true
     };
     // G5's key stays the policy source; the dialog's Links row writes it.
@@ -3220,7 +3232,12 @@ var MMGR = window.MMGR || {};
   }
 
   function setGanttWindow(el) {
-    var v = el && el.value === 'next90' ? 'next90' : el && el.value === 'custom' ? 'custom' : 'all';
+    var v =
+      el && /^next(14|30|60|90)$/.test(el.value)
+        ? el.value
+        : el && el.value === 'custom'
+          ? 'custom'
+          : 'all';
     setGanttView({ ganttWindow: v });
   }
 
@@ -8417,11 +8434,19 @@ window.MMGR = MMGR;
   // page. Containers marked role="presentation" (scrims, dialog backdrops) are
   // deliberately NOT activated here: they have a visible close control and Esc.
   document.addEventListener('keydown', function (e) {
-    if (e.key !== 'Enter' && e.key !== ' ' && e.key !== 'Spacebar') return;
-    if (e.defaultPrevented) return;
+    if (e.key !== 'Enter' && e.key !== ' ' && e.key !== 'Spacebar') {
+      return;
+    }
+    if (e.defaultPrevented) {
+      return;
+    }
     const el = e.target;
-    if (!el || el.nodeType !== 1 || !el.hasAttribute('data-action')) return;
-    if (el.getAttribute('role') !== 'button') return;
+    if (!el || el.nodeType !== 1 || !el.hasAttribute('data-action')) {
+      return;
+    }
+    if (el.getAttribute('role') !== 'button') {
+      return;
+    }
     const tag = el.tagName;
     if (
       tag === 'BUTTON' ||

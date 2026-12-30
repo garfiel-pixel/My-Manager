@@ -1443,6 +1443,11 @@ jobs:
         id: qa-ai-theme
         run: node tools/qa-ai-theme.cjs
 
+      - name: "T4: Cloud edit ordering and section restoration"
+        if: matrix.shard == 3
+        id: qa-review-sync
+        run: node tools/qa-review-sync.cjs
+
       # Close-out 3b: the key admin panel disables the low-risk auto-accept
       # raise control below Company, with the reason, and always lets a
       # downgraded owner turn it off.

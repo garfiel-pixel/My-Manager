@@ -19,7 +19,7 @@ var MMGR = window.MMGR || {};
 
   // Background cloud auto-sync debounce
   let _cloudAutoTimer = null;
-  const CLOUD_AUTO_IDLE_MS = 25000;
+  const CLOUD_AUTO_IDLE_MS = 3000;
 
   // Wave 2 (owner 2026-11-10): a session-owner project holds NO local code -
   // the Google session is the credential. The old check looked only at codes,
@@ -160,6 +160,13 @@ var MMGR = window.MMGR || {};
   }
   window.addEventListener('online', onConnectionChange);
   window.addEventListener('offline', onConnectionChange);
+  document.addEventListener('visibilitychange', function () {
+    if (document.hidden) {
+      flushCloudAutoSave();
+    } else {
+      onConnectionChange();
+    }
+  });
 
   function bkToggle() {
     const pop = $('bk-pop');

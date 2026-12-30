@@ -78,7 +78,10 @@
         const section = secByKey(key);
         const align = () => {
           if (document.activeElement === section) {
-            section.scrollIntoView({ block: 'start', behavior: 'instant' });
+            ctrl.scrollTop +=
+              section.getBoundingClientRect().top -
+              ctrl.getBoundingClientRect().top -
+              (index.offsetWidth >= ctrl.clientWidth * 0.6 ? index.offsetHeight : 0);
           }
         };
         align();
@@ -253,7 +256,7 @@
       return;
     }
     setOpen(group, true);
-    sec.focus();
+    sec.focus({ preventScroll: true });
     if (tab) {
       var body = groupOf(group);
       var tabEl = body ? body.querySelector('.dtab[data-ctl-tab="' + tab + '"]') : null;

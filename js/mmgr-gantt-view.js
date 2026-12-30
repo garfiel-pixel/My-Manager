@@ -332,9 +332,10 @@ var MMGR = window.MMGR || {};
      window. An unusable custom pair falls back to the whole project
      rather than drawing a zero-width chart. ---- */
   function resolveWindow(opt, min, max, today) {
-    if (opt === 'next90') {
-      var from = today > min ? today : min;
-      return { from: from, to: addDays(today, 90), mode: 'next90' };
+    if (/^next(14|30|60|90)$/.test(opt)) {
+      var days = Number(opt.slice(4));
+      var from = today > max ? addDays(max, 1 - days) : today > min ? today : min;
+      return { from: from, to: addDays(from, days - 1), mode: opt };
     }
     if (opt && typeof opt === 'object' && opt.from && opt.to) {
       if (opt.from <= opt.to) {
@@ -384,13 +385,24 @@ var MMGR = window.MMGR || {};
       max = today;
     }
     var win = resolveWindow(o.window, min, max, today);
+    var anchor = win.from;
+    var visibleDays = daysBetween(win.from, win.to) + 1;
+    // The interactive window sets magnification. Keep adjacent dates reachable.
+    if (o.pan && /^next/.test(win.mode)) {
+      if (min < win.from) {
+        win.from = min;
+      }
+      if (max > win.to) {
+        win.to = max;
+      }
+    }
     var totalDays = daysBetween(win.from, win.to) + 1;
     if (totalDays < 1) {
       totalDays = 1;
     }
     // Labels never overlap: day ticks on a short window, week on a
     // medium one, month on the long ones.
-    var unit = totalDays <= 45 ? 'day' : totalDays <= 200 ? 'week' : 'month';
+    var unit = visibleDays <= 45 ? 'day' : visibleDays <= 200 ? 'week' : 'month';
 
     // ---- rows, WBS over the FULL phase order (a collapsed child or a
     // swimlane switch must never renumber the plan), then the tidy pass.
@@ -592,7 +604,14 @@ var MMGR = window.MMGR || {};
       spans: spans,
       links: shown,
       milestones: milestones,
-      scale: { from: win.from, to: win.to, totalDays: totalDays, unit: unit },
+      scale: {
+        anchor: anchor,
+        visibleDays: visibleDays,
+        from: win.from,
+        to: win.to,
+        totalDays: totalDays,
+        unit: unit
+      },
       orphans: phOrdered.orphans,
       policy: policy,
       tidy: tidy,

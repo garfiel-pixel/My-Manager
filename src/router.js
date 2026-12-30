@@ -1321,7 +1321,7 @@ export async function routeApi(request, env, url) {
     // not the only layer.
     const cloudPhotosMatch = path.match(/^\/api\/cloud\/projects\/([A-Za-z0-9_-]{1,64})\/photos$/);
     if (cloudPhotosMatch) {
-      const r = await rl(request, 'general', env);
+      const r = await rl(request, request.method === 'GET' ? 'cloudRead' : 'general', env);
       if (r) {
         return r;
       }
@@ -1339,7 +1339,7 @@ export async function routeApi(request, env, url) {
       /^\/api\/cloud\/projects\/([A-Za-z0-9_-]{1,64})\/photos\/usage$/
     );
     if (cloudPhotoUsageMatch && request.method === 'GET') {
-      const r = await rl(request, 'general', env);
+      const r = await rl(request, 'cloudRead', env);
       if (r) {
         return r;
       }
@@ -1381,7 +1381,7 @@ export async function routeApi(request, env, url) {
       /^\/api\/cloud\/projects\/([A-Za-z0-9_-]{1,64})\/photos\/([A-Za-z0-9_-]{1,128})$/
     );
     if (cloudPhotoMatch) {
-      const r = await rl(request, 'general', env);
+      const r = await rl(request, request.method === 'GET' ? 'cloudRead' : 'general', env);
       if (r) {
         return r;
       }

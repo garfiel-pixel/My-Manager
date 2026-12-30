@@ -5,7 +5,20 @@
 
   var SKIN_KEY = 'mmgr_skin';
   var DEFAULT_SKIN = 'd1';
-  var names = { d1: 'Obsidian', d2: 'Black Gold', d3: 'Titanium', d4: 'Carbon' };
+  var names = {
+    d1: 'Obsidian',
+    d2: 'Black Gold',
+    d3: 'Titanium',
+    d4: 'Carbon',
+    c1: 'Vellum',
+    c2: 'Departure',
+    c3: 'Guild',
+    c4: 'Editorial',
+    c5: 'Permit',
+    c6: 'Bento',
+    c7: 'Pegboard',
+    c8: 'Classic Obsidian'
+  };
   // Preserve the effective appearance once, then let the mode control take over.
   var legacy = {
     obsidian: ['d1', 'dark'],
@@ -251,6 +264,19 @@
       }
     });
 
+    const template = m.querySelector('[data-skin-preview="d1"]');
+    if (template) {
+      Object.keys(names)
+        .filter(id => id.startsWith('c'))
+        .forEach(id => {
+          const card = template.cloneNode(true);
+          card.dataset.skin = card.dataset.skinPreview = card.dataset.skinSet = id;
+          card.setAttribute('aria-label', names[id] + ' - preview and apply');
+          card.querySelector('.tp-name').textContent = names[id];
+          template.parentElement.appendChild(card);
+        });
+      markSelected(read());
+    }
     // Live hover/focus preview without persisting.
     var cards = m.querySelectorAll('[data-skin-preview]');
     for (var i = 0; i < cards.length; i++) {

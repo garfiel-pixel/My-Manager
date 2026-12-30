@@ -1433,11 +1433,17 @@
       const prefix = 'mmgr_cloud_code_';
       for (let i = 0; i < localStorage.length; i++) {
         const k = localStorage.key(i);
-        if (!k || k.indexOf(prefix) !== 0) continue;
+        if (!k || k.indexOf(prefix) !== 0) {
+          continue;
+        }
         const code = localStorage.getItem(k);
-        if (!code || code === 'session') continue;
+        if (!code || code === 'session') {
+          continue;
+        }
         const pidv = k.slice(prefix.length);
-        if (pidv) out.push({ pid: pidv, code: code });
+        if (pidv) {
+          out.push({ pid: pidv, code: code });
+        }
       }
     } catch (e) {}
     return out;
@@ -1454,9 +1460,13 @@
     } catch (e) {
       /* offline / static host */
     }
-    if (!signedIn) return 0;
+    if (!signedIn) {
+      return 0;
+    }
     const held = collectHeldOwnerCodes();
-    if (!held.length) return 0;
+    if (!held.length) {
+      return 0;
+    }
     let claimed = 0;
     for (const h of held) {
       try {
@@ -1825,4 +1835,47 @@
     initGridPager();
     loadDeletedProjects();
   }
+})();
+// Keep the hit target in reach. Event delegation also covers a late empty state.
+(function () {
+  const motion = matchMedia(
+    '(hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference)'
+  );
+  let active;
+  function reset() {
+    if (active) {
+      active.style.translate = '';
+    }
+    active = null;
+  }
+  document.addEventListener(
+    'pointermove',
+    function (e) {
+      if (
+        !motion.matches ||
+        e.pointerType !== 'mouse' ||
+        document.documentElement.dataset.perf === 'on'
+      ) {
+        reset();
+        return;
+      }
+      const next = e.target.closest('.db-new-project, .first-project');
+      if (next !== active) {
+        reset();
+      }
+      if (!next) {
+        return;
+      }
+      active = next;
+      const r = next.getBoundingClientRect();
+      next.style.translate =
+        (e.clientX - r.left - r.width / 2) * 0.055 +
+        'px ' +
+        (e.clientY - r.top - r.height / 2) * 0.1 +
+        'px';
+    },
+    { passive: true }
+  );
+  document.addEventListener('pointerleave', reset);
+  window.addEventListener('blur', reset);
 })();
