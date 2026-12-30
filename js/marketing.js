@@ -2026,13 +2026,19 @@
       // The workspace screenshots share the same synthetic project; the
       // confirmed-JM copy uses the Jamaican variant (Kingston Bank Renovation).
       document.querySelectorAll('img[data-jm-src]').forEach(function (img) {
-        img.src = img.getAttribute('data-jm-src');
+        const jmSrc = img.getAttribute('data-jm-src') || '';
+        if (/^images\/[a-z0-9-]+\.webp$/.test(jmSrc)) {
+          img.src = jmSrc;
+        }
         if (img.hasAttribute('data-jm-alt')) {
           img.alt = img.getAttribute('data-jm-alt');
         }
       });
       document.querySelectorAll('source[data-jm-srcset]').forEach(function (source) {
-        source.srcset = source.getAttribute('data-jm-srcset');
+        const jmSet = source.getAttribute('data-jm-srcset') || '';
+        if (/^images\/[a-z0-9-]+\.webp$/.test(jmSet)) {
+          source.srcset = jmSet;
+        }
       });
       document.querySelectorAll('[data-jm-text]').forEach(function (el) {
         el.textContent = el.getAttribute('data-jm-text');

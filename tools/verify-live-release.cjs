@@ -74,10 +74,26 @@ const sha = buf => crypto.createHash('sha256').update(buf).digest('hex');
 // exist verbatim in the local file, so the HTML comparison measures OUR
 // release bytes instead of failing on the edge injection; any change to our
 // own markup or scripts still fails.
+const SCRIPT_OPEN = '<script';
+const SCRIPT_CLOSE = '</script>';
 function stripEdgeInjected(localText, liveText) {
-  return liveText.replace(/<script\b[^>]*>[\s\S]*?<\/script>/gi, m =>
-    localText.indexOf(m) > -1 ? m : ''
-  );
+  let out = '';
+  let pos = 0;
+  for (;;) {
+    const open = liveText.indexOf(SCRIPT_OPEN, pos);
+    const close = open === -1 ? -1 : liveText.indexOf(SCRIPT_CLOSE, open);
+    if (close === -1) {
+      out += liveText.slice(pos);
+      return out;
+    }
+    const end = close + SCRIPT_CLOSE.length;
+    const block = liveText.slice(open, end);
+    out += liveText.slice(pos, open);
+    if (localText.indexOf(block) > -1) {
+      out += block;
+    }
+    pos = end;
+  }
 }
 const swVersion = text => {
   const m = /const\s+CACHE\s*=\s*['"]mmgr-shell-v(\d+)['"]/.exec(String(text || ''));
@@ -92,98 +108,113 @@ async function fetchLive(livePath) {
   return { status: res.status, buf };
 }
 
+function readLocalSw() {
+  try {
+    const text = fs.readFileSync(path.join(ROOT, 'sw.js'), 'utf8');
+    return { text, ver: swVersion(text) };
+  } catch (e) {
+    return { text: '', ver: '' };
+  }
+}
+
+async function fetchLiveSw() {
+  try {
+    const r = await fetchLive('/sw.js');
+    const text = r.buf.toString('utf8');
+    const ver = swVersion(text);
+    return { text, ver, ok: r.status === 200 && !!ver };
+  } catch (e) {
+    return { text: '', ver: '', ok: false };
+  }
+}
+
+async function checkServiceWorker(check) {
+  const local = readLocalSw();
+  const live = await fetchLiveSw();
+  check(
+    'service worker version: local v' + (local.ver || '?') + ' vs live v' + (live.ver || '?'),
+    Boolean(local.ver) && live.ok && local.ver === live.ver,
+    'local=' + (local.ver || 'missing') + ' live=' + (live.ver || 'missing')
+  );
+  const localHash = sha(normalizeEol(Buffer.from(local.text)));
+  const liveHash = sha(normalizeEol(Buffer.from(live.text)));
+  check(
+    'live /sw.js is byte-identical to the checkout sw.js',
+    Boolean(local.text) && live.ok && localHash === liveHash,
+    live.ok ? 'hash ' + liveHash.slice(0, 12) : 'unreachable'
+  );
+}
+
+function liveBytes(localFile, localBuf, liveBuf) {
+  if (!/\.html$/.test(localFile)) {
+    return liveBuf;
+  }
+  const localText = normalizeEol(localBuf).toString('latin1');
+  const liveText = normalizeEol(liveBuf).toString('latin1');
+  return Buffer.from(stripEdgeInjected(localText, liveText), 'latin1');
+}
+
+function assetDetail(want, localBuf, got, liveBuf, status) {
+  const mine = 'local ' + want.slice(0, 12) + ' (' + localBuf.length + 'B)';
+  if (status !== 200) {
+    return mine + ' vs live HTTP ' + status;
+  }
+  return mine + ' vs live ' + got.slice(0, 12) + ' (' + liveBuf.length + 'B)';
+}
+
+async function checkAsset(localFile, livePath, check) {
+  let localBuf;
+  try {
+    localBuf = fs.readFileSync(path.join(ROOT, localFile));
+  } catch (e) {
+    check(localFile, false, 'missing locally');
+    return;
+  }
+  const want = sha(normalizeEol(localBuf));
+  try {
+    const r = await fetchLive(livePath);
+    const liveBuf = liveBytes(localFile, localBuf, r.buf);
+    const got = sha(normalizeEol(liveBuf));
+    check(
+      localFile + ' -> ' + livePath,
+      r.status === 200 && got === want,
+      assetDetail(want, localBuf, got, liveBuf, r.status)
+    );
+  } catch (e) {
+    check(localFile + ' -> ' + livePath, false, 'live fetch failed: ' + (e && e.message));
+  }
+}
+
+function parseJson(buf) {
+  try {
+    return JSON.parse(buf.toString('utf8'));
+  } catch (e) {
+    return null;
+  }
+}
+
+async function checkHealth(check) {
+  let status = 0;
+  let data = null;
+  try {
+    const r = await fetchLive('/api/health');
+    status = r.status;
+    data = parseJson(r.buf);
+  } catch (e) {
+    status = 0;
+  }
+  const ok = status === 200 && !!data && data.ok === true && data.app === 'my-manager';
+  check('/api/health reports my-manager healthy', ok, 'HTTP ' + status);
+}
+
 async function runPass() {
   const results = [];
   const check = (name, ok, detail) => results.push({ name, ok: !!ok, detail: detail || '' });
-
-  // 1. Service-worker version (the release identifier the browser caches on).
-  let localSw = '';
-  try {
-    localSw = fs.readFileSync(path.join(ROOT, 'sw.js'), 'utf8');
-  } catch (e) {
-    localSw = '';
-  }
-  const localVer = swVersion(localSw);
-  let liveSw = '';
-  let liveVer = '';
-  let liveSwOk = false;
-  try {
-    const r = await fetchLive('/sw.js');
-    liveSw = r.buf.toString('utf8');
-    liveVer = swVersion(liveSw);
-    liveSwOk = r.status === 200 && !!liveVer;
-  } catch (e) {
-    liveVer = '';
-  }
-  check(
-    'service worker version: local v' + (localVer || '?') + ' vs live v' + (liveVer || '?'),
-    !!localVer && liveSwOk && localVer === liveVer,
-    'local=' + (localVer || 'missing') + ' live=' + (liveVer || 'missing')
-  );
-  check(
-    'live /sw.js is byte-identical to the checkout sw.js',
-    !!localSw &&
-      liveSwOk &&
-      sha(normalizeEol(Buffer.from(localSw))) === sha(normalizeEol(Buffer.from(liveSw))),
-    liveSwOk ? 'hash ' + sha(normalizeEol(Buffer.from(liveSw))).slice(0, 12) : 'unreachable'
-  );
-
-  // 2. Built assets and page shells.
+  await checkServiceWorker(check);
   for (const [localFile, livePath] of ASSETS) {
-    let localBuf;
-    try {
-      localBuf = fs.readFileSync(path.join(ROOT, localFile));
-    } catch (e) {
-      check(localFile, false, 'missing locally');
-      continue;
-    }
-    const want = sha(normalizeEol(localBuf));
-    try {
-      const r = await fetchLive(livePath);
-      let liveBuf = r.buf;
-      if (/\.html$/.test(localFile)) {
-        const localText = normalizeEol(localBuf).toString('latin1');
-        const liveText = normalizeEol(liveBuf).toString('latin1');
-        liveBuf = Buffer.from(stripEdgeInjected(localText, liveText), 'latin1');
-      }
-      const got = sha(normalizeEol(liveBuf));
-      check(
-        localFile + ' -> ' + livePath,
-        r.status === 200 && got === want,
-        'local ' +
-          want.slice(0, 12) +
-          ' (' +
-          localBuf.length +
-          'B) vs live ' +
-          (r.status === 200 ? got.slice(0, 12) + ' (' + liveBuf.length + 'B)' : 'HTTP ' + r.status)
-      );
-    } catch (e) {
-      check(localFile + ' -> ' + livePath, false, 'live fetch failed: ' + (e && e.message));
-    }
+    await checkAsset(localFile, livePath, check);
   }
-
-  // 3. Health.
-  try {
-    const r = await fetchLive('/api/health');
-    let data = null;
-    try {
-      data = JSON.parse(r.buf.toString('utf8'));
-    } catch (e) {
-      data = null;
-    }
-    check(
-      '/api/health reports my-manager healthy',
-      r.status === 200 && !!data && data.ok === true && data.app === 'my-manager',
-      'HTTP ' + r.status
-    );
-  } catch (e) {
-    check(
-      '/api/health reports my-manager healthy',
-      false,
-      'live fetch failed: ' + (e && e.message)
-    );
-  }
-
+  await checkHealth(check);
   return results;
 }
 

@@ -162,6 +162,97 @@ const SNAPSHOT_STATUS = {
 };
 const SNAPSHOT_PROGRESS = { t23: 70, t24: 25, t25: 15, t26: 40 };
 
+function taskStatus(t) {
+  const fixed = SNAPSHOT_STATUS[t.id];
+  if (fixed) {
+    return fixed;
+  }
+  if (t.status === 'completed') {
+    return 'completed';
+  }
+  if (t.status === 'in-progress') {
+    return 'inprogress';
+  }
+  return 'todo';
+}
+
+function taskProgress(id, status) {
+  if (status === 'completed') {
+    return 100;
+  }
+  if (status === 'inprogress') {
+    return SNAPSHOT_PROGRESS[id] || 30;
+  }
+  return 0;
+}
+
+function textOf(value) {
+  return value ? String(value) : '';
+}
+
+function predecessorsOf(t) {
+  if (Array.isArray(t.predecessors)) {
+    return t.predecessors.slice();
+  }
+  return [];
+}
+
+function parentFields(t, byId) {
+  const pid = t.id === 't34' ? 'p5' : t.parentId;
+  if (!pid) {
+    return {};
+  }
+  const parent = byId[pid];
+  return { parentId: pid, parentName: parent ? parent.name : '' };
+}
+
+function dateFields(t, status) {
+  if (status === 'completed') {
+    return { completedDate: t.endDate || '' };
+  }
+  if (status === 'inprogress') {
+    return { startedDate: t.startDate || '' };
+  }
+  return {};
+}
+
+function makeTask(t, idx, byId) {
+  const status = taskStatus(t);
+  const dur = Number(t.duration || 0);
+  const phase = t.isPhase ? 0 : 1;
+  return Object.assign(
+    {
+      id: t.id,
+      name: t.name,
+      level: phase,
+      indent: phase,
+      isPhase: !!t.isPhase,
+      status: status,
+      startDate: textOf(t.startDate),
+      endDate: textOf(t.endDate),
+      duration: dur > 0 ? String(dur) : '',
+      assignee: textOf(t.assignedTo),
+      trade: textOf(t.trade),
+      critical: !!t.critical,
+      leadTime: false,
+      recurring: false,
+      weatherExposed: false,
+      confidence: 'high',
+      predecessors: predecessorsOf(t),
+      notes: '',
+      weatherSensitive: false,
+      createdDate: '2026-10-26',
+      boardPosition: idx,
+      relations: [],
+      custom: {},
+      milestone: dur === 0,
+      progress: taskProgress(t.id, status)
+    },
+    parentFields(t, byId),
+    dateFields(t, status)
+  );
+}
+
 function buildTasks() {
   const byId = {};
   FIXTURE.tasks.forEach(t => {
@@ -177,58 +268,7 @@ function buildTasks() {
       order.push(byId.t34);
     }
   });
-  const parentIdOf = t => (t.id === 't34' ? 'p5' : t.parentId);
-  const out = [];
-  order.forEach((t, idx) => {
-    const isPhase = !!t.isPhase;
-    const pid = parentIdOf(t);
-    const parent = pid ? byId[pid] : null;
-    const status =
-      SNAPSHOT_STATUS[t.id] ||
-      (t.status === 'completed' ? 'completed' : t.status === 'in-progress' ? 'inprogress' : 'todo');
-    const done = status === 'completed';
-    const running = status === 'inprogress';
-    const dur = Number(t.duration || 0);
-    const task = {
-      id: t.id,
-      name: t.name,
-      level: isPhase ? 0 : 1,
-      indent: isPhase ? 0 : 1,
-      isPhase: isPhase,
-      status: status,
-      startDate: t.startDate || '',
-      endDate: t.endDate || '',
-      duration: dur > 0 ? String(dur) : '',
-      assignee: t.assignedTo || '',
-      trade: t.trade || '',
-      critical: !!t.critical,
-      leadTime: false,
-      recurring: false,
-      weatherExposed: false,
-      confidence: 'high',
-      predecessors: Array.isArray(t.predecessors) ? t.predecessors.slice() : [],
-      notes: '',
-      weatherSensitive: false,
-      createdDate: '2026-10-26',
-      boardPosition: idx,
-      relations: [],
-      custom: {},
-      milestone: dur === 0,
-      progress: done ? 100 : running ? SNAPSHOT_PROGRESS[t.id] || 30 : 0
-    };
-    if (pid) {
-      task.parentId = pid;
-      task.parentName = parent ? parent.name : '';
-    }
-    if (done) {
-      task.completedDate = t.endDate || '';
-    }
-    if (running) {
-      task.startedDate = t.startDate || '';
-    }
-    out.push(task);
-  });
-  return out;
+  return order.map((t, idx) => makeTask(t, idx, byId));
 }
 
 function buildResources(tasks) {
@@ -405,113 +445,113 @@ async function shot(page, name) {
   await page.screenshot({ path: path.join(OUT, name + '.png'), animations: 'disabled' });
 }
 
-async function run() {
-  fs.mkdirSync(OUT, { recursive: true });
-  const server = await startServer();
-  const browser = await chromium.launch({
-    channel: process.env.QA_CHANNEL || 'chrome',
-    args: ['--disk-cache-size=0']
-  });
-  try {
-    const variants = ONLY ? ONLY.split(',') : ['intl', 'jm'];
-    for (const variant of variants) {
-      const { ctx, page, errors } = await openSeeded(
-        browser,
-        variant,
-        { width: 1440, height: 925 },
-        false
-      );
-      const summary = await page.evaluate(() => {
-        const $ = id => document.getElementById(id);
-        const txt = el => (el ? el.textContent.replace(/\s+/g, ' ').trim() : '');
-        const dirty = $('dirty-ind');
-        const s = MMGR.State.getState();
-        return {
-          title: txt(document.querySelector('.hdr-title, #proj-title, .proj-title, header h1')),
-          headerText: txt(document.querySelector('.hdr-mid, header')),
-          dirtyText: txt(dirty),
-          dirtyClass: dirty ? dirty.className : '',
-          done: txt($('dc')),
-          total: txt($('tc')),
-          pct: txt($('rt')),
-          health: txt($('health-score-num')),
-          healthLabel: txt($('health-score-label')),
-          healthRows: ['h-ip', 'h-ar', 'h-bl', 'h-dn', 'h-od', 'h-is'].map(id => txt($(id))),
-          attention: txt(
-            $('attn-body') ||
-              $('attention-body') ||
-              document.querySelector('.attn-card, #attn-card')
-          ),
-          week: txt($('this-week-body')),
-          weekDates: txt($('dash-week-dates')),
-          n3: txt($('n3')),
-          backedUp: !!(s.lastBackedUpAt && s.updatedAt && s.lastBackedUpAt >= s.updatedAt),
-          lastBackedUpAt: s.lastBackedUpAt,
-          updatedAt: s.updatedAt
-        };
-      });
-      console.log('\n[' + variant + '] dashboard:', JSON.stringify(summary, null, 1));
+function pageSummary() {
+  const $ = id => document.getElementById(id);
+  const txt = el => (el ? el.textContent.replace(/\s+/g, ' ').trim() : '');
+  const dirty = $('dirty-ind');
+  const s = MMGR.State.getState();
+  const attn =
+    $('attn-body') || $('attention-body') || document.querySelector('.attn-card, #attn-card');
+  const backedUp = !!(s.lastBackedUpAt && s.updatedAt && s.lastBackedUpAt >= s.updatedAt);
+  return {
+    title: txt(document.querySelector('.hdr-title, #proj-title, .proj-title, header h1')),
+    headerText: txt(document.querySelector('.hdr-mid, header')),
+    dirtyText: txt(dirty),
+    dirtyClass: dirty ? dirty.className : '',
+    done: txt($('dc')),
+    total: txt($('tc')),
+    pct: txt($('rt')),
+    health: txt($('health-score-num')),
+    healthLabel: txt($('health-score-label')),
+    healthRows: ['h-ip', 'h-ar', 'h-bl', 'h-dn', 'h-od', 'h-is'].map(id => txt($(id))),
+    attention: txt(attn),
+    week: txt($('this-week-body')),
+    weekDates: txt($('dash-week-dates')),
+    n3: txt($('n3')),
+    backedUp: backedUp,
+    lastBackedUpAt: s.lastBackedUpAt,
+    updatedAt: s.updatedAt
+  };
+}
 
-      await shot(page, variant + '-dash');
-
-      const views = [
-        ['gantt', 'gantt'],
-        ['kan', 'kan'],
-        ['risk', 'risk'],
-        ['wbs', 'wbs']
-      ];
-      for (const [section, name] of views) {
-        await page.evaluate(sec => MMGR.Render.showSection(sec), section);
-        await delay(1100);
-        await waitNoToast(page);
-        await shot(page, variant + '-' + name);
-      }
-      // AI assistant: back to the dashboard, open the assistant window.
-      // The window is part of the signed-in experience; the capture stub
-      // opens it on the local synthetic project so the screenshot shows the
-      // real assistant panel and this project's intelligence chips. No
-      // server call is made and no app code is changed.
-      await page.evaluate(() => MMGR.Render.showSection('dash'));
-      await delay(900);
-      await waitNoToast(page);
-      await page.evaluate(() => {
-        if (window.MMGR && MMGR.Entitlements) {
-          MMGR.Entitlements.aiAssistant = function () {
-            return true;
-          };
-        }
-        if (window.MMGR && MMGR.AiWin && MMGR.AiWin.open) {
-          MMGR.AiWin.open();
-        } else {
-          const fab = document.getElementById('ai-fab');
-          if (fab) {
-            fab.click();
-          }
-        }
-      });
-      await delay(1400);
-      await waitNoToast(page);
-      await shot(page, variant + '-ai');
-      if (errors.length) {
-        console.log('[' + variant + '] page errors:', errors.slice(0, 5));
-      }
-      await ctx.close();
-
-      // Phone viewport: the dashboard only.
-      const phone = await openSeeded(browser, variant, { width: 390, height: 840 }, true);
-      await shot(phone.page, variant + '-phone');
-      if (phone.errors.length) {
-        console.log('[' + variant + '] phone page errors:', phone.errors.slice(0, 5));
-      }
-      await phone.ctx.close();
-    }
-  } finally {
-    await browser.close();
-    server.stop();
+function openAssistant() {
+  if (window.MMGR && MMGR.Entitlements) {
+    MMGR.Entitlements.aiAssistant = function () {
+      return true;
+    };
   }
+  if (window.MMGR && MMGR.AiWin && MMGR.AiWin.open) {
+    MMGR.AiWin.open();
+  } else {
+    const fab = document.getElementById('ai-fab');
+    if (fab) {
+      fab.click();
+    }
+  }
+}
 
-  if (WRITE) {
-    const py = `
+async function captureViews(page, variant) {
+  await shot(page, variant + '-dash');
+  const views = [
+    ['gantt', 'gantt'],
+    ['kan', 'kan'],
+    ['risk', 'risk'],
+    ['wbs', 'wbs']
+  ];
+  for (const [section, name] of views) {
+    await page.evaluate(sec => MMGR.Render.showSection(sec), section);
+    await delay(1100);
+    await waitNoToast(page);
+    await shot(page, variant + '-' + name);
+  }
+}
+
+async function captureAssistant(page, variant) {
+  // AI assistant: back to the dashboard, open the assistant window.
+  // The window is part of the signed-in experience; the capture stub
+  // opens it on the local synthetic project so the screenshot shows the
+  // real assistant panel and this project's intelligence chips. No
+  // server call is made and no app code is changed.
+  await page.evaluate(() => MMGR.Render.showSection('dash'));
+  await delay(900);
+  await waitNoToast(page);
+  await page.evaluate(openAssistant);
+  await delay(1400);
+  await waitNoToast(page);
+  await shot(page, variant + '-ai');
+}
+
+async function captureVariant(browser, variant) {
+  const { ctx, page, errors } = await openSeeded(
+    browser,
+    variant,
+    { width: 1440, height: 925 },
+    false
+  );
+  const summary = await page.evaluate(pageSummary);
+  console.log('\n[' + variant + '] dashboard:', JSON.stringify(summary, null, 1));
+  await captureViews(page, variant);
+  await captureAssistant(page, variant);
+  if (errors.length) {
+    console.log('[' + variant + '] page errors:', errors.slice(0, 5));
+  }
+  await ctx.close();
+
+  // Phone viewport: the dashboard only.
+  const phone = await openSeeded(browser, variant, { width: 390, height: 840 }, true);
+  await shot(phone.page, variant + '-phone');
+  if (phone.errors.length) {
+    console.log('[' + variant + '] phone page errors:', phone.errors.slice(0, 5));
+  }
+  await phone.ctx.close();
+}
+
+function publishWebp() {
+  if (!WRITE) {
+    console.log('\nPNGs written to tmp/landing-shots (run with --write to publish WebP).');
+    return;
+  }
+  const py = `
 import os
 from PIL import Image
 pairs = {
@@ -542,14 +582,30 @@ for name, src in pairs.items():
         im.save(os.path.join('images', 'readme', name + '.webp'), 'WEBP', quality=86, method=6)
     print('wrote images/' + name + '.webp')
 `;
-    const r = spawnSync('python', ['-c', py], { cwd: ROOT, stdio: 'inherit' });
-    if (r.status !== 0) {
-      console.error('WebP conversion failed - PNGs remain in tmp/landing-shots');
-      process.exitCode = 1;
-    }
-  } else {
-    console.log('\nPNGs written to tmp/landing-shots (run with --write to publish WebP).');
+  const r = spawnSync('python', ['-c', py], { cwd: ROOT, stdio: 'inherit' });
+  if (r.status !== 0) {
+    console.error('WebP conversion failed - PNGs remain in tmp/landing-shots');
+    process.exitCode = 1;
   }
+}
+
+async function run() {
+  fs.mkdirSync(OUT, { recursive: true });
+  const server = await startServer();
+  const browser = await chromium.launch({
+    channel: process.env.QA_CHANNEL || 'chrome',
+    args: ['--disk-cache-size=0']
+  });
+  try {
+    const variants = ONLY ? ONLY.split(',') : ['intl', 'jm'];
+    for (const variant of variants) {
+      await captureVariant(browser, variant);
+    }
+  } finally {
+    await browser.close();
+    server.stop();
+  }
+  publishWebp();
 }
 
 run().catch(e => {
