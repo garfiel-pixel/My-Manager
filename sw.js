@@ -18,7 +18,7 @@
    and every client that installs the worker was downloading them.
    Bump CACHE below on any shell change; add the why to the ledger.
    ============================================================ */
-const CACHE = 'mmgr-shell-v786';
+const CACHE = 'mmgr-shell-v787';
 
 const SHELL = [
   './',
@@ -114,6 +114,7 @@ const SHELL = [
   // bundle; listing it here keeps it working with no network.
   'js/mmgr-shortcuts.js',
   'js/mmgr-cloud-dash.js',
+  'js/field-tools.js',
   // OWNER 2026-11-06: app.html loads the rail plan bar as its own script
   // (outside the launcher bundle), so it must be precached as well or the
   // offline shell would lose the control.

@@ -5966,65 +5966,90 @@ html body.dark-mode .btn-gold:disabled {
 }
 
 /* ===================== BENTO (I-6, 2026-11) ===================== */
-/* 1 + 2 + 1: one big card, two small, one wide. The cards are moved into the
-   slots by js/marketing.js; the pool is hidden once the bento is active so only
-   the four slots show (never a tall stack of every panel). */
+
 .features[data-bento-pool] {
   display: grid;
-  grid-template-columns: repeat(3, 1fr);
   gap: 18px;
 }
-#features.bento-on .features[data-bento-pool] {
+#features.bento-on .features[data-bento-pool],
+#features:not(.bento-on) .bento {
   display: none;
 }
-.bento {
-  --bento-big-h: 0px;
-  --bento-small-h: 0px;
-  --bento-wide-h: 0px;
+#features .bento {
   display: grid;
-  grid-template-columns: 1.4fr 1fr;
-  grid-template-areas:
-    'big col'
-    'wide wide';
-  grid-template-rows: minmax(var(--bento-big-h), auto) minmax(var(--bento-wide-h), auto);
-  gap: 18px;
-  margin-bottom: 18px;
+  grid-template-columns: minmax(280px, 31%) minmax(0, 1fr);
+  gap: 24px;
+  align-items: center;
+  margin: 32px 0;
 }
-/* Post-release polish: js/marketing.js measures the tallest card in each slot
-   shape and writes these heights, so the 5s rotation never shifts the page
-   and the bento stays as compact as its content allows. */
-.bento .fcard {
-  padding: 24px;
-  gap: 12px;
-}
-.bento-big {
-  grid-area: big;
-  min-height: var(--bento-big-h);
-}
-.bento-col {
-  grid-area: col;
-  display: grid;
-  grid-template-rows: repeat(2, minmax(var(--bento-small-h), 1fr));
-  gap: 18px;
-}
-.bento-wide {
-  grid-area: wide;
-  min-height: var(--bento-wide-h);
-}
-.bento-slot {
+#features .bento .fcard {
   display: flex;
-}
-.bento-slot > .fcard {
-  width: 100%;
-  margin: 0;
-}
-/* The big slot is two small cards tall; center its content so shorter cards
-   read as composed instead of top-heavy with a large empty tail. */
-.bento-big > .fcard {
+  flex-direction: column;
+  align-items: flex-start;
   justify-content: center;
+  gap: 12px;
+  padding: 22px;
+  min-height: 280px;
 }
-.bento-big > .fcard p {
-  flex: 0 0 auto;
+.feature-nav {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 12px;
+  font-variant-numeric: tabular-nums;
+}
+.feature-nav span {
+  min-width: 64px;
+  text-align: center;
+}
+.feature-nav button {
+  background: #1c1d20;
+  color: white;
+  border: 0;
+  border-radius: 24px;
+  min-height: 44px;
+  min-width: 44px;
+  padding: 0 14px;
+  cursor: pointer;
+}
+.feature-nav button:hover {
+  background: #353639;
+}
+.feature-shot {
+  aspect-ratio: 1.85;
+  background: #18191c;
+  border-radius: 14px;
+  overflow: hidden;
+}
+.feature-shot img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  display: block;
+}
+.tour-views img[src*='workspace-gantt'] {
+  object-fit: contain;
+  background: #19191c;
+}
+@media (prefers-reduced-motion: no-preference) {
+  html:not([data-perf='on']) .feature-shot img {
+    animation: feature-slide 0.36s ease-out;
+  }
+}
+@keyframes feature-slide {
+  from {
+    opacity: 0.35;
+    transform: translateX(10px);
+  }
+}
+@media (max-width: 760px) {
+  #features .bento {
+    grid-template-columns: 1fr;
+    gap: 16px;
+  }
+  #features .bento .fcard {
+    min-height: 310px;
+  }
 }
 /* OWNER 2026-11-10: a card that moves into a bento slot is pushed forward
    instead of popping. 600ms with a soft scale so the arrival is a glide, and
@@ -6050,43 +6075,6 @@ html body.dark-mode .btn-gold:disabled {
 .bento-seeall {
   margin: 4px 0 0;
 }
-/* The slot only ever holds one card; force the slotted card to fill its slot. */
-.bento-sm > .fcard {
-  min-height: 0;
-}
-@media (max-width: 720px) {
-  .bento {
-    grid-template-columns: 1fr;
-    grid-template-areas:
-      'big'
-      'col'
-      'wide';
-  }
-  .bento-col {
-    grid-template-rows: none;
-    grid-template-columns: 1fr 1fr;
-  }
-  .bento-sm {
-    min-height: var(--bento-small-h);
-  }
-}
-@media (max-width: 460px) {
-  .bento,
-  .bento-col {
-    grid-template-columns: 1fr;
-    grid-template-areas: none;
-  }
-  .bento-col {
-    display: contents;
-  }
-  /* Phone: exactly four slots stacked, never more. */
-  .bento-big,
-  .bento-sm,
-  .bento-wide {
-    grid-area: auto;
-  }
-}
-
 /* ============================================================
    C2 - CARD MOTION (UX-2026-11-19)
    One treatment for the four card rows: the four step cards, the

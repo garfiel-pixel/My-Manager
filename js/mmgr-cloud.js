@@ -1410,18 +1410,24 @@ var MMGR = window.MMGR || {};
       let data = await res.json().catch(function () {
         return {};
       });
-      // A revision conflict requires reconciliation. Never replace unsent edits.
+      // Only a deliberate owner save may resolve a divergent copy.
       if (
         res.status === 409 &&
         data &&
-        (data.code === 'stale_revision' || data.error === 'stale')
+        data.code === 'stale_revision' &&
+        Number.isSafeInteger(data.revision) &&
+        !cred.team &&
+        (!cred.header || cred.header === 'X-Owner-Code') &&
+        generation === editGeneration &&
+        state === readProjectState() &&
+        window.confirm(
+          'Cloud revision ' +
+            data.revision +
+            ' contains changes this device has not loaded. Saving this copy may replace them. Cancel to compare copies first. Save this device’s version?'
+        )
       ) {
-        _settlePush(false, true);
-        setStatus(
-          'The cloud project changed. Your edits are still on this device. Compare copies before replacing any changes.',
-          'err'
-        );
-        return false;
+        res = await sendSave(Object.assign({}, state, { revision: data.revision }));
+        data = await res.json();
       }
       // MCP-AGENT-FIRST 2026-11-12 1.6(b): 409 busy means an accept (or another
       // device) wrote between our read and our write. The server re-merged once;
@@ -1434,6 +1440,11 @@ var MMGR = window.MMGR || {};
         data = await res.json().catch(function () {
           return {};
         });
+      }
+      if (res.status === 409 && (data.code === 'stale_revision' || data.error === 'stale')) {
+        _settlePush(false, true);
+        setStatus('Cloud changes need review. This device still has your edits.', 'err:quiet');
+        return false;
       }
       if (!res.ok || !data.ok) {
         let msg = (data && data.error) || 'Cloud save failed (HTTP ' + res.status + ').';
@@ -1736,7 +1747,7 @@ var MMGR = window.MMGR || {};
         _settlePush(false, true);
         setStatus(
           'The cloud project changed. Your edits are still on this device. Compare copies before replacing any changes.',
-          'err'
+          'err:quiet'
         );
         return false;
       }
@@ -1751,7 +1762,11 @@ var MMGR = window.MMGR || {};
           }
         } // stale credential - drop the link
         _settlePush(false, !!activeCredential());
-        if (res.status === 429 || res.status >= 500) {
+        if (
+          (res.status === 409 && data.code === 'busy') ||
+          res.status === 429 ||
+          res.status >= 500
+        ) {
           retryTransientSave(project, res.headers.get('Retry-After'));
         }
         setStatus('Auto cloud backup failed , open Cloud Backup and Save manually.', 'err:quiet'); // background path - the dirty indicator already flags it; a toast on every failed auto-save would spam

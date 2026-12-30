@@ -19,7 +19,7 @@ var MMGR = window.MMGR || {};
 
   // Background cloud auto-sync debounce
   let _cloudAutoTimer = null;
-  const CLOUD_AUTO_IDLE_MS = 3000;
+  const CLOUD_AUTO_IDLE_MS = 60000;
 
   // Wave 2 (owner 2026-11-10): a session-owner project holds NO local code -
   // the Google session is the credential. The old check looked only at codes,
@@ -74,9 +74,6 @@ var MMGR = window.MMGR || {};
   }
 
   function armCloudAutoSave() {
-    if (_cloudAutoTimer) {
-      clearTimeout(_cloudAutoTimer);
-    }
     // Post-release backup audit: the header chip reports "Syncing" from the
     // moment an edit schedules a push until the server confirms it, instead
     // of keeping "Synced to cloud" during the debounce window.
@@ -87,6 +84,10 @@ var MMGR = window.MMGR || {};
       } catch (e) {
         /* indicator is best-effort */
       }
+    }
+    // A continuous edit session still publishes every minute.
+    if (_cloudAutoTimer) {
+      return;
     }
     _cloudAutoTimer = setTimeout(function () {
       _cloudAutoTimer = null;
@@ -251,6 +252,8 @@ var MMGR = window.MMGR || {};
       return;
     }
     if (cloudLinked()) {
+      clearTimeout(_cloudAutoTimer);
+      _cloudAutoTimer = null;
       C.saveToCloud();
     } else {
       // OWNER 2026-09-20 (no-op fix + CI phase1 C4c contract): "Backup to

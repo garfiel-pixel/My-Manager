@@ -38,6 +38,44 @@ var MMGR = window.MMGR || {};
     }
   }
 
+  function initSiteWeather() {
+    const toggle = $('site-weather-auto');
+    if (!toggle) {
+      return;
+    }
+    const key = 'mmgr_site_auto_' + (new URLSearchParams(location.search).get('id') || 'default');
+    try {
+      toggle.checked = localStorage.getItem(key) === '1';
+    } catch (_) {
+      return;
+    }
+    toggle.addEventListener('change', function () {
+      const s = S();
+      if (toggle.checked && (!Number.isFinite(s.siteLat) || !Number.isFinite(s.siteLon))) {
+        toggle.checked = false;
+        _toast('Locate the project site before turning on weather.', 'err');
+        return;
+      }
+      localStorage.setItem(key, toggle.checked ? '1' : '0');
+    });
+    if (toggle.checked) {
+      refreshSite();
+    }
+  }
+  async function refreshSite() {
+    const s = S();
+    if (!s || !navigator.onLine || !Number.isFinite(s.siteLat) || !Number.isFinite(s.siteLon)) {
+      return;
+    }
+    try {
+      await ns.Forecast.fetchForecast(s.siteLat, s.siteLon, 1);
+      _R().renderAll();
+    } catch (_) {
+      /* Retain the cached forecast. */
+    }
+  }
+  window.addEventListener('load', initSiteWeather, { once: true });
+
   async function wxRefresh() {
     const s = S();
     if (s.siteLat === null || s.siteLon === null) {

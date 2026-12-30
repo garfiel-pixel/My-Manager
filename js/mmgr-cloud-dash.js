@@ -1859,7 +1859,18 @@
         reset();
         return;
       }
-      const next = e.target.closest('.db-new-project, .first-project');
+      const next = Array.from(document.querySelectorAll('.db-new-project, .first-project')).find(
+        button => {
+          const box = button.getBoundingClientRect();
+          return (
+            box.width &&
+            e.clientX >= box.left - 36 &&
+            e.clientX <= box.right + 36 &&
+            e.clientY >= box.top - 36 &&
+            e.clientY <= box.bottom + 36
+          );
+        }
+      );
       if (next !== active) {
         reset();
       }

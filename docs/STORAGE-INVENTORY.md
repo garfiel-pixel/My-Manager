@@ -49,6 +49,7 @@ fails the gate.
 | `mmgr_admin_session` | Admin signed-in flag on this device. | necessary |
 | `mmgr_restore_recap` | One-time flag so "What your code brought back" (the restore recap) is shown once after a restore instead of on every panel entry. Session only: set after the recap is seen, removed as soon as it is read. | necessary |
 | `mmgr_current_project` | The project you had open last. | necessary |
+| `mmgr_site_auto_<id>` | Device preference to refresh the saved project site forecast on entry. | necessary |
 | `mmgr_state_<id>` | A project's full data. | necessary |
 | `mmgr_unlocked_<id>` | Whether a project was unlocked on this device. | necessary |
 | `mmgr_scope_<id>` | Your access level on a project (full or view only). | necessary |

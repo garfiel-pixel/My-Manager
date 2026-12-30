@@ -251,14 +251,17 @@
         <p><span data-count="panels">15</span> panels, wired together, plus an open MCP server any AI client can connect to. Enter a number once and it shows up everywhere it matters. No re-entry, no drift.</p>
       </div>
 
-      <!-- Four feature slots. -->
-      <div class="bento" aria-hidden="true">
-        <div class="bento-slot bento-big" data-slot="big"></div>
-        <div class="bento-col">
-          <div class="bento-slot bento-sm" data-slot="top"></div>
-          <div class="bento-slot bento-sm" data-slot="mid"></div>
+      <div class="bento" role="group" aria-label="Feature tour">
+        <div class="feature-copy">
+          <div class="bento-slot" data-slot="big"></div>
+          <div class="feature-nav">
+            <button type="button" aria-label="Previous feature">←</button>
+            <span></span>
+            <button type="button" aria-label="Next feature">→</button>
+            <button type="button">Pause</button>
+          </div>
         </div>
-        <div class="bento-slot bento-wide" data-slot="wide"></div>
+        <div class="feature-shot"></div>
       </div>
       <a class="btn btn-ghost-dark bento-seeall" href="/mymanager-field-guide">See all features</a>
 

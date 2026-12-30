@@ -2316,214 +2316,119 @@ function paintSurveyRibbon(field, time) {
   }
 })();
 
-/* ---- BENTO (I-6, 2026-11) ----
-   16 feature cards (15 panels + the MCP connector) live in a hidden pool. Four
-   slots (1 big + 2 small + 1 wide) rotate through them. To satisfy the gate
-   every flip is 5s apart and exactly ONE slot changes per event, so two slots
-   never flip within 1.5s and - because each slot walks the 16 cards with a
-   stride of 4 - every panel appears at least once per minute. Flips pause on
-   hover/focus and when the section scrolls off screen, and stop entirely under
-   reduced motion or Performance Mode (the first four panels stay put). The
-   motion is decorative: the slots are aria-hidden and the full panel list is in
-   #features-all. */
+/* One panel and its live-product capture at a time. */
 (function mountBento() {
-  var section = document.getElementById('features');
-  if (!section) {
+  var bento = document.querySelector('#features .bento');
+  if (!bento) {
     return;
   }
-  var pool = section.querySelector('[data-bento-pool]');
-  var slots = {
-    big: section.querySelector('[data-slot="big"]'),
-    top: section.querySelector('[data-slot="top"]'),
-    mid: section.querySelector('[data-slot="mid"]'),
-    wide: section.querySelector('[data-slot="wide"]')
-  };
-  if (!pool || !slots.big || !slots.top || !slots.mid || !slots.wide) {
-    return;
-  }
-  var cards = Array.prototype.slice.call(pool.children);
-  if (cards.length < 4) {
-    return;
-  }
-  var order = ['big', 'top', 'mid', 'wide'];
-  var reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  var pool = document.querySelector('[data-bento-pool]');
+  var cards = Array.from(pool.children);
+  var host = bento.querySelector('.bento-slot');
+  var shot = bento.querySelector('.feature-shot');
+  var buttons = bento.querySelectorAll('button');
+  var reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   var perf = document.documentElement.getAttribute('data-perf') === 'on';
-  var bento = section.querySelector('.bento');
-  // Which card currently sits in each slot, so a re-measure can put the
-  // rotation back exactly where it was.
-  var shown = {};
-
-  function place(slotName, card) {
-    var host = slots[slotName];
-    if (!host) {
-      return;
-    }
-    if (host.firstChild) {
-      host.removeChild(host.firstChild);
+  var paused = reduce || perf;
+  var playing = false;
+  var visible = false;
+  var timer;
+  var STEP = 5000;
+  var index = 0;
+  var pictures = {
+    ai: 'ai',
+    mcp: 'mcp',
+    wbs: 'wbs',
+    kanban: 'kan',
+    budget: 'bud',
+    risk: 'risk',
+    raci: 'raci',
+    voice: 'voice',
+    weather: 'weather',
+    offline: 'local',
+    health: 'dash',
+    meetings: 'meet',
+    claims: 'claim',
+    registers: 'log',
+    gonogo: 'proc',
+    lookahead: 'gantt'
+  };
+  function paint(delta) {
+    index = (index + delta + cards.length) % cards.length;
+    var card = cards[index];
+    if (host.firstElementChild) {
+      pool.appendChild(host.firstElementChild);
     }
     host.appendChild(card);
+    card.classList.toggle('bento-in', !reduce && !perf);
+    bento.querySelector('.feature-nav span').textContent = index + 1 + ' / ' + cards.length;
+    var key = pictures[card.id.slice(2)];
+    var img = new Image();
+    img.alt = card.querySelector('h3').textContent + ' preview';
+    img.loading = 'lazy';
+    img.draggable = false;
+    var jm = document.querySelector('img[src*="workspace-dash-jm"]');
+    img.src =
+      'images/' +
+      (['ai', 'risk', 'gantt'].includes(key) ? 'workspace-' : 'detail-') +
+      key +
+      (jm ? '-jm' : '') +
+      '.webp';
+    shot.replaceChildren(img);
   }
-  function show(slotName, card) {
-    shown[slotName] = card;
-    place(slotName, card);
-  }
-  function restoreShown() {
-    order.forEach(function (name) {
-      if (shown[name]) {
-        place(name, shown[name]);
-      }
-    });
-  }
-
-  // Static (reduced motion / perf): show the first four and stop.
-  if (reduce || perf) {
-    place('big', cards[0]);
-    place('top', cards[1]);
-    place('mid', cards[2]);
-    place('wide', cards[3]);
-    section.classList.add('bento-on');
-    return;
-  }
-
-  // Post-release polish: rotating cards of different copy lengths used to
-  // change the bento (and every section below it) height every 5s - a layout
-  // shift while reading. Measure every card once in each slot shape and lock
-  // the slot heights to the tallest card, so the bento is stable and as
-  // compact as the content allows at this viewport width.
-  function lockHeights() {
-    if (!bento) {
-      return;
-    }
-    // Reset first so a re-measure after resize can shrink as well as grow.
-    bento.style.setProperty('--bento-big-h', '0px');
-    bento.style.setProperty('--bento-small-h', '0px');
-    bento.style.setProperty('--bento-wide-h', '0px');
-    // Every card lives in the hidden pool while measuring (nothing detached,
-    // so the page keeps all 16 cards in the DOM at all times).
-    order.forEach(function (name) {
-      var cur = slots[name].firstChild;
-      if (cur) {
-        slots[name].removeChild(cur);
-        pool.appendChild(cur);
-      }
-    });
-    function measure(slotName, card) {
-      var host = slots[slotName];
-      host.appendChild(card);
-      var h = card.offsetHeight;
-      host.removeChild(card);
-      pool.appendChild(card);
-      return h;
-    }
-    var bigH = 0;
-    var smallH = 0;
-    var wideH = 0;
-    cards.forEach(function (card) {
-      bigH = Math.max(bigH, measure('big', card));
-      smallH = Math.max(smallH, measure('top', card));
-      wideH = Math.max(wideH, measure('wide', card));
-    });
-    if (bigH > 0) {
-      bento.style.setProperty('--bento-big-h', bigH + 'px');
-      bento.style.setProperty('--bento-small-h', smallH + 'px');
-      bento.style.setProperty('--bento-wide-h', wideH + 'px');
-    }
-    restoreShown();
-  }
-
-  // Pre-fill all four slots so the bento is full on first paint.
-  show('big', cards[0]);
-  show('top', cards[1]);
-  show('mid', cards[2]);
-  show('wide', cards[3]);
-  section.classList.add('bento-on');
-  lockHeights();
-
-  var g = 4; // next card index to show
-  var timer = null;
-  var paused = false;
-  var STEP = 5000;
-
-  function step() {
-    var slotName = order[g % 4];
-    var card = cards[g % cards.length];
-    show(slotName, card);
-    // OWNER 2026-11-10: the incoming card is pushed forward instead of
-    // popping in. One class, one 420ms ease; the outgoing card is removed by
-    // place() above, so there is no layout gap.
-    card.classList.remove('bento-in');
-    void card.offsetWidth;
-    card.classList.add('bento-in');
-    g++;
-  }
-  function start() {
-    if (timer || paused) {
-      return;
-    }
-    timer = setInterval(step, STEP);
-  }
-  function stop() {
-    if (timer) {
-      clearInterval(timer);
-      timer = null;
+  function schedule() {
+    clearInterval(timer);
+    buttons[2].textContent = paused ? 'Play' : 'Pause';
+    if (
+      visible &&
+      !paused &&
+      !document.hidden &&
+      (playing || !bento.matches(':hover, :focus-within'))
+    ) {
+      timer = setInterval(function () {
+        paint(1);
+      }, STEP);
     }
   }
-
-  // Pause on hover / focus within the bento.
-  if (bento) {
-    bento.addEventListener('mouseenter', function () {
-      paused = true;
-      stop();
-    });
-    bento.addEventListener('mouseleave', function () {
-      paused = false;
-      start();
-    });
-    bento.addEventListener('focusin', function () {
-      paused = true;
-      stop();
-    });
-    bento.addEventListener('focusout', function () {
-      paused = false;
-      start();
-    });
+  function move(delta) {
+    paused = true;
+    paint(delta);
+    schedule();
   }
-
-  // Re-measure when the viewport or font metrics change card heights, so the
-  // locked slot heights stay compact and the rotation stays shift-free.
-  var resizeTimer = null;
-  window.addEventListener('resize', function () {
-    if (resizeTimer) {
-      clearTimeout(resizeTimer);
+  buttons[0].onclick = function () {
+    move(-1);
+  };
+  buttons[1].onclick = function () {
+    move(1);
+  };
+  buttons[2].onclick = function () {
+    paused = !paused;
+    playing = !paused;
+    schedule();
+  };
+  bento.addEventListener('keydown', function (e) {
+    if (['ArrowLeft', 'ArrowRight'].includes(e.key)) {
+      e.preventDefault();
+      move(e.key === 'ArrowLeft' ? -1 : 1);
     }
-    resizeTimer = setTimeout(function () {
-      resizeTimer = null;
-      lockHeights();
-    }, 150);
   });
-  if (document.fonts && document.fonts.ready) {
-    document.fonts.ready.then(function () {
-      lockHeights();
+  ['mouseenter', 'mouseleave', 'focusin', 'focusout'].forEach(function (event) {
+    bento.addEventListener(event, function () {
+      setTimeout(schedule, 0);
     });
-  }
-
-  // Pause when the section scrolls off screen.
+  });
+  document.addEventListener('visibilitychange', schedule);
+  document.getElementById('features').classList.add('bento-on');
+  paint(0);
+  schedule();
   if ('IntersectionObserver' in window) {
-    var vis = new IntersectionObserver(
-      function (en) {
-        if (en[0].isIntersecting) {
-          if (!paused) {
-            start();
-          }
-        } else {
-          stop();
-        }
-      },
-      { threshold: 0.15 }
-    );
-    vis.observe(section);
+    new IntersectionObserver(function (entries) {
+      visible = entries[0].isIntersecting;
+      schedule();
+    }).observe(bento);
   } else {
-    start();
+    visible = true;
+    schedule();
   }
 })();
 

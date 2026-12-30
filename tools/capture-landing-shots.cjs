@@ -306,11 +306,37 @@ function seedState() {
       budgetEnvelope: v.budgetEnvelope
     });
     s.tasks = fixtureTasks;
+    s.ui = Object.assign({}, s.ui, { ganttWindow: 'next14', ganttGroupBy: 'phase' });
+    s.weatherLog = [
+      {
+        date: '2027-02-02',
+        condition: 'Heavy rain',
+        note: 'Access road closed until inspection',
+        affectedTaskIds: [fixtureTasks[2].id]
+      }
+    ];
+    s.meetings = ['Site coordination', 'Access and deliveries', 'Subcontractor review'].map(
+      (title, i) => ({
+        id: 'review-' + i,
+        title,
+        endedAt: '2027-02-0' + (3 - i) + 'T14:00:00Z',
+        durationMin: 25,
+        items: [
+          { done: true, text: 'Confirm work areas' },
+          { done: true, text: 'Review access controls' }
+        ]
+      })
+    );
     s.resources = resources;
     s.risks = risks;
     s.issues = [];
     s.changes = [];
-    s.budgetLines = [];
+    s.budgetLines = ['Site preparation', 'Concrete', 'Joinery'].map((name, i) => ({
+      id: 'b' + i,
+      name,
+      planned: 25000 * (i + 1),
+      actual: 16500 * (i + 1)
+    }));
     s.spendLog = [];
     s.budgetEnvelope = v.budgetEnvelope;
     s.lastBackedUpAt = frozen;
@@ -490,6 +516,44 @@ function openAssistant() {
   }
 }
 
+async function captureFeatures(page, variant) {
+  const panels = [
+    'gantt',
+    'claim',
+    'meet',
+    'raci',
+    'bud',
+    'proc',
+    'dash',
+    'plan',
+    'kan',
+    'risk',
+    'wbs',
+    'log'
+  ];
+  for (const panel of panels) {
+    await page.evaluate(id => MMGR.Render.showSection(id), panel);
+    await delay(600);
+    if (panel === 'claim') {
+      await page.evaluate(() => {
+        document.querySelector('#claim-from').value = '2027-01-01';
+        document.querySelector('#claim-to').value = '2027-02-03';
+        MMGR.Claim.render();
+      });
+      await delay(400);
+    }
+    await waitNoToast(page);
+    const target = page.locator(panel === 'meet' ? '#meeting-history-body' : '#panel-' + panel);
+    const box = await target.boundingBox();
+    if (box && box.width && box.height) {
+      await target.screenshot({
+        path: path.join(OUT, variant + '-detail-' + panel + '.png'),
+        animations: 'disabled'
+      });
+    }
+  }
+}
+
 async function captureViews(page, variant) {
   await shot(page, variant + '-dash');
   const views = [
@@ -530,6 +594,25 @@ async function captureVariant(browser, variant) {
   );
   const summary = await page.evaluate(pageSummary);
   console.log('\n[' + variant + '] dashboard:', JSON.stringify(summary, null, 1));
+  if (process.argv.includes('--features')) {
+    await captureFeatures(page, variant);
+    await page.evaluate(() => {
+      const id = localStorage.getItem('mmgr_current_project');
+      const name = JSON.parse(localStorage.getItem('mmgr_state_' + id)).projectName;
+      localStorage.setItem(
+        'mmgr_admin_projects',
+        JSON.stringify([{ id, title: name, status: 'active' }])
+      );
+    });
+    await page.goto(BASE + '/app.html');
+    await delay(1400);
+    await page
+      .locator('.pcard:has(.pc-local-tag)')
+      .first()
+      .screenshot({ path: path.join(OUT, variant + '-detail-local.png') });
+    await ctx.close();
+    return;
+  }
   await captureViews(page, variant);
   await captureAssistant(page, variant);
   if (errors.length) {

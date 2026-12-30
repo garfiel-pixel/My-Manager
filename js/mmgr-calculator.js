@@ -932,6 +932,7 @@
   }
 
   /* ── General calculator logic ── */
+  var expression = '';
   var _gcState = { display: '0', prev: null, op: null, fresh: true };
 
   function handleGeneralCalc(btn) {
@@ -957,6 +958,12 @@
         _gcState.display += '.';
       }
     } else if (action === 'op') {
+      if (_gcState.fresh && _gcState.op) {
+        expression = expression.slice(0, -3);
+      } else {
+        expression += formatNum(_gcState.display);
+      }
+      expression += ' ' + opSymbol(btn.getAttribute('data-op')) + ' ';
       if (_gcState.prev !== null && _gcState.op && !_gcState.fresh) {
         _gcState.display = String(
           calc(parseFloat(_gcState.prev), parseFloat(_gcState.display), _gcState.op)
@@ -992,7 +999,11 @@
       _gcState.display = String(parseFloat(_gcState.display) / 100);
       _gcState.fresh = true;
     }
-    disp.value = formatNum(_gcState.display);
+    if (!_gcState.op) {
+      expression = '';
+    }
+    disp.value = expression + (expression && _gcState.fresh ? '' : formatNum(_gcState.display));
+    disp.scrollLeft = disp.scrollWidth;
   }
 
   function calc(a, b, op) {

@@ -2971,16 +2971,12 @@ var MMGR = window.MMGR || {};
     const visibleTasks = [];
     const phaseStack = []; // open phase ancestors: { indent, id }
     for (const t of tasks) {
-      const indent = t.indent !== undefined ? t.indent : t.level || 0;
+      const indent = Math.max(Number(t.indent) || 0, Number(t.level) || 0);
       while (phaseStack.length && phaseStack[phaseStack.length - 1].indent >= indent) {
         phaseStack.pop();
       }
-      const hidden = phaseStack.some(p => collapsedIds.has(p.id));
-      // A row counts as a phase container when it is a phase OR a top-level
-      // task (level 0), matching the row template's `isPhase || level === 0`.
-      if (t.isPhase || (t.level || 0) === 0) {
-        phaseStack.push({ indent: indent, id: t.id });
-      }
+      const hidden = phaseStack.some(p => collapsedIds.has(String(p.id)));
+      phaseStack.push({ indent, id: t.id });
       if (!hidden) {
         visibleTasks.push(t);
       }
@@ -3351,7 +3347,7 @@ var MMGR = window.MMGR || {};
       tidy: flagOn('ganttTidy') && ui.ganttTidy === true,
       groupBy: groupBy,
       window: winOpt,
-      pan: true,
+      limitRows: true,
       today: U.todayStr()
     });
   }
@@ -4760,16 +4756,43 @@ var MMGR = window.MMGR || {};
     }
     d.preview = [];
   }
+  function describeMove(d, changes, end) {
+    const state = S();
+    const affected = changes.filter(c => String(c.id) !== String(d.taskId));
+    const names = new Map(state.tasks.map(t => [String(t.id), t.name]));
+    const lines = ['Finish ' + end, affected.length + ' other schedule changes'];
+    let finish = end;
+    for (const c of affected) {
+      if (c.toEnd > finish) {
+        finish = c.toEnd;
+      }
+    }
+    for (const c of affected.slice(0, 3)) {
+      lines.push((names.get(String(c.id)) || c.id) + ': ' + c.fromStart + ' → ' + c.toStart);
+    }
+    if (state.projectDeadline) {
+      const late = U.daysBetween(state.projectDeadline, finish);
+      lines.push(
+        late > 0
+          ? late + ' days beyond deadline ' + state.projectDeadline
+          : 'Within deadline ' + state.projectDeadline
+      );
+    }
+    lines.push('Use Work breakdown to adjust dependencies and duration.');
+    return lines.map(line => U.escapeHtml(String(line))).join('<br>');
+  }
   function previewSchedule(d, start, end) {
     if (start === d.lastStart) {
       return;
     }
     d.lastStart = start;
+    d.impact = '';
     clearSchedulePreview(d);
     if (start === d.origStartDate || !ns.Schedule?.previewMove) {
       return;
     }
     const changes = ns.Schedule.previewMove(d.taskId, start, end);
+    d.impact = describeMove(d, changes, end);
     const bars = new Map();
     $('gantt-chart')
       .querySelectorAll('.gb,.gb-milestone')
@@ -4837,6 +4860,7 @@ var MMGR = window.MMGR || {};
         U.escapeHtml(task.name) +
         '</strong><br>Start: ' +
         U.escapeHtml(U.fmtDate(newStart)) +
+        (d.impact ? '<br>' + d.impact : '') +
         (constrained
           ? '<br><span style="color:var(--danger)">Constrained by predecessor / chart start</span>'
           : '');
@@ -4935,12 +4959,26 @@ var MMGR = window.MMGR || {};
     // UI-WAVE G: the board carries the dates too; a drag that skipped it left
     // Kanban stale until the next unrelated render.
     ns.Render.renderKanban();
+    reportGanttMove(d.taskId, newStart, successors.length);
+  }
+
+  function reportGanttMove(taskId, newStart, linked) {
     if (ns.App && ns.App.showToast) {
+      const actual = S().tasks.find(row => row.id === taskId)?.startDate;
+      if (actual !== newStart) {
+        ns.App.showToast(
+          'Schedule constraints kept the start at ' +
+            actual +
+            '. Review predecessors in Work breakdown.',
+          'warn'
+        );
+        return;
+      }
       ns.App.showToast(
         'Task moved to start ' +
           newStart +
           '.' +
-          (successors.length ? ' Successors rescheduled.' : ''),
+          (linked ? ' Check linked tasks in Work breakdown.' : ''),
         'ok'
       );
     }

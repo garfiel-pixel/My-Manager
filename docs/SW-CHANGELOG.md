@@ -1834,3 +1834,7 @@ Protect local cloud edits, preserve navigation and improve workspace controls.
 ## v786
 
 Refresh the landing page, marketing bundles and both regional sets of high-density workspace previews.
+
+## v787
+
+Refresh project scheduling, weather, settings, launcher, tools and marketing assets.
