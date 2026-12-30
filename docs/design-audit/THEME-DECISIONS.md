@@ -203,11 +203,26 @@ and deployment.
   confirmation and review requirements for changes. Defer backend keys.
 
 
-## Release checks for PR 120
+## Production UI standard from PR 120
 
-Drive interval tests use a simulated provider. Before release, use a connected
-test account and disposable project to verify the scheduled file in Drive,
-then edit a cloud project in one signed-in session and reopen it in a second
-session. Confirm changes survive reload and offline reconnection. Never use
-a customer project for this check. Record the result before calling live sync
-verified. Owner approval is still required for merge and deployment.
+Use the shipped interface on current main as the visual reference for fixes.
+Phase 0 mockups and pre-redesign screenshots are historical references.
+Preserve the following when adding screens or correcting regressions.
+
+- Use the existing skin tokens and shared components. Use solid matte cards,
+  quiet outlines, readable secondary text and a clear heading hierarchy.
+  Keep blur off content cards and the calculator header. Preserve the
+  intentional landing rail treatment described above.
+- Keep ordinary workspace actions neutral. Reserve red for destructive
+  actions and errors. Pair status colour with text. Keep gold for the brand
+  and established primary actions. Respect reduced motion.
+- Keep persistent labels, visible keyboard focus and generous touch targets.
+  Default destructive dialogs to Cancel and return focus predictably.
+  Check empty, populated, loading, error and restricted states.
+- Verify light and dark modes, all four skins, phone and desktop layouts.
+  Compare against the current product before and after. Retain accessibility,
+  calculation, permission, offline and integration tests.
+
+The owner deferred live invitation, Drive and two-device checks until after
+deployment. Follow [the release checklist](POST-RELEASE.md). This approval
+covers PR 120 only.
