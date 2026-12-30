@@ -576,7 +576,7 @@ for name, src in pairs.items():
     if not os.path.exists(p):
         continue
     im = Image.open(p).convert('RGB')
-    im.save(os.path.join('images', name + '.webp'), 'WEBP', lossless=True, method=4)
+    im.save(os.path.join('images', name + '.webp'), 'WEBP', lossless=True, method=6)
     readme = ('workspace-dash', 'workspace-gantt', 'workspace-kan', 'workspace-wbs')
     if name in readme:
         im = im.resize((im.width // 2, im.height // 2), Image.Resampling.LANCZOS)
