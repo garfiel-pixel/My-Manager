@@ -387,6 +387,7 @@ for (let i = 0; i < 20; i++) {
       // A middle task also has a predecessor. Recomputing its successor must
       // not snap the task back to its earliest possible start.
       const middle = await page.evaluate(() => {
+        const { MMGR } = window;
         const state = MMGR.State.getState();
         const t = state.tasks.find(x => x.id === 't2');
         const u = MMGR.Utils;
