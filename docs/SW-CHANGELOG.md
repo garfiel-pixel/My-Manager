@@ -1850,3 +1850,7 @@ Refresh calculator pricing and input modes, field tools and revision-aware cloud
 ## v790
 
 Refresh pricing source handling for assistant inputs and document exports.
+
+## v791
+
+Restore whole-row keyboard and touch controls for known quantities.

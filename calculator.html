@@ -378,12 +378,37 @@
         </div>
       </div>
 
+      <!-- OWNER 2026-10-10 (R4, T4): QUICK TOTAL - one big measurement times
+           one rate. The engine already prices this path; this block only
+           surfaces it: the quantity box carries the trade's own unit and the
+           line under it reads "69 m2 x J$120 = J$8,280". It sits beside (not
+           inside) the element rows so every trade can use it. No stored field
+           changed, so saved state, snapshots and the bill keep working. -->
+      <div class="bcp-field bcp-inst" id="calc-quick">
+        <span class="bcp-units-label" id="calc-quick-label">Quick total <span class="bcp-hist-note">- one quantity, priced at one rate</span></span>
+        <div class="set-row" id="row-measured">
+          <label class="set-txt" for="calc-measured-manual">
+            <span class="set-name">I know the total - let me type it</span>
+            <span class="set-hint" id="calc-measured-manual-hint">Type the finished total yourself instead of quantity times rate.</span>
+          </label>
+          <label class="tgl"><input type="checkbox" id="calc-measured-manual" data-action="calcInstToggle" role="switch" aria-describedby="calc-measured-manual-hint" aria-controls="row-measured-more" aria-expanded="false"><span class="tsl"></span></label>
+          <div class="set-more" id="row-measured-more">
+            <div class="set-more-in">
+              <div class="set-more-pad">
+                <input type="number" id="calc-measured-qty" min="0" step="any" inputmode="decimal" placeholder="Total quantity" hidden aria-label="Total measured quantity (overrides the rows)">
+                <span class="bcp-quick-line" id="calc-quick-line" role="status" hidden></span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
       <div class="bcp-field" id="quantity-choice">
         <label for="quantity-source">How will you measure?</label>
         <select id="quantity-source">
           <option value="dimensions">Enter dimensions</option>
           <option value="rows">Add areas or elements</option>
-          <option value="total">I know the total quantity</option>
+          <option hidden value="total">I know the total quantity</option>
         </select>
       </div>
       <div class="bcp-row" id="single-dims">
@@ -403,31 +428,6 @@
           <button type="button" class="bcp-link" id="calc-inst-add" data-action="calcInstAdd">+ Add element</button>
         </div>
         <span class="bcp-inst-sum" id="calc-inst-sum"></span>
-      </div>
-
-      <!-- OWNER 2026-10-10 (R4, T4): QUICK TOTAL - one big measurement times
-           one rate. The engine already prices this path; this block only
-           surfaces it: the quantity box carries the trade's own unit and the
-           line under it reads "69 m2 x J$120 = J$8,280". It sits beside (not
-           inside) the element rows so every trade can use it. No stored field
-           changed, so saved state, snapshots and the bill keep working. -->
-      <div class="bcp-field bcp-inst" id="calc-quick">
-        <span class="bcp-units-label" id="calc-quick-label">Quick total <span class="bcp-hist-note">- one quantity, priced at one rate</span></span>
-        <div class="set-row" id="row-measured">
-          <label hidden for="calc-measured-manual">
-            <span class="set-name">I know the total - let me type it</span>
-            <span class="set-hint" id="calc-measured-manual-hint">Type the finished total yourself instead of quantity times rate.</span>
-          </label>
-          <label hidden><input type="checkbox" id="calc-measured-manual" data-action="calcInstToggle" role="switch" aria-describedby="calc-measured-manual-hint" aria-controls="row-measured-more" aria-expanded="false"><span class="tsl"></span></label>
-          <div class="set-more" id="row-measured-more">
-            <div class="set-more-in">
-              <div class="set-more-pad">
-                <input type="number" id="calc-measured-qty" min="0" step="any" inputmode="decimal" placeholder="Total quantity" hidden aria-label="Total measured quantity (overrides the rows)">
-                <span class="bcp-quick-line" id="calc-quick-line" role="status" hidden></span>
-              </div>
-            </div>
-          </div>
-        </div>
       </div>
 
       <!-- W2.7 (owner 2026-10-01) openings: you wouldn't lay block in the

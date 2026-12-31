@@ -3739,10 +3739,9 @@
     const picker = $('quantity-source');
     picker.value = mode;
     picker.options[1].disabled = !row;
-    $('quantity-choice').hidden = special;
+    $('quantity-choice').hidden = special || !row || mode === 'total';
     $('single-dims').hidden = mode !== 'dimensions';
     $('calc-instances').hidden = mode !== 'rows';
-    $('calc-quick').hidden = mode !== 'total';
     $('calc-measured-manual').checked = mode === 'total';
     $('calc-measured-qty').hidden = mode !== 'total';
     $('row-measured').classList.toggle('is-on', mode === 'total');

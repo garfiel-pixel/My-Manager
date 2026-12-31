@@ -381,7 +381,7 @@ function chromeExecutable() {
         });
       });
       assert(
-        before === false && after === true && back === false,
+        before === (opt === 'labour') && after === !before && back === before,
         'C7: real click on the ' +
           opt +
           ' row text toggles #' +
