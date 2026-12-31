@@ -690,7 +690,7 @@ var MMGR = window.MMGR || {};
   // Independent of GoogleAuth's chip (which only mounts on app.html/admin.html
   // hosts) , the cloud section reports its own state so recovery availability
   // is visible on project.html too.
-  async function checkMe(force) {
+  async function checkMe(force, requireConfirmation = false) {
     if (_meChecked && !force) {
       return _signedIn;
     }
@@ -700,9 +700,13 @@ var MMGR = window.MMGR || {};
       if (res.ok) {
         const data = await res.json();
         _signedIn = !!(data && data.ok && data.user);
+      } else if (requireConfirmation) {
+        return null;
       }
     } catch (e) {
-      /* static host / offline , stays false */
+      if (requireConfirmation) {
+        return null;
+      }
     }
     return _signedIn;
   }

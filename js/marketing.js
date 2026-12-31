@@ -1674,11 +1674,15 @@
       status.classList.toggle('is-err', !!isErr);
       status.hidden = false;
     }
+    function message() {
+      const example = field('ct-example');
+      return field('ct-msg') + (example ? '\n\nExample: ' + example : '');
+    }
     function compose() {
       var name = field('ct-name');
       var email = field('ct-email');
       var topic = field('ct-topic') || 'Other';
-      var msg = field('ct-msg');
+      var msg = message();
       var lines = ['Topic: ' + topic];
       if (name) {
         lines.push('Name: ' + name);
@@ -1737,7 +1741,7 @@
           name: field('ct-name'),
           email: field('ct-email'),
           topic: field('ct-topic'),
-          message: field('ct-msg'),
+          message: message(),
           turnstileToken: ts && ts.token ? ts.token : undefined
         })
       })
@@ -2329,9 +2333,6 @@ function paintSurveyRibbon(field, time) {
   var buttons = bento.querySelectorAll('button');
   var reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   var perf = document.documentElement.getAttribute('data-perf') === 'on';
-  var paused = reduce || perf;
-  var playing = false;
-  var visible = false;
   var timer;
   var STEP = 5000;
   var index = 0;
@@ -2380,20 +2381,13 @@ function paintSurveyRibbon(field, time) {
   }
   function schedule() {
     clearInterval(timer);
-    buttons[2].textContent = paused ? 'Play' : 'Pause';
-    if (
-      visible &&
-      !paused &&
-      !document.hidden &&
-      (playing || !bento.matches(':hover, :focus-within'))
-    ) {
+    if (!reduce && !perf && !document.hidden) {
       timer = setInterval(function () {
         paint(1);
       }, STEP);
     }
   }
   function move(delta) {
-    paused = true;
     paint(delta);
     schedule();
   }
@@ -2403,35 +2397,16 @@ function paintSurveyRibbon(field, time) {
   buttons[1].onclick = function () {
     move(1);
   };
-  buttons[2].onclick = function () {
-    paused = !paused;
-    playing = !paused;
-    schedule();
-  };
   bento.addEventListener('keydown', function (e) {
     if (['ArrowLeft', 'ArrowRight'].includes(e.key)) {
       e.preventDefault();
       move(e.key === 'ArrowLeft' ? -1 : 1);
     }
   });
-  ['mouseenter', 'mouseleave', 'focusin', 'focusout'].forEach(function (event) {
-    bento.addEventListener(event, function () {
-      setTimeout(schedule, 0);
-    });
-  });
   document.addEventListener('visibilitychange', schedule);
   document.getElementById('features').classList.add('bento-on');
   paint(0);
   schedule();
-  if ('IntersectionObserver' in window) {
-    new IntersectionObserver(function (entries) {
-      visible = entries[0].isIntersecting;
-      schedule();
-    }).observe(bento);
-  } else {
-    visible = true;
-    schedule();
-  }
 })();
 
 /* ---- PROCESS RAIL (owner 2026-11-10) ----

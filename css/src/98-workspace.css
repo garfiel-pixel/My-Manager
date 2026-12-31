@@ -1654,9 +1654,9 @@ body.db-page .db-g[data-rail-toggle] .ico-caret {
   border: 0;
   box-shadow: none;
 }
-:is(#ai-win, #calc-ai-mount) :is(.ai-composer-row, .bcp-ai-composer):has(:focus-visible) {
-  outline: 2px solid var(--focus-ring);
-  outline-offset: 2px;
+:is(#ai-win, #calc-ai-mount) :is(.ai-composer-row, .bcp-ai-composer):focus-within {
+  outline: none;
+  box-shadow: none;
 }
 
 @media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
@@ -1951,4 +1951,8 @@ body.db-page.dark-mode #rail-backup #drive-auto-interval {
   float: right;
   width: auto;
   padding: 6px 12px;
+}
+body.db-page[data-skin]:not([data-skin='d1'], .dark-mode) .cm-dialog {
+  --gold: var(--skin-action);
+  --on-gold: var(--skin-on);
 }

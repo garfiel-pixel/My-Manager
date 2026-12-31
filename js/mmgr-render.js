@@ -2178,8 +2178,8 @@ var MMGR = window.MMGR || {};
     const bkSi = $('bk-signin');
     if (bkSi) {
       const G = window.MMGR && window.MMGR.GoogleAuth;
-      const signedIn = !!(G && G.isSignedIn && G.isSignedIn());
-      bkSi.hidden = linked || signedIn;
+      const signedIn = !!G?.getUser?.();
+      bkSi.hidden = linked || signedIn || !navigator.onLine || bkSi.dataset.session !== 'guest';
     }
     // Google Drive backup watermark (post-release backup audit): written only
     // after backupToDrive() confirmed a file id from Google, so it is a

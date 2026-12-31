@@ -62,7 +62,7 @@ check(
 
 check(
   'T-BENTO reduced-motion path pins the first panel',
-  /reduce\s*\|\|\s*perf[\s\S]{0,250}STEP/.test(marketingJs),
+  /!reduce && !perf && !document\.hidden[\s\S]{0,130}STEP/.test(marketingJs),
   null
 );
 

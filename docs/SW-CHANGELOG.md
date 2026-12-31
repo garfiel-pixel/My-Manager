@@ -1838,3 +1838,7 @@ Refresh the landing page, marketing bundles and both regional sets of high-densi
 ## v787
 
 Refresh project scheduling, weather, settings, launcher, tools and marketing assets.
+
+## v788
+
+Refresh the automatic feature tour, review and feature forms, backup session hint and theme controls.
