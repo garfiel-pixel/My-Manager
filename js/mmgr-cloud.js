@@ -582,6 +582,7 @@ var MMGR = window.MMGR || {};
         );
         return;
       }
+      rememberCloud(data.state);
       setLastSeen(data.savedAt || '');
       if (b) {
         setBond({ cloudProjectId: b.cloudProjectId, lastSyncedAt: new Date().toISOString() });
@@ -1342,6 +1343,93 @@ var MMGR = window.MMGR || {};
   }
 
   // ---- save ---------------------------------------------------------------
+  // Compare only snapshots of this project. Never rebase a different payload
+  // over another writer automatically. An owner can review both copies.
+  let acknowledgedContent = null;
+  function contentOf(snapshot) {
+    const copy = { ...snapshot };
+    delete copy.updatedAt;
+    delete copy.revision;
+    return JSON.stringify(copy);
+  }
+  function rememberCloud(snapshot) {
+    acknowledgedContent = {
+      project: pid(),
+      revision: snapshot.revision,
+      content: contentOf(snapshot)
+    };
+  }
+  async function checkedRemote(data, cred, state, generation) {
+    const project = pid();
+    if (
+      !Number.isSafeInteger(data.revision) ||
+      cred.team ||
+      (cred.header && cred.header !== 'X-Owner-Code')
+    )
+      return null;
+    const remote = await clientLoadState();
+    if (
+      remote?.revision !== data.revision ||
+      pid() !== project ||
+      state !== readProjectState() ||
+      generation !== editGeneration
+    )
+      return null;
+    return remote;
+  }
+  async function resolveRevision(data, cred, state, generation, interactive) {
+    ns.reportHandled?.('Cloud save rejected: stale revision', 'project-sync');
+    const project = pid();
+    const remote = await checkedRemote(data, cred, state, generation);
+    if (!remote) return null;
+    const content = contentOf(remote);
+    if (content === contentOf(state))
+      return { matched: true, revision: remote.revision, savedAt: remote.updatedAt, ok: true };
+    const base = acknowledgedContent;
+    if (
+      base &&
+      base.project === project &&
+      base.revision === state.revision &&
+      base.content === content
+    )
+      return remote.revision;
+    return interactive ? reviewSnapshots(state, remote) : null;
+  }
+  function reviewSnapshots(state, remote) {
+    const summary = s =>
+      (s.tasks || []).length +
+      ' tasks, ' +
+      (s.tasks || []).filter(t => t.status === 'Done' || t.status === 'done').length +
+      ' done';
+    if (
+      !window.confirm(
+        'Cloud revision ' +
+          remote.revision +
+          ' differs. This device: ' +
+          summary(state) +
+          '. Cloud: ' +
+          summary(remote) +
+          '. Download both copies for review? No changes will be made yet.'
+      )
+    )
+      return null;
+    const url = URL.createObjectURL(
+      new Blob([JSON.stringify({ device: state, cloud: remote })], { type: 'application/json' })
+    );
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = 'project-comparison.json';
+    link.click();
+    setTimeout(() => URL.revokeObjectURL(url), 60000);
+    return window.confirm(
+      'Only proceed after checking your downloaded copies. Replace cloud revision ' +
+        remote.revision +
+        ' with this device’s project? Cancel keeps both unchanged.'
+    )
+      ? remote.revision
+      : null;
+  }
+
   async function saveToCloud(options) {
     /* DEMO GUARD: demo projects are code-based, non-cloud. */
     if (ns.projectId === 'demo-filled' || ns.projectId === 'demo-empty') {
@@ -1414,25 +1502,21 @@ var MMGR = window.MMGR || {};
       let data = await res.json().catch(function () {
         return {};
       });
-      // Only a deliberate owner save may resolve a divergent copy.
-      if (
-        res.status === 409 &&
-        data &&
-        options?.interactive === true &&
-        data.code === 'stale_revision' &&
-        Number.isSafeInteger(data.revision) &&
-        !cred.team &&
-        (!cred.header || cred.header === 'X-Owner-Code') &&
-        generation === editGeneration &&
-        state === readProjectState() &&
-        window.confirm(
-          'Cloud revision ' +
-            data.revision +
-            ' contains changes this device has not loaded. Saving this copy may replace them. Cancel to compare copies first. Save this device’s version?'
-        )
-      ) {
-        res = await sendSave(Object.assign({}, state, { revision: data.revision }));
-        data = await res.json();
+      if (res.status === 409 && data.code === 'stale_revision') {
+        const decision = await resolveRevision(
+          data,
+          cred,
+          state,
+          generation,
+          options?.interactive === true
+        );
+        if (typeof decision === 'number') {
+          res = await sendSave({ ...state, revision: decision });
+          data = await res.json();
+        } else if (decision?.matched) {
+          res = Response.json(decision);
+          data = decision;
+        }
       }
       // MCP-AGENT-FIRST 2026-11-12 1.6(b): 409 busy means an accept (or another
       // device) wrote between our read and our write. The server re-merged once;
@@ -1481,6 +1565,9 @@ var MMGR = window.MMGR || {};
         return;
       }
       acknowledgeSave(state, data);
+      if (!cred.team && generation === editGeneration && data.revision === state.revision)
+        rememberCloud(state);
+      ns.reportSuccess?.('project-sync');
       const prevSeen = getLastSeen();
       if (data.savedAt) {
         setLastSeen(data.savedAt);
@@ -1739,10 +1826,20 @@ var MMGR = window.MMGR || {};
           keepalive: useKeepalive
         });
       };
-      const res = await sendBody(body);
-      const data = await res.json().catch(function () {
+      let res = await sendBody(body);
+      let data = await res.json().catch(function () {
         return {};
       });
+      if (res.status === 409 && data.code === 'stale_revision') {
+        const decision = await resolveRevision(data, cred, state, generation, false);
+        if (typeof decision === 'number') {
+          res = await sendBody(buildBody({ ...state, revision: decision }));
+          data = await res.json();
+        } else if (decision?.matched) {
+          res = Response.json(decision);
+          data = decision;
+        }
+      }
       // Preserve unsent edits and leave resolution to the project owner.
       if (
         res.status === 409 &&
@@ -1757,6 +1854,7 @@ var MMGR = window.MMGR || {};
         return false;
       }
       if (!res.ok || !data.ok) {
+        ns.reportHandled?.('Cloud save HTTP ' + res.status, 'project-sync');
         if (res.status === 403) {
           if (cred.header === 'X-Owner-Code') {
             clearCode();
@@ -1782,6 +1880,9 @@ var MMGR = window.MMGR || {};
       }
       retryCount = 0;
       acknowledgeSave(state, data);
+      if (!cred.team && generation === editGeneration && data.revision === state.revision)
+        rememberCloud(state);
+      ns.reportSuccess?.('project-sync');
       if (generation !== editGeneration && project === pid()) {
         return Promise.resolve().then(function () {
           return autoSaveToCloud();
@@ -1790,6 +1891,7 @@ var MMGR = window.MMGR || {};
       _settlePush(false, false);
       return true;
     } catch (e) {
+      ns.reportHandled?.('Cloud save connection failed', 'project-sync');
       retryTransientSave(project);
       _settlePush(false, !!activeCredential());
       return false;

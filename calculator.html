@@ -378,7 +378,15 @@
         </div>
       </div>
 
-      <div class="bcp-row">
+      <div class="bcp-field" id="quantity-choice">
+        <label for="quantity-source">How will you measure?</label>
+        <select id="quantity-source">
+          <option value="dimensions">Enter dimensions</option>
+          <option value="rows">Add areas or elements</option>
+          <option value="total">I know the total quantity</option>
+        </select>
+      </div>
+      <div class="bcp-row" id="single-dims">
         <div class="bcp-field"><label for="calc-d1" id="calc-d1-label">Length (m)</label><input type="number" id="calc-d1" min="0" step="any" inputmode="decimal"></div>
         <div class="bcp-field" id="calc-d2-wrap"><label for="calc-d2" id="calc-d2-label">Width / height (m)</label><input type="number" id="calc-d2" min="0" step="any" inputmode="decimal"></div>
         <div class="bcp-field" id="calc-d3-wrap"><label for="calc-d3" id="calc-d3-label">Depth / thickness (mm)</label><input type="number" id="calc-d3" min="0" step="any" inputmode="decimal"></div>
@@ -406,11 +414,11 @@
       <div class="bcp-field bcp-inst" id="calc-quick">
         <span class="bcp-units-label" id="calc-quick-label">Quick total <span class="bcp-hist-note">- one quantity, priced at one rate</span></span>
         <div class="set-row" id="row-measured">
-          <label class="set-txt" for="calc-measured-manual">
+          <label hidden for="calc-measured-manual">
             <span class="set-name">I know the total - let me type it</span>
             <span class="set-hint" id="calc-measured-manual-hint">Type the finished total yourself instead of quantity times rate.</span>
           </label>
-          <label class="tgl"><input type="checkbox" id="calc-measured-manual" data-action="calcInstToggle" role="switch" aria-describedby="calc-measured-manual-hint" aria-controls="row-measured-more" aria-expanded="false"><span class="tsl"></span></label>
+          <label hidden><input type="checkbox" id="calc-measured-manual" data-action="calcInstToggle" role="switch" aria-describedby="calc-measured-manual-hint" aria-controls="row-measured-more" aria-expanded="false"><span class="tsl"></span></label>
           <div class="set-more" id="row-measured-more">
             <div class="set-more-in">
               <div class="set-more-pad">
@@ -553,7 +561,7 @@
           <span class="set-name">Labour only - skip material prices</span>
           <span class="set-hint" id="calc-labour-only-hint">Prices the work only. Materials get their own list.</span>
         </label>
-        <label class="tgl"><input type="checkbox" id="calc-labour-only" role="switch" aria-describedby="calc-labour-only-hint"><span class="tsl"></span></label>
+        <label class="tgl"><input type="checkbox" id="calc-labour-only" checked role="switch" aria-describedby="calc-labour-only-hint"><span class="tsl"></span></label>
       </div>
       <!-- OWNER 2026-11-26: the switch is conditionally inert (an all-in rate,
            a crew-day rate, or a typed material rate all keep material in the
@@ -594,6 +602,15 @@
         <span class="bcp-rates-label">Your rates <span class="bcp-hist-note">- prefilled from the planning-grade model, yours to change</span></span>
         <button type="button" class="btn btn-n btn-s" id="calc-rates-reset" data-action="calcRatesReset">Reset to model</button>
       </div>
+      <div class="bcp-row bcp-row-basis">
+        <div class="bcp-field bcp-basis-pick">
+          <label for="calc-basis">How do you price this work?</label>
+          <select id="calc-basis" data-action="calcBasisPick" aria-label="How do you price this work">
+            <option value="measured">Unit rate</option>
+            <option value="allin">Single quoted rate per unit</option>
+            <option value="days">Crew days - a rate per day</option>
+          </select>
+        </div>
       <div class="bcp-row bcp-row-3" id="calc-rates-row">
         <div class="bcp-field"><label for="calc-rate-mat" id="calc-rate-mat-label">Material rate</label><input type="number" id="calc-rate-mat" min="0" step="any" inputmode="decimal"></div>
         <div class="bcp-field"><label for="calc-rate-lab" id="calc-rate-lab-label">Labor rate</label><input type="number" id="calc-rate-lab" min="0" step="any" inputmode="decimal"></div>
@@ -601,19 +618,7 @@
       </div>
       <p class="bcp-jm-note" id="calc-fx-note" hidden></p>
 
-      <!-- Pricing basis (owner 2026-10-02): a tradesman prices work three ways -
-           measured per unit, ONE combined all-in rate, or the crew days it
-           takes. Everything below the chooser stays hidden until it is chosen,
-           so the common measured path looks exactly as it always has. -->
-      <div class="bcp-row bcp-row-basis">
-        <div class="bcp-field bcp-basis-pick">
-          <label for="calc-basis">How do you price this work?</label>
-          <select id="calc-basis" data-action="calcBasisPick" aria-label="How do you price this work">
-            <option value="measured">Your own split - material rate plus labour rate</option>
-            <option value="allin">Book rate - one combined rate (My MaNaGeR Rate Book 2025 to 2027)</option>
-            <option value="days">Crew days - a rate per day</option>
-          </select>
-        </div>
+        <details><summary>Compare pricing methods</summary>
         <!-- C2 (AUDIT-DIRECTIVE-2026-10-18): the same line priced three ways, on
              screen before the owner chooses, plus the sanity banner that fires
              when two of them are more than 3x apart. Read-only text. -->
@@ -623,6 +628,7 @@
           aria-live="polite"
         ></div>
         <div id="calc-rate-sanity" class="bcp-rate-sanity" role="status" hidden></div>
+        </details>
         <div class="bcp-field bcp-basis-allin" id="calc-allin-wrap" hidden>
           <label for="calc-allin" id="calc-allin-label">All-in rate</label>
           <input type="number" id="calc-allin" min="0" step="any" inputmode="decimal" placeholder="one rate covering the whole job">
@@ -648,14 +654,16 @@
            says where it came from and when it was last checked. -->
       <p class="bcp-note-info" id="calc-book-note" hidden></p>
 
+      <details id="personal-rates"><summary>Save or reuse personal rates</summary>
       <div class="bcp-sheets-bar">
         <label class="bcp-entry">Rate sheet name<input type="text" id="calc-sheet-name" maxlength="40" placeholder="e.g. low-bid, sustain"></label>
         <button type="button" class="btn btn-n btn-s" data-action="calcSheetSave"><svg class="ico" aria-hidden="true"><use href="css/mmgr-icons.svg#i-receipt"></use></svg> Save rate sheet</button>
-        <label class="bcp-entry">Saved rate sheet<select id="calc-sheet-select" data-action="calcSheetPick"></select></label>
+        <label class="bcp-entry">Saved personal rates<select id="calc-sheet-select" data-action="calcSheetPick"></select></label>
         <button type="button" class="btn btn-n btn-s" data-action="calcSheetExport" title="Download your saved rate sheets as a JSON file"><svg class="ico" aria-hidden="true"><use href="css/mmgr-icons.svg#i-download"></use></svg> Export</button>
         <button type="button" class="btn btn-n btn-s" data-action="calcSheetImport" title="Load rate sheets from a My MaNaGeR JSON export"><svg class="ico" aria-hidden="true"><use href="css/mmgr-icons.svg#i-upload"></use></svg> Import</button>
         <input type="file" id="calc-sheet-file" accept="application/json,.json" hidden>
       </div>
+      </details>
       <!-- W8 (owner 2026-09-30) location packs: currency + tax default + an
            optional material-rate index and a benchmark note, per location,
            all on-device (the offline answer to a server-side rate book). -->

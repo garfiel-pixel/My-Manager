@@ -1910,6 +1910,7 @@ body.db-page.dark-mode #rail-backup #drive-auto-interval {
   }
 }
 #field-tools {
+  margin: auto;
   background: var(--card);
   color: var(--text);
   width: min(420px, 94vw);

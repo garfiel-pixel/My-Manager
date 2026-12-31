@@ -83,6 +83,7 @@ const assert = require('node:assert/strict');
       [14, 'Keep local']
     ]);
     assert.equal(result.failed.failed, true);
+    await verifyRecovery(page);
     await page.evaluate(() => document.querySelector('[data-action=openDrw]').click());
     await page.waitForTimeout(500);
     await page.evaluate(() => document.querySelector('.settings-index [data-jump=help]')?.click());
@@ -95,3 +96,55 @@ const assert = require('node:assert/strict');
   console.error(e);
   process.exitCode = 1;
 });
+
+async function verifyRecovery(page) {
+  const recovery = await page.evaluate(async () => {
+    const C = MMGR.Cloud,
+      S = MMGR.State,
+      state = S.getLiveState();
+    const logs = [],
+      bases = [];
+    let remote = { ...state, revision: 15 };
+    MMGR.reportHandled = (_, action) => logs.push(action);
+    window.fetch = async (url, options) => {
+      if (String(url).endsWith('/load')) return Response.json({ ok: true, state: remote });
+      if (!String(url).endsWith('/save')) throw new Error('Unexpected request');
+      const body = JSON.parse(options.body);
+      bases.push(body.baseRevision);
+      if (body.baseRevision !== remote.revision)
+        return Response.json(
+          { code: 'stale_revision', revision: remote.revision },
+          { status: 409 }
+        );
+      remote = { ...body.state, revision: remote.revision + 1 };
+      return Response.json({ ok: true, revision: remote.revision });
+    };
+    const matched = await C.autoSaveToCloud();
+    remote.revision++;
+    state.projectName = 'Edited locally';
+    C._markPendingSync();
+    const rebased = await C.autoSaveToCloud();
+    remote = { ...remote, revision: 18, projectName: 'Changed elsewhere' };
+    state.projectName = 'Only local';
+    C._markPendingSync();
+    await C.autoSaveToCloud();
+    return {
+      matched,
+      rebased,
+      bases,
+      logs,
+      local: state.projectName,
+      cloud: remote.projectName,
+      failed: C._pushState().failed
+    };
+  });
+  assert.deepEqual(recovery, {
+    matched: true,
+    rebased: true,
+    bases: [14, 15, 16, 17],
+    logs: Array(3).fill('project-sync'),
+    local: 'Only local',
+    cloud: 'Changed elsewhere',
+    failed: true
+  });
+}

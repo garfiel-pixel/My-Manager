@@ -1842,3 +1842,7 @@ Refresh project scheduling, weather, settings, launcher, tools and marketing ass
 ## v788
 
 Refresh the automatic feature tour, review and feature forms, backup session hint and theme controls.
+
+## v789
+
+Refresh calculator pricing and input modes, field tools and revision-aware cloud saves.
