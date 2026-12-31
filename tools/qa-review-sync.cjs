@@ -24,7 +24,7 @@ const assert = require('node:assert/strict');
       () => window.MMGR?.Cloud?.autoSaveToCloud && document.querySelector('.panel.active')
     );
     await page.waitForTimeout(1200);
-    await page.evaluate(() => MMGR.Render.showSection('dash'));
+    await page.evaluate(() => window.MMGR.Render.showSection('dash'));
     console.log('nav', page.url());
     await page.reload();
     await page.waitForTimeout(1500);
@@ -33,8 +33,8 @@ const assert = require('node:assert/strict');
       await page.evaluate(() => document.querySelector('.panel.active').id)
     );
     const result = await page.evaluate(async () => {
-      const C = MMGR.Cloud,
-        S = MMGR.State;
+      const C = window.MMGR.Cloud,
+        S = window.MMGR.State;
       C.setCode('test-fixture');
       let rev = 12,
         bodies = [],
@@ -99,23 +99,28 @@ const assert = require('node:assert/strict');
 
 async function verifyRecovery(page) {
   const recovery = await page.evaluate(async () => {
-    const C = MMGR.Cloud,
-      S = MMGR.State,
+    const C = window.MMGR.Cloud,
+      S = window.MMGR.State,
       state = S.getLiveState();
     const logs = [],
       bases = [];
     let remote = { ...state, revision: 15 };
-    MMGR.reportHandled = (_, action) => logs.push(action);
+    window.MMGR.reportHandled = (_, action) => logs.push(action);
     window.fetch = async (url, options) => {
-      if (String(url).endsWith('/load')) return Response.json({ ok: true, state: remote });
-      if (!String(url).endsWith('/save')) throw new Error('Unexpected request');
+      if (String(url).endsWith('/load')) {
+        return Response.json({ ok: true, state: remote });
+      }
+      if (!String(url).endsWith('/save')) {
+        throw new Error('Unexpected request');
+      }
       const body = JSON.parse(options.body);
       bases.push(body.baseRevision);
-      if (body.baseRevision !== remote.revision)
+      if (body.baseRevision !== remote.revision) {
         return Response.json(
           { code: 'stale_revision', revision: remote.revision },
           { status: 409 }
         );
+      }
       remote = { ...body.state, revision: remote.revision + 1 };
       return Response.json({ ok: true, revision: remote.revision });
     };

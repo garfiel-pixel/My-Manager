@@ -1365,34 +1365,40 @@ var MMGR = window.MMGR || {};
       !Number.isSafeInteger(data.revision) ||
       cred.team ||
       (cred.header && cred.header !== 'X-Owner-Code')
-    )
+    ) {
       return null;
+    }
     const remote = await clientLoadState();
     if (
       remote?.revision !== data.revision ||
       pid() !== project ||
       state !== readProjectState() ||
       generation !== editGeneration
-    )
+    ) {
       return null;
+    }
     return remote;
   }
   async function resolveRevision(data, cred, state, generation, interactive) {
     ns.reportHandled?.('Cloud save rejected: stale revision', 'project-sync');
     const project = pid();
     const remote = await checkedRemote(data, cred, state, generation);
-    if (!remote) return null;
+    if (!remote) {
+      return null;
+    }
     const content = contentOf(remote);
-    if (content === contentOf(state))
+    if (content === contentOf(state)) {
       return { matched: true, revision: remote.revision, savedAt: remote.updatedAt, ok: true };
+    }
     const base = acknowledgedContent;
     if (
       base &&
       base.project === project &&
       base.revision === state.revision &&
       base.content === content
-    )
+    ) {
       return remote.revision;
+    }
     return interactive ? reviewSnapshots(state, remote) : null;
   }
   function reviewSnapshots(state, remote) {
@@ -1411,8 +1417,9 @@ var MMGR = window.MMGR || {};
           summary(remote) +
           '. Download both copies for review? No changes will be made yet.'
       )
-    )
+    ) {
       return null;
+    }
     const url = URL.createObjectURL(
       new Blob([JSON.stringify({ device: state, cloud: remote })], { type: 'application/json' })
     );
@@ -1565,8 +1572,9 @@ var MMGR = window.MMGR || {};
         return;
       }
       acknowledgeSave(state, data);
-      if (!cred.team && generation === editGeneration && data.revision === state.revision)
+      if (!cred.team && generation === editGeneration && data.revision === state.revision) {
         rememberCloud(state);
+      }
       ns.reportSuccess?.('project-sync');
       const prevSeen = getLastSeen();
       if (data.savedAt) {
@@ -1880,8 +1888,9 @@ var MMGR = window.MMGR || {};
       }
       retryCount = 0;
       acknowledgeSave(state, data);
-      if (!cred.team && generation === editGeneration && data.revision === state.revision)
+      if (!cred.team && generation === editGeneration && data.revision === state.revision) {
         rememberCloud(state);
+      }
       ns.reportSuccess?.('project-sync');
       if (generation !== editGeneration && project === pid()) {
         return Promise.resolve().then(function () {

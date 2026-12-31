@@ -341,8 +341,9 @@ async function withChrome(fn) {
     // ---------- CALCULATOR PAGE ----------
     await ev(`location.href = ${JSON.stringify(BASE + '/calculator.html')}`);
     await delay(1800);
-    for (let attempt = 0; attempt < 50 && !(await ev('!!window.__calcEngine')); attempt++)
+    for (let attempt = 0; attempt < 50 && !(await ev('!!window.__calcEngine')); attempt++) {
       await delay(200);
+    }
     const booted = await ev(
       `!!document.getElementById('calc-work') && !!document.getElementById('calc-output')`
     );

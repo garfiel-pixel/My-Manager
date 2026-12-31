@@ -3733,7 +3733,9 @@
     const key = $('calc-work').value;
     const row = !!INSTANCE_KINDS[key];
     const special = key === 'custom' || key === 'book';
-    if (special || (!row && mode === 'rows')) mode = 'dimensions';
+    if ((special && mode !== 'total') || (!row && mode === 'rows')) {
+      mode = 'dimensions';
+    }
     const picker = $('quantity-source');
     picker.value = mode;
     picker.options[1].disabled = !row;
@@ -3755,8 +3757,9 @@
       variantFor(key, variant)?.runit ||
       key === 'custom' ||
       key === 'book'
-    )
+    ) {
       return 1;
+    }
     const u = w.q(1, 1, 1).unit;
     return ['m', 'm2', 'm3'].includes(u) ? IMP_ENTRY[u].toEngine : 1;
   }
@@ -4400,8 +4403,9 @@
     );
     const hasMq = isFinite(mqRaw) && mqRaw > 0;
     const modern = st.pricingVersion === 2;
-    if (modern && !isBook && !isCustom && !hasMq && ['rows', 'total'].includes(st.quantitySource))
+    if (modern && !isBook && !isCustom && !hasMq && ['rows', 'total'].includes(st.quantitySource)) {
       return null;
+    }
     // C1: the trade's canonical unit is needed BEFORE any measured quantity is
     // converted, so this block (it depends on nothing else) is hoisted here.
     const canon = (function () {
@@ -4594,8 +4598,9 @@
       !isCustom &&
       !isBook &&
       ((basis === 'days' && !dayBasis) || (basis === 'allin' && !allIn))
-    )
+    ) {
       return null;
+    }
     // D2 - one crew rate per day, never a row per person. A document shows a
     // single labour total, so there is no role list anywhere in this engine.
     // E1/E4 (plan v2 Phase 1): the rate FIELDS carry the money that gets
@@ -11209,6 +11214,9 @@
   // engine every other path uses.
   function stateFromProposal(v) {
     const st = readState();
+    st._allInModel = st.allInModel;
+    st._matModel = st.matModel;
+    st._labModel = st.labModel;
     if (v.work && WORK[v.work]) {
       st.work = v.work;
     }
@@ -13076,7 +13084,9 @@
       }
       setActiveBook(b.id);
       const sel = $('calc-basis');
-      if (sel && sel.value === 'measured' && b.rates[$('calc-work').value]) sel.value = 'allin';
+      if (sel && sel.value === 'measured' && b.rates[$('calc-work').value]) {
+        sel.value = 'allin';
+      }
       sheetMsg(
         'Loaded the ' +
           RATEBOOK_NAME +
@@ -13091,6 +13101,7 @@
     // typed figures are left alone so a user can compare two ways of pricing
     // the same work without retyping; the engine picks the active set.
     calcBasisPick: function () {
+      $('calc-basis').dataset.chosen = '1';
       syncBasis();
       render();
     },
@@ -14429,8 +14440,7 @@
     if (!el) {
       return;
     }
-    // G1: the basis decides whether the split is derived (all-in) or cleared
-    // (measured, days), so the rate fields are refreshed with the new choice.
+    el.dataset.chosen = '1';
     refreshRateFields();
     syncBasis();
     render();
@@ -14577,7 +14587,13 @@
       }
     }
     const scale = pricingVersion === 2 ? entryScale(key, $('calc-variant')?.value, _units) : 1;
-    if (m && scale !== 1) for (const k of ['lab', 'mat', 'allIn']) if (m[k] != null) m[k] *= scale;
+    if (m && scale !== 1) {
+      for (const k of ['lab', 'mat', 'allIn']) {
+        if (m[k] != null) {
+          m[k] *= scale;
+        }
+      }
+    }
     const modelM =
       m && !m.unconvertible && m.mat != null ? String(Math.round(m.mat * 100) / 100) : '';
     const modelL = m && !m.unconvertible && m.lab != null ? String(m.lab) : '';
@@ -15003,9 +15019,6 @@
       wrap.hidden = !sel || sel.value !== 'custom';
     }
   }
-  // True when a material rate is present and differs from the model prefill -
-  // the same rule computeFor uses (matOverride), so the note cannot disagree
-  // with the money.
   function syncLabourNote() {
     const n = $('calc-labour-note');
     if (!n) {
@@ -15026,14 +15039,7 @@
     n.hidden = false;
   }
 
-  // ---- Pricing basis: measured / all-in rate / crew days (owner 2026-10-02)
-  // One chooser drives which inputs are visible. Everything starts hidden, so a
-  // line priced the ordinary measured way looks and behaves exactly as before.
-  //
-  // Changing the chooser does NOT wipe what was typed in the other mode: the
-  // engine decides which figures price the line, and a user comparing two ways
-  // of pricing the same work should not lose the first one. The basis is part
-  // of the snapshot, so a recall restores the same view it was saved in.
+  // Only the selected pricing basis contributes to a new estimate.
   function syncBasis() {
     const key = ($('calc-work') || {}).value || '';
     const sel = $('calc-basis');
@@ -15066,11 +15072,14 @@
     $('personal-rates').hidden = onAllin || onDays;
     $('calc-piece-price').disabled = labour || onAllin;
     $('calc-rate-lab').disabled = onDays || onAllin;
-    for (const id of ['calc-rate-mat', 'calc-rate-eq']) $(id).disabled = labour || onAllin;
+    for (const id of ['calc-rate-mat', 'calc-rate-eq']) {
+      $(id).disabled = labour || onAllin;
+    }
     $('calc-rates-row').hidden = onAllin || (onDays && labour);
     $('calc-rate-lab').parentElement.hidden = onDays || onAllin;
-    for (const id of ['calc-rate-mat', 'calc-rate-eq'])
+    for (const id of ['calc-rate-mat', 'calc-rate-eq']) {
       $(id).parentElement.hidden = labour || onAllin;
+    }
     $('row-labour').hidden = onAllin;
     // The all-in field follows the trade's rate unit and the picked currency,
     // so a per-yd2 trade says "per yd2" and nobody has to guess the money.
@@ -15128,7 +15137,9 @@
   // ---- Owner 2026-10-12 (G1): the headline follows the split -------------
   // See docs/design-audit/CALCULATOR-NOTES.md (G1).
   function syncAllinFromSplit() {
-    if (pricingVersion === 2) return;
+    if (pricingVersion === 2) {
+      return;
+    }
     const sel = $('calc-basis');
     if (sel?.value !== 'allin') {
       return;
@@ -15159,7 +15170,9 @@
   // split on screen always adds up to the figure above it. Leaving a stale
   // split under a new headline would show the user numbers that do not sum.
   function syncSplitFromAllin() {
-    if (pricingVersion === 2) return;
+    if (pricingVersion === 2) {
+      return;
+    }
     const sel = $('calc-basis');
     if (sel?.value !== 'allin') {
       return;
@@ -15182,7 +15195,9 @@
   // ---- Owner 2026-10-12 (G1): the split is a FORM-layer view, not book data --
   // See docs/design-audit/CALCULATOR-NOTES.md (G1).
   function prefillSplitFromAllin() {
-    if (pricingVersion === 2) return;
+    if (pricingVersion === 2) {
+      return;
+    }
     const sel = $('calc-basis');
     const m = $('calc-rate-mat'),
       l = $('calc-rate-lab');
@@ -15334,7 +15349,9 @@
       const ratio = factor(next) / factor(_units);
       for (const id of ['calc-rate-mat', 'calc-rate-lab', 'calc-rate-eq', 'calc-allin']) {
         const el = $(id);
-        if (el.value && el.value !== el.dataset.model) el.value = String(Number(el.value) * ratio);
+        if (el.value && el.value !== el.dataset.model) {
+          el.value = String(Number(el.value) * ratio);
+        }
       }
     }
     // C1: switching the unit system keeps the PHYSICAL quantity in the Quick
@@ -15489,8 +15506,16 @@
           field.dataset.work = $('calc-work').value;
         }
       }
-      if ($('calc-basis').value === 'allin' && !activeBook()?.rates?.[$('calc-work').value])
+      if (
+        activeBook()?.rates?.[$('calc-work').value] &&
+        $('calc-basis').value === 'measured' &&
+        !$('calc-basis').dataset.chosen
+      ) {
+        $('calc-basis').value = 'allin';
+      }
+      if ($('calc-basis').value === 'allin' && !activeBook()?.rates?.[$('calc-work').value]) {
         $('calc-basis').value = 'measured';
+      }
       chooseQuantity('dimensions');
     });
     $('calc-work').addEventListener('change', syncLabels);
@@ -15627,6 +15652,7 @@
     // W2: instance-row editing recomputes the measured total live; the
     // override field drives render() directly.
     $('calc-instances').addEventListener('input', function (e) {
+      chooseQuantity('rows');
       const el = e.target;
       const idx = parseInt(el.getAttribute('data-idx'), 10);
       const field = el.getAttribute('data-field');
@@ -15694,7 +15720,9 @@
     $('calc-measured-qty').addEventListener('input', function (e) {
       const t = e && e.target ? e.target : $('calc-measured-qty');
       if (t && t.dataset) {
-        if (t.value) chooseQuantity('total');
+        if (t.value) {
+          chooseQuantity('total');
+        }
         t.dataset.entry = _units === 'imperial' ? 'imp' : 'eng';
       }
       render();
@@ -17093,6 +17121,7 @@
           return { ok: false, error: 'that work item is not on this page' };
         }
         sel.value = v.work;
+        chooseQuantity('dimensions');
         syncLabels();
       }
       var w = WORK[(sel && sel.value) || ''] || {};
@@ -17186,6 +17215,10 @@
         var noSplit =
           (!bMat || String(bMat.value || '').trim() === '') &&
           (!bLab || String(bLab.value || '').trim() === '');
+        if (bSel && bSel.value === 'allin' && !bRate) {
+          bSel.value = 'measured';
+          syncBasis();
+        }
         if (bSel && bSel.value === 'measured' && bookFilled && noSplit) {
           bSel.value = 'allin';
           if (typeof syncBasis === 'function') {

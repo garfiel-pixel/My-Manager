@@ -1846,3 +1846,7 @@ Refresh the automatic feature tour, review and feature forms, backup session hin
 ## v789
 
 Refresh calculator pricing and input modes, field tools and revision-aware cloud saves.
+
+## v790
+
+Refresh pricing source handling for assistant inputs and document exports.
