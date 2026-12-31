@@ -6128,6 +6128,38 @@ async function withChrome(fn) {
       v5
     );
 
+    const site = await ev(`(function(){
+      const E=__calcEngine;
+      const base={pricingVersion:2,work:'siteprep',units:'imperial',currency:'JMD',country:'NONE',
+        d1:'20',d2:'10',quality:'standard',basis:'measured',rateMat:'100',rateEq:'20',
+        rateLab:'1600',labourOnly:true,daysStr:'2',dayRateStr:'5000'};
+      const calc=props=>E.computeFor({...base,...props});
+      const line=calc({});
+      const labor=r=>E.exportRows(r).find(row=>row[1]==='Labor');
+      return [line.lab,line.mat,line.eq,calc({measuredQty:'200',measuredEntry:'imp'}).sub,
+        calc({basis:'days'}).sub,calc({pricingVersion:1,daysStr:'',dayRateStr:''}).lab,
+        labor(line),labor(calc({basis:'days'}))];
+    })()`);
+    check(
+      'SITE1 imperial labour, known total, crew days and legacy recall',
+      site &&
+        site[0] === 320000 &&
+        site[1] === 0 &&
+        site[2] === 0 &&
+        site[3] === 320000 &&
+        site[4] === 10000 &&
+        Math.abs(site[5] - 29728.9728) < 0.001,
+      site
+    );
+    check(
+      'SITE2 exports name the quantity and unit that produced the price',
+      site &&
+        Number(site[6][3]) === 200 &&
+        site[6][4] === 'sq ft' &&
+        Number(site[7][3]) === 2 &&
+        site[7][4] === 'crew day',
+      site
+    );
     // ---------- PARALLEL-AWARE ASSISTANT (seeded project state) ----------
     // Seed through the served app bundle on project.html (locally-owned gate).
     await ev(`location.href = ${JSON.stringify(BASE + '/app.html')}`);

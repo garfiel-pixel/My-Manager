@@ -4851,6 +4851,7 @@
       qty: qty,
       baseQty: qr.qty,
       unit: qr.unit,
+      displayRateUnit: scale !== 1 ? entryUnitName(qr.unit) : null,
       qtyLabel: qr.qtyLabel,
       matDesc: isBook && bookRow ? bookRow.ref + ' - ' + bookRow.desc : w.matDesc,
       basis: basis || null,
@@ -4862,7 +4863,7 @@
       wasteLbl: w.waste ? w.waste.lbl : null,
       mr,
       lr,
-      eqRate,
+      eqRate: modern && (labourOnly || allIn) ? 0 : eqRate,
       eq,
       onCost,
       onCostPct,
@@ -10242,27 +10243,29 @@
     // C3: items, subtotal BEFORE overhead, overhead, subtotal AFTER, tax, total.
     // The old export printed "Subtotal" after the overhead row while carrying
     // the pre-overhead figure, so a reader adding down was 80,250 short.
+    const pricedUnit = r.displayRateUnit || r.unit;
+    const pricedQty = r.displayRateUnit ? qty * r.rateFactor : qty;
     if (r.allIn) {
       add(
         'Cost',
         ALLIN_ROW_LABEL,
         r.runit ? 'per ' + r.runit : '',
-        num2(qty),
-        r.unit,
+        num2(pricedQty),
+        pricedUnit,
         num2(r.allInRate),
         num2(r.allInCost),
-        r.runit || r.unit
+        r.runit || pricedUnit
       );
     } else {
       add(
         'Cost',
         'Materials',
         r.matExcluded ? 'excluded (labour only)' : r.matDesc || '',
-        num2(qty),
-        r.unit,
-        num2(r.mr),
+        num2(pricedQty),
+        pricedUnit,
+        r.matExcluded ? '' : num2(r.mr),
         num2(r.mat),
-        r.unit
+        pricedUnit
       );
       // MAT-1: the itemised material lines ride the Cost section as their own
       // rows, carrying the same money the card and the printed sheet show, so a
@@ -10283,11 +10286,11 @@
         'Cost',
         'Labor',
         r.dayBasis ? dayBasisNote(r) : '',
-        num2(qty),
-        r.unit,
-        num2(r.lr),
+        num2(r.dayBasis ? r.days : pricedQty),
+        r.dayBasis ? 'crew day' : pricedUnit,
+        num2(r.dayBasis ? r.dayRate : r.lr),
         num2(r.lab),
-        r.unit
+        r.dayBasis ? 'crew day' : pricedUnit
       );
     }
     if (r.onCost > 0) {
@@ -10298,11 +10301,11 @@
         'Cost',
         'Equipment / plant hire',
         '',
-        num2(qty),
-        r.unit,
+        num2(pricedQty),
+        pricedUnit,
         num2(r.eqRate),
         num2(r.eq),
-        r.unit
+        pricedUnit
       );
     }
     add('Cost', 'Subtotal (before overhead and margin)', '', '', '', '', num2(r.sub));
