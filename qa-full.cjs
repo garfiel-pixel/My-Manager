@@ -904,7 +904,14 @@ async function pickPort(start) {
     '21 dirty: shows Saved on this device on fresh profile',
     `(function(){return {val: document.getElementById('dirty-ind').classList.contains('on')};})()`
   );
-  await ev(`MMGR.App.saveProjectFile();`);
+  await check(
+    '21a dirty: background calls cannot export a project',
+    `(function(){var stamp=MMGR.State.getState().lastBackedUpAt;MMGR.App.saveProjectFile();return {val:MMGR.State.getState().lastBackedUpAt===stamp};})()`
+  );
+  await send('Runtime.evaluate', {
+    expression: 'MMGR.App.saveProjectFile()',
+    userGesture: true
+  });
   await delay(400);
   await check(
     '21b dirty: shows Backed up after file backup + watermark set',
