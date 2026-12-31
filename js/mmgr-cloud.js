@@ -1338,7 +1338,7 @@ var MMGR = window.MMGR || {};
   }
 
   // ---- save ---------------------------------------------------------------
-  async function saveToCloud() {
+  async function saveToCloud(options) {
     /* DEMO GUARD: demo projects are code-based, non-cloud. */
     if (ns.projectId === 'demo-filled' || ns.projectId === 'demo-empty') {
       setStatus('Demo projects cannot be saved to the cloud.', 'warn');
@@ -1414,6 +1414,7 @@ var MMGR = window.MMGR || {};
       if (
         res.status === 409 &&
         data &&
+        options?.interactive === true &&
         data.code === 'stale_revision' &&
         Number.isSafeInteger(data.revision) &&
         !cred.team &&

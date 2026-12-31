@@ -211,6 +211,10 @@ async function ev(expr) {
   );
 
   // ---- 5. Import refreshes every task-consuming surface -------------------
+  // This fixture counts every dated task, including dates outside the default lookahead.
+  await ev(
+    `MMGR.State.updateState(function(s){s.ui=s.ui||{};s.ui.ganttWindow='all';});MMGR.Render.renderGantt();`
+  );
   const imp = await ev(`(async function(){
     var st0 = MMGR.State.getState();
     var before = st0.tasks.length;

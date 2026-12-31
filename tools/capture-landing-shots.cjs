@@ -315,6 +315,47 @@ function seedState() {
         affectedTaskIds: [fixtureTasks[2].id]
       }
     ];
+    s.raci = {
+      tasks: ['Site handover', 'Shop drawings', 'Access inspection', 'Final sign-off'].map(
+        (name, id) => ({ id: 't' + id, name })
+      ),
+      persons: ['Project lead', 'Engineer', 'Contractor', 'Client'].map((name, id) => ({
+        id: 'p' + id,
+        name
+      })),
+      matrix: {}
+    };
+    ['ACRI', 'CARI', 'IARC', 'RCIA'].forEach((roles, i) =>
+      Array.from(roles).forEach((role, j) => {
+        s.raci.matrix['t' + i + '_p' + j] = role;
+      })
+    );
+    s.logEntries = [
+      'Approve revised site access',
+      'Release joinery drawings',
+      'Confirm handover inspection'
+    ].map((decision, i) => ({
+      date: '2027-02-0' + (i + 1),
+      decision,
+      by: 'Project lead',
+      actionItems: ['Notify delivery crews', 'Issue for fabrication', 'Invite client'][i]
+    }));
+    s.goNoGo = [
+      {
+        id: 'g1',
+        projectName: v.projectName,
+        categories: ['Capacity', 'Delivery', 'Commercial terms'].map((label, i) => ({
+          label,
+          weight: [40, 30, 30][i],
+          criteria: [
+            {
+              label: ['Crew availability', 'Lead times', 'Payment schedule'][i],
+              stars: [5, 4, 4][i]
+            }
+          ]
+        }))
+      }
+    ];
     s.meetings = ['Site coordination', 'Access and deliveries', 'Subcontractor review'].map(
       (title, i) => ({
         id: 'review-' + i,
@@ -342,8 +383,6 @@ function seedState() {
     s.lastBackedUpAt = frozen;
     s.updatedAt = frozen;
     s.kanban = Object.assign({}, s.kanban, { swimlane: 'none' });
-    // The "Core Mode is on" onboarding callout is a first-run prompt, not
-    // part of the product tour capture.
     s.packsCalloutDismissed = true;
     return s;
   };
@@ -523,9 +562,9 @@ async function captureFeatures(page, variant) {
     'meet',
     'raci',
     'bud',
-    'proc',
+    'stk',
     'dash',
-    'plan',
+
     'kan',
     'risk',
     'wbs',
@@ -543,7 +582,15 @@ async function captureFeatures(page, variant) {
       await delay(400);
     }
     await waitNoToast(page);
-    const target = page.locator(panel === 'meet' ? '#meeting-history-body' : '#panel-' + panel);
+    if (panel === 'dash') {
+      await page
+        .locator('#weather-log-card')
+        .screenshot({ path: path.join(OUT, variant + '-detail-weather.png') });
+    }
+    const target = page.locator(
+      { meet: '#meeting-history-body', stk: '#gonogo-body', log: '#log-body' }[panel] ||
+        '#panel-' + panel
+    );
     const box = await target.boundingBox();
     if (box && box.width && box.height) {
       await target.screenshot({

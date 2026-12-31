@@ -29097,7 +29097,7 @@ body.db-page.dark-mode[data-skin] {
       color-mix(in srgb, var(--skin-bright) 8%, var(--skin-night)),
       var(--skin-night) 65%
     )
-    fixed;
+    fixed var(--skin-night);
 }
 body.db-page .db-new-project,
 body.db-page .first-project {

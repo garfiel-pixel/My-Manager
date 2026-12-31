@@ -7347,7 +7347,7 @@ window.MMGR = MMGR;
     cloudSave: () => {
       const C = window.MMGR.Cloud;
       if (C && C.saveToCloud) {
-        C.saveToCloud();
+        C.saveToCloud({ interactive: true });
       }
     },
     cloudLoad: () => {

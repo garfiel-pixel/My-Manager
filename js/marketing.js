@@ -2357,8 +2357,10 @@ function paintSurveyRibbon(field, time) {
     index = (index + delta + cards.length) % cards.length;
     var card = cards[index];
     if (host.firstElementChild) {
+      host.firstElementChild.setAttribute('role', 'listitem');
       pool.appendChild(host.firstElementChild);
     }
+    card.removeAttribute('role');
     host.appendChild(card);
     card.classList.toggle('bento-in', !reduce && !perf);
     bento.querySelector('.feature-nav span').textContent = index + 1 + ' / ' + cards.length;

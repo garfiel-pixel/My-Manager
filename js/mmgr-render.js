@@ -4779,7 +4779,7 @@ var MMGR = window.MMGR || {};
       );
     }
     lines.push('Use Work breakdown to adjust dependencies and duration.');
-    return lines.map(line => U.escapeHtml(String(line))).join('<br>');
+    return lines.join('\n');
   }
   function previewSchedule(d, start, end) {
     if (start === d.lastStart) {
@@ -4855,15 +4855,18 @@ var MMGR = window.MMGR || {};
     const tip = $('gantt-tip');
     if (tip) {
       tip.classList.add('vis');
-      tip.innerHTML =
-        '<strong>' +
-        U.escapeHtml(task.name) +
-        '</strong><br>Start: ' +
-        U.escapeHtml(U.fmtDate(newStart)) +
-        (d.impact ? '<br>' + d.impact : '') +
-        (constrained
-          ? '<br><span style="color:var(--danger)">Constrained by predecessor / chart start</span>'
-          : '');
+      const heading = document.createElement('strong');
+      heading.textContent = task.name;
+      tip.replaceChildren(heading, document.createElement('br'), 'Start: ' + U.fmtDate(newStart));
+      if (d.impact) {
+        d.impact.split('\n').forEach(line => tip.append(document.createElement('br'), line));
+      }
+      if (constrained) {
+        const warning = document.createElement('span');
+        warning.style.color = 'var(--danger)';
+        warning.textContent = 'Constrained by predecessor / chart start';
+        tip.append(document.createElement('br'), warning);
+      }
       positionGanttTip(e);
     }
     redrawGanttArrows();

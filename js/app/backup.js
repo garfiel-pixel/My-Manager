@@ -254,7 +254,7 @@ var MMGR = window.MMGR || {};
     if (cloudLinked()) {
       clearTimeout(_cloudAutoTimer);
       _cloudAutoTimer = null;
-      C.saveToCloud();
+      C.saveToCloud({ interactive: true });
     } else {
       // OWNER 2026-09-20 (no-op fix + CI phase1 C4c contract): "Backup to
       // cloud" on a device with no credential must DO something. Create

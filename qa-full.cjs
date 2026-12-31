@@ -389,6 +389,10 @@ async function pickPort(start) {
     return {val: ok, results: results, phaseLeak: phaseLeak};
   })()`
   );
+  // This fixture counts every dated task, including dates outside the default lookahead.
+  await ev(
+    `MMGR.State.updateState(function(s){s.ui=s.ui||{};s.ui.ganttWindow='all';});MMGR.Render.renderGantt();`
+  );
   await check(
     '11h import: wiCommit refreshes Kanban + Dash; phases stay off the board',
     `(function(){
