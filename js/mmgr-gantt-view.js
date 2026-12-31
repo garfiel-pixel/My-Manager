@@ -331,6 +331,26 @@ var MMGR = window.MMGR || {};
      later) for ninety days; a { from, to } pair is the owner's custom
      window. An unusable custom pair falls back to the whole project
      rather than drawing a zero-width chart. ---- */
+  function windowRows(rows, spans, win) {
+    var result = [];
+    var heading = null;
+    rows.forEach(function (entry) {
+      if (entry.row.isGroupHeader) {
+        heading = entry;
+        return;
+      }
+      var span = spans[entry.row.id];
+      if (!span || span.start > win.to || span.end < win.from) {
+        return;
+      }
+      if (heading) {
+        result.push(heading);
+        heading = null;
+      }
+      result.push(entry);
+    });
+    return result;
+  }
   function resolveWindow(opt, min, max, today) {
     if (/^next(14|30|60|90)$/.test(opt)) {
       var days = Number(opt.slice(4));
@@ -387,15 +407,6 @@ var MMGR = window.MMGR || {};
     var win = resolveWindow(o.window, min, max, today);
     var anchor = win.from;
     var visibleDays = daysBetween(win.from, win.to) + 1;
-    // The interactive window sets magnification. Keep adjacent dates reachable.
-    if (o.pan && /^next/.test(win.mode)) {
-      if (min < win.from) {
-        win.from = min;
-      }
-      if (max > win.to) {
-        win.to = max;
-      }
-    }
     var totalDays = daysBetween(win.from, win.to) + 1;
     if (totalDays < 1) {
       totalDays = 1;
@@ -476,6 +487,9 @@ var MMGR = window.MMGR || {};
       }
     }
 
+    if (o.limitRows && /^next/.test(win.mode)) {
+      rows = windowRows(rows, spans, win);
+    }
     // ---- geometry pass (same 26px rows + 7px phase gaps the painters
     // use), so the 'near' policy measures row distance exactly as the
     // drawing does.

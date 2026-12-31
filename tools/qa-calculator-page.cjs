@@ -341,11 +341,23 @@ async function withChrome(fn) {
     // ---------- CALCULATOR PAGE ----------
     await ev(`location.href = ${JSON.stringify(BASE + '/calculator.html')}`);
     await delay(1800);
+    for (let attempt = 0; attempt < 50 && !(await ev('!!window.__calcEngine')); attempt++) {
+      await delay(200);
+    }
     const booted = await ev(
       `!!document.getElementById('calc-work') && !!document.getElementById('calc-output')`
     );
     check('C0 calculator page boots with form + output', !!booted, booted);
 
+    // The legacy material-inclusive fixtures explicitly opt in.
+    const includeMaterials = () =>
+      ev(`(function(){
+      const toggle=document.getElementById('calc-labour-only');
+      if(toggle?.checked)toggle.click();
+      const sel=document.getElementById('calc-basis');
+      sel.value='measured';sel.dispatchEvent(new Event('change',{bubbles:true}));
+    })()`);
+    await includeMaterials();
     // C1+C2: slab 10x8x150mm, JMD, Jamaica 15% - exact quantities + money math.
     // C2 re-baseline: the app now refuses to charge a US-dollar model as JMD with
     // no exchange rate. Seed the disclosed starting rate first (the real user
@@ -1007,14 +1019,14 @@ async function withChrome(fn) {
     })()`);
     check(
       'IN3 waste/quality/rates still apply on measured quantity (premium + 30/m2)',
-      in3 &&
-        Math.abs(in3.mat - 30 * 62.4 * 1.35) < 0.01 &&
-        Math.abs(in3.lab - 28 * 62.4 * 1.35) < 0.01,
+      in3 && Math.abs(in3.mat - 30 * 62.4 * 1.35) < 0.01 && Math.abs(in3.lab - 28 * 62.4) < 0.01,
       in3
     );
     const in4 = await ev(`(function(){
       document.getElementById('calc-work').value = 'blockwall';
       document.getElementById('calc-work').dispatchEvent(new Event('change', { bubbles: true }));
+      document.getElementById('quantity-source').value='rows';
+      document.getElementById('quantity-source').dispatchEvent(new Event('change'));
       var vis = !document.getElementById('calc-instances').hidden;
       var rows = document.querySelectorAll('#calc-inst-rows .bcp-inst-row').length;
       document.getElementById('calc-work').value = 'rebar';
@@ -2058,6 +2070,7 @@ async function withChrome(fn) {
     // Rate freedom (owner 2026-10-01, 'ensure there is freedom for a user to
     // put their own rate'): a typed rate ALWAYS wins over the model, rides
     // every export and recall path, and a saved sheet restores it exactly.
+    await includeMaterials();
     const rf1 = await ev(`(function(){
       localStorage.removeItem('mmgr_calc_boq');
       document.getElementById('calc-work').value = 'slab';
@@ -2502,6 +2515,7 @@ async function withChrome(fn) {
         fx1.chip.indexOf('as of') > -1,
       fx1
     );
+    await includeMaterials();
     const fx2 = await ev(`(function(){
       var c = document.getElementById('calc-currency');
       var work = document.getElementById('calc-work');
@@ -2711,8 +2725,8 @@ async function withChrome(fn) {
       return { mat: r ? Math.round(r.mat) : null, lab: r ? Math.round(r.lab) : null, inOut: out.indexOf('1,260') > -1 };
     })()`);
     check(
-      "LM2 labour-only with a typed material rate: the user's own materials still price (12.6x100=1260)",
-      lm2 && lm2.mat === 1260 && lm2.lab === 1071 && lm2.inOut,
+      'LM2 labour-only with a typed material rate: typed materials remain excluded',
+      lm2 && lm2.mat === 0 && lm2.lab === 1071 && !lm2.inOut,
       lm2
     );
 
@@ -2756,9 +2770,9 @@ async function withChrome(fn) {
                csvNoSplit: csv.indexOf('"Materials"') === -1 && csv.indexOf('"Labor"') === -1 };
     })()`);
     check(
-      'AB1 all-in prices the whole line, KEEPS the split visible under the headline (owner 2026-10-12 G1), and the output + CSV still print ONE combined row (D3 unchanged)',
+      'AB1 all-in prices the whole line, hides the inactive split, and the output + CSV still print ONE combined row (D3 unchanged)',
       ab1 &&
-        ab1.ratesShown &&
+        !ab1.ratesShown &&
         ab1.verifiedShown &&
         ab1.allIn &&
         ab1.mat === 0 &&
@@ -2812,11 +2826,11 @@ async function withChrome(fn) {
         { _matModel: document.getElementById('calc-rate-mat').dataset.model,
           _labModel: document.getElementById('calc-rate-lab').dataset.model }));
       var out = document.getElementById('calc-output').textContent;
-      return { allIn: r.allIn, mat: Math.round(r.mat), lab: Math.round(r.lab), backToSplit: out.indexOf('Materials') > -1 };
+      return { empty: r===null, backToSplit: out.indexOf('Materials') > -1 };
     })()`);
     check(
-      'AB4 clearing the all-in field falls back to the split rates (320/720)',
-      ab4 && ab4.allIn === false && ab4.mat === 320 && ab4.lab === 720 && ab4.backToSplit,
+      'AB4 clearing the all-in field leaves the quote incomplete',
+      ab4 && ab4.empty && !ab4.backToSplit,
       ab4
     );
     const ab5 = await ev(`(function(){
@@ -2899,6 +2913,7 @@ async function withChrome(fn) {
       // the app never puts one there by itself).
       try { localStorage.removeItem('mmgr_calc_fx'); } catch (e) {}
       var t = E.loadFx();
+      E.setActiveBook(JSON.parse(localStorage.mmgr_calc_books).find(b=>b.name===E.bookPayload().books[0].name).id);
       out.fxKeys = Object.keys(t);
       out.seededFlag = !!(t.JMD && t.JMD.seeded);
       // 2. JMD + Jamaica are what a NEW job opens on.
@@ -2911,6 +2926,10 @@ async function withChrome(fn) {
       // 3. A book-covered trade: the all-in field fills from the book itself.
       var w = document.getElementById('calc-work');
       w.value = 'blockwall'; w.dispatchEvent(new Event('change',{bubbles:true}));
+      document.getElementById('calc-basis').value='allin';
+      document.getElementById('calc-basis').dispatchEvent(new Event('change',{bubbles:true}));
+      document.getElementById('calc-variant').value='8in-ff';
+      document.getElementById('calc-variant').dispatchEvent(new Event('change',{bubbles:true}));
       out.allinFilled = document.getElementById('calc-allin').value !== '';
       // 4. It prices in JAMAIC dollars with no USD banner over it.
       document.getElementById('calc-d1').value = '10';
@@ -3036,8 +3055,8 @@ async function withChrome(fn) {
       });
     })()`);
     check(
-      'AB9 the all-in headline carries a VISIBLE split that sums to it exactly and is still book-noted (G1)',
-      ab9 && ab9.shown && ab9.sums && ab9.allIn > 0 && ab9.noteOn,
+      'AB9 the all-in headline hides inactive split inputs and is still book-noted (G1)',
+      ab9 && !ab9.shown && ab9.allIn > 0 && ab9.noteOn,
       ab9
     );
     const ab10 = await ev(`(function(){
@@ -3066,8 +3085,8 @@ async function withChrome(fn) {
       });
     })()`);
     check(
-      'AB10 editing either side moves the all-in headline with it; a typed headline re-derives the split (G1)',
-      ab10 && ab10.followed && ab10.noteDropped && ab10.rederived,
+      'AB10 editing inactive rates leaves the quoted rate independent',
+      ab10 && !ab10.followed && !ab10.rederived,
       ab10
     );
 
@@ -3160,13 +3179,13 @@ async function withChrome(fn) {
       cases.forEach(function(v){
         var st = Object.assign({}, base, { daysStr: v });
         var r = E.computeFor(st);
-        if (!r || r.dayBasis || isNaN(r.total) || r.total !== 1040) bad.push(v + '=' + (r ? r.total : 'null'));
+        if (r !== null) bad.push(v + '=' + (r ? r.total : 'null'));
       });
       var halfRate = E.computeFor(Object.assign({}, base, { dayRateStr: '' }));
-      return { okLab: Math.round(on.lab) === 800, bad: bad, halfRateFalls: halfRate.dayBasis === false && halfRate.total === 1040 };
+      return { okLab: Math.round(on.lab) === 800, bad: bad, halfRateFalls: halfRate===null };
     })()`);
     check(
-      'DB3 blank / zero / negative / non-numeric / absurd days all fall back safely - never NaN into a total',
+      'DB3 blank / zero / negative / non-numeric / absurd days leave the quote incomplete - never NaN into a total',
       db3 && db3.okLab && db3.bad.length === 0 && db3.halfRateFalls,
       db3
     );
@@ -3254,15 +3273,16 @@ async function withChrome(fn) {
       'DB7 a custom finish percent is signed (+20 raises, -10 lowers), clamps at zero, and junk falls back to standard',
       db7 &&
         Math.abs(db7.upMat - db7.stdMat * 1.2) < 1 &&
-        Math.abs(db7.upLab - db7.stdLab * 1.2) < 1 &&
+        Math.abs(db7.upLab - db7.stdLab) < 1 &&
         Math.abs(db7.downMat - db7.stdMat * 0.9) < 1 &&
-        Math.abs(db7.downLab - db7.stdLab * 0.9) < 1 &&
+        Math.abs(db7.downLab - db7.stdLab) < 1 &&
         db7.zeroMat === 0 &&
-        db7.zeroLab === 0 &&
+        db7.zeroLab === db7.stdLab &&
         Math.abs(db7.junkMat - db7.stdMat) < 1 &&
         Math.abs(db7.junkLab - db7.stdLab) < 1,
       db7
     );
+    await includeMaterials();
     const db8 = await ev(`(function(){
       var w = document.getElementById('calc-work');
       w.value = 'blockwall'; w.dispatchEvent(new Event('change',{bubbles:true}));
@@ -3341,13 +3361,13 @@ async function withChrome(fn) {
       'DB9 the labour-only note names the inactive reason per case and disappears when the switch is off',
       db9 &&
         db9.measured.shown &&
-        /Material prices are excluded/i.test(db9.measured.txt) &&
+        /materials and plant excluded/i.test(db9.measured.txt) &&
         db9.allin.shown &&
-        /all-in rate/i.test(db9.allin.txt) &&
+        /quoted rate/i.test(db9.allin.txt) &&
         db9.days.shown &&
-        /crew-day rate/i.test(db9.days.txt) &&
+        /materials and plant excluded/i.test(db9.days.txt) &&
         db9.typedMat.shown &&
-        /material rate still prices/i.test(db9.typedMat.txt) &&
+        /materials and plant excluded/i.test(db9.typedMat.txt) &&
         !db9.off.shown,
       db9
     );
@@ -3946,9 +3966,13 @@ async function withChrome(fn) {
         if (window.__WU_SAVED_WORK === undefined) window.__WU_SAVED_WORK = w.value;
         w.value = 'welding';
         w.dispatchEvent(new Event('change',{bubbles:true}));
+        document.getElementById('calc-basis').value='measured';
+        document.getElementById('calc-basis').dispatchEvent(new Event('change',{bubbles:true}));
         var v = document.getElementById('calc-variant');
         v.selectedIndex = 0;
         v.dispatchEvent(new Event('change',{bubbles:true}));
+        document.getElementById('calc-rate-lab').value='3';
+        document.getElementById('calc-rate-mat').value='50';
         var d1 = document.getElementById('calc-d1');
         d1.value = '100';
         d1.dispatchEvent(new Event('input',{bubbles:true}));
@@ -3976,12 +4000,12 @@ async function withChrome(fn) {
     const wuNum = x => (x && x.sub ? parseFloat(String(x.sub).replace(/,/g, '')) : NaN);
     log('WU-DUMP ' + JSON.stringify({ metric: wuM, imperial: wuI }));
     check(
-      'WU2 metric: 100 in prices the book per-inch rate (materials J$5,000, subtotal J$5,300 with the book labour)',
+      'WU2 metric: 100 in prices the book per-inch rate (materials J$5,000, subtotal J$5,300 with explicit labour at 3 per inch)',
       wuM &&
         wuM.sub === '5,300' &&
         wuM.raw.indexOf('5,000') > -1 &&
         wuM.allin === wuI.allin &&
-        parseFloat(wuM.allin) > 0 &&
+        wuM.allin === '' &&
         /100 in/.test(wuM.label),
       wuM
     );
@@ -5232,6 +5256,7 @@ async function withChrome(fn) {
     );
 
     // R2: a typed material rate changes the total and is annotated.
+    await includeMaterials();
     const r2 = await ev(`(function(){
       document.getElementById('calc-d1').value='10'; document.getElementById('calc-d2').value='8'; document.getElementById('calc-d3').value='150';
       document.getElementById('calc-d1').dispatchEvent(new Event('input',{bubbles:true}));
@@ -6104,6 +6129,38 @@ async function withChrome(fn) {
       v5
     );
 
+    const site = await ev(`(function(){
+      const E=__calcEngine;
+      const base={pricingVersion:2,work:'siteprep',units:'imperial',currency:'JMD',country:'NONE',
+        d1:'20',d2:'10',quality:'standard',basis:'measured',rateMat:'100',rateEq:'20',
+        rateLab:'1600',labourOnly:true,daysStr:'2',dayRateStr:'5000'};
+      const calc=props=>E.computeFor({...base,...props});
+      const line=calc({});
+      const labor=r=>E.exportRows(r).find(row=>row[1]==='Labor');
+      return [line.lab,line.mat,line.eq,calc({measuredQty:'200',measuredEntry:'imp'}).sub,
+        calc({basis:'days'}).sub,calc({pricingVersion:1,daysStr:'',dayRateStr:''}).lab,
+        labor(line),labor(calc({basis:'days'}))];
+    })()`);
+    check(
+      'SITE1 imperial labour, known total, crew days and legacy recall',
+      site &&
+        site[0] === 320000 &&
+        site[1] === 0 &&
+        site[2] === 0 &&
+        site[3] === 320000 &&
+        site[4] === 10000 &&
+        Math.abs(site[5] - 29728.9728) < 0.001,
+      site
+    );
+    check(
+      'SITE2 exports name the quantity and unit that produced the price',
+      site &&
+        Number(site[6][3]) === 200 &&
+        site[6][4] === 'sq ft' &&
+        Number(site[7][3]) === 2 &&
+        site[7][4] === 'crew day',
+      site
+    );
     // ---------- PARALLEL-AWARE ASSISTANT (seeded project state) ----------
     // Seed through the served app bundle on project.html (locally-owned gate).
     await ev(`location.href = ${JSON.stringify(BASE + '/app.html')}`);

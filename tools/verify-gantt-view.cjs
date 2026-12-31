@@ -537,6 +537,21 @@ eq(
 );
 eq('a 117-day plan gets week ticks', V_GATES.scale.unit, 'week');
 eq('totalDays matches the window', V_GATES.scale.totalDays, 117);
+for (const days of [14, 30, 60, 90]) {
+  const v = GV.build(STATE, { today: TODAY, window: 'next' + days, limitRows: true });
+  eq('Lookahead grid matches ' + days + ' days', v.scale.totalDays, days);
+  const shown = v.rows.filter(entry => !entry.row.isGroupHeader);
+  ok(
+    'Only overlapping tasks in ' + days + ' days',
+    shown.length > 0 &&
+      shown.every(entry => {
+        const span = v.spans[entry.row.id];
+        return span.start <= v.scale.to && span.end >= v.scale.from;
+      }),
+    shown.length
+  );
+}
+
 {
   const v = GV.build(STATE, { today: TODAY, window: 'next90' });
   eq(

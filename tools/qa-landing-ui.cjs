@@ -773,19 +773,14 @@ async function newPage(browser, opts) {
       let last = [];
       for (let i = 0; i < 60; i++) {
         last = read();
-        if (last.length === 4 && last.every(s => parseFloat(s.opacity) >= 0.95)) {
+        if (last.length === 1 && last.every(s => parseFloat(s.opacity) >= 0.95)) {
           return last;
         }
         await wait(100);
       }
       return last;
     });
-    check(
-      'L-03',
-      'all four bento slots hold a card after a swap',
-      slots.length === 4,
-      slots.length
-    );
+    check('L-03', 'a single feature appears after a swap', slots.length === 1, slots.length);
     check(
       'L-04',
       'no bento card is left transparent (the tile never becomes a hole)',

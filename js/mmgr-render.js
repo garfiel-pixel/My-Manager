@@ -2178,8 +2178,8 @@ var MMGR = window.MMGR || {};
     const bkSi = $('bk-signin');
     if (bkSi) {
       const G = window.MMGR && window.MMGR.GoogleAuth;
-      const signedIn = !!(G && G.isSignedIn && G.isSignedIn());
-      bkSi.hidden = linked || signedIn;
+      const signedIn = !!G?.getUser?.();
+      bkSi.hidden = linked || signedIn || !navigator.onLine || bkSi.dataset.session !== 'guest';
     }
     // Google Drive backup watermark (post-release backup audit): written only
     // after backupToDrive() confirmed a file id from Google, so it is a
@@ -2971,16 +2971,12 @@ var MMGR = window.MMGR || {};
     const visibleTasks = [];
     const phaseStack = []; // open phase ancestors: { indent, id }
     for (const t of tasks) {
-      const indent = t.indent !== undefined ? t.indent : t.level || 0;
+      const indent = Math.max(Number(t.indent) || 0, Number(t.level) || 0);
       while (phaseStack.length && phaseStack[phaseStack.length - 1].indent >= indent) {
         phaseStack.pop();
       }
-      const hidden = phaseStack.some(p => collapsedIds.has(p.id));
-      // A row counts as a phase container when it is a phase OR a top-level
-      // task (level 0), matching the row template's `isPhase || level === 0`.
-      if (t.isPhase || (t.level || 0) === 0) {
-        phaseStack.push({ indent: indent, id: t.id });
-      }
+      const hidden = phaseStack.some(p => collapsedIds.has(String(p.id)));
+      phaseStack.push({ indent, id: t.id });
       if (!hidden) {
         visibleTasks.push(t);
       }
@@ -3351,7 +3347,7 @@ var MMGR = window.MMGR || {};
       tidy: flagOn('ganttTidy') && ui.ganttTidy === true,
       groupBy: groupBy,
       window: winOpt,
-      pan: true,
+      limitRows: true,
       today: U.todayStr()
     });
   }
@@ -4760,16 +4756,43 @@ var MMGR = window.MMGR || {};
     }
     d.preview = [];
   }
+  function describeMove(d, changes, end) {
+    const state = S();
+    const affected = changes.filter(c => String(c.id) !== String(d.taskId));
+    const names = new Map(state.tasks.map(t => [String(t.id), t.name]));
+    const lines = ['Finish ' + end, affected.length + ' other schedule changes'];
+    let finish = end;
+    for (const c of affected) {
+      if (c.toEnd > finish) {
+        finish = c.toEnd;
+      }
+    }
+    for (const c of affected.slice(0, 3)) {
+      lines.push((names.get(String(c.id)) || c.id) + ': ' + c.fromStart + ' → ' + c.toStart);
+    }
+    if (state.projectDeadline) {
+      const late = U.daysBetween(state.projectDeadline, finish);
+      lines.push(
+        late > 0
+          ? late + ' days beyond deadline ' + state.projectDeadline
+          : 'Within deadline ' + state.projectDeadline
+      );
+    }
+    lines.push('Use Work breakdown to adjust dependencies and duration.');
+    return lines.join('\n');
+  }
   function previewSchedule(d, start, end) {
     if (start === d.lastStart) {
       return;
     }
     d.lastStart = start;
+    d.impact = '';
     clearSchedulePreview(d);
     if (start === d.origStartDate || !ns.Schedule?.previewMove) {
       return;
     }
     const changes = ns.Schedule.previewMove(d.taskId, start, end);
+    d.impact = describeMove(d, changes, end);
     const bars = new Map();
     $('gantt-chart')
       .querySelectorAll('.gb,.gb-milestone')
@@ -4832,14 +4855,18 @@ var MMGR = window.MMGR || {};
     const tip = $('gantt-tip');
     if (tip) {
       tip.classList.add('vis');
-      tip.innerHTML =
-        '<strong>' +
-        U.escapeHtml(task.name) +
-        '</strong><br>Start: ' +
-        U.escapeHtml(U.fmtDate(newStart)) +
-        (constrained
-          ? '<br><span style="color:var(--danger)">Constrained by predecessor / chart start</span>'
-          : '');
+      const heading = document.createElement('strong');
+      heading.textContent = task.name;
+      tip.replaceChildren(heading, document.createElement('br'), 'Start: ' + U.fmtDate(newStart));
+      if (d.impact) {
+        d.impact.split('\n').forEach(line => tip.append(document.createElement('br'), line));
+      }
+      if (constrained) {
+        const warning = document.createElement('span');
+        warning.style.color = 'var(--danger)';
+        warning.textContent = 'Constrained by predecessor / chart start';
+        tip.append(document.createElement('br'), warning);
+      }
       positionGanttTip(e);
     }
     redrawGanttArrows();
@@ -4923,6 +4950,7 @@ var MMGR = window.MMGR || {};
     });
     if (successors.length && ns.Schedule && ns.Schedule.cascade) {
       ns.Schedule.cascade(undefined, {
+        draggedId: d.taskId,
         threshold: 5,
         skipUndo: true,
         quiet: true,
@@ -4935,12 +4963,26 @@ var MMGR = window.MMGR || {};
     // UI-WAVE G: the board carries the dates too; a drag that skipped it left
     // Kanban stale until the next unrelated render.
     ns.Render.renderKanban();
+    reportGanttMove(d.taskId, newStart, successors.length);
+  }
+
+  function reportGanttMove(taskId, newStart, linked) {
     if (ns.App && ns.App.showToast) {
+      const actual = S().tasks.find(row => row.id === taskId)?.startDate;
+      if (actual !== newStart) {
+        ns.App.showToast(
+          'Schedule constraints kept the start at ' +
+            actual +
+            '. Review predecessors in Work breakdown.',
+          'warn'
+        );
+        return;
+      }
       ns.App.showToast(
         'Task moved to start ' +
           newStart +
           '.' +
-          (successors.length ? ' Successors rescheduled.' : ''),
+          (linked ? ' Check linked tasks in Work breakdown.' : ''),
         'ok'
       );
     }

@@ -242,6 +242,11 @@ function absolutizeChrome(p) {
         localStorage.removeItem('mmgr_calc_wstamps');
       } catch (e) {}
       const work = document.getElementById('calc-work');
+      // Include materials for this combined-cost sweep. Welding has a zero labour model.
+      const labour = document.getElementById('calc-labour-only');
+      if (labour.checked) {
+        labour.click();
+      }
       work.value = trade;
       work.dispatchEvent(new Event('change', { bubbles: true }));
       await new Promise(res => requestAnimationFrame(() => requestAnimationFrame(res)));

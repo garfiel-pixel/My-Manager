@@ -159,12 +159,14 @@
         </div>
         <button type="button" aria-label="Next view" data-step="1">&#8594;</button>
       </div>
-      <div class="tour-views" tabindex="0" role="region" aria-label="Project views. Scroll horizontally to see each screen.">
-        <img loading="lazy" decoding="async" src="images/workspace-gantt.webp" data-jm-src="images/workspace-gantt-jm.webp" width="1440" height="925" alt="Gantt schedule with phase gates and dependencies." draggable="false">
-        <img loading="lazy" decoding="async" src="images/workspace-kan.webp" data-jm-src="images/workspace-kan-jm.webp" width="1440" height="925" alt="Task board showing work by status." draggable="false">
-        <img loading="lazy" decoding="async" src="images/workspace-risk.webp" data-jm-src="images/workspace-risk-jm.webp" width="1440" height="925" alt="Probability and impact matrix with mitigation plans for four risks" draggable="false">
-        <img loading="lazy" decoding="async" src="images/workspace-wbs.webp" data-jm-src="images/workspace-wbs-jm.webp" width="1440" height="925" alt="Renovation tasks grouped by phase with dates, assignees and progress" draggable="false">
-        <img loading="lazy" decoding="async" src="images/workspace-ai.webp" data-jm-src="images/workspace-ai-jm.webp" width="1440" height="925" alt="AI Assistant showing reporting, forecasting and risk analysis options" draggable="false">
+      <div class="tour-frame">
+        <div class="tour-views" tabindex="0" role="region" aria-label="Project views. Scroll horizontally to see each screen.">
+          <img loading="lazy" decoding="async" src="images/workspace-gantt.webp" data-jm-src="images/workspace-gantt-jm.webp" width="1440" height="925" alt="Gantt schedule with phase gates and dependencies." draggable="false">
+          <img loading="lazy" decoding="async" src="images/workspace-kan.webp" data-jm-src="images/workspace-kan-jm.webp" width="1440" height="925" alt="Task board showing work by status." draggable="false">
+          <img loading="lazy" decoding="async" src="images/workspace-risk.webp" data-jm-src="images/workspace-risk-jm.webp" width="1440" height="925" alt="Probability and impact matrix with mitigation plans for four risks" draggable="false">
+          <img loading="lazy" decoding="async" src="images/workspace-wbs.webp" data-jm-src="images/workspace-wbs-jm.webp" width="1440" height="925" alt="Renovation tasks grouped by phase with dates, assignees and progress" draggable="false">
+          <img loading="lazy" decoding="async" src="images/workspace-ai.webp" data-jm-src="images/workspace-ai-jm.webp" width="1440" height="925" alt="AI Assistant showing reporting, forecasting and risk analysis options" draggable="false">
+        </div>
       </div>
     </div>
   </section>
@@ -249,14 +251,16 @@
         <p><span data-count="panels">15</span> panels, wired together, plus an open MCP server any AI client can connect to. Enter a number once and it shows up everywhere it matters. No re-entry, no drift.</p>
       </div>
 
-      <!-- Four feature slots. -->
-      <div class="bento" aria-hidden="true">
-        <div class="bento-slot bento-big" data-slot="big"></div>
-        <div class="bento-col">
-          <div class="bento-slot bento-sm" data-slot="top"></div>
-          <div class="bento-slot bento-sm" data-slot="mid"></div>
+      <div class="bento" role="group" aria-label="Feature tour">
+        <div class="feature-copy">
+          <div class="bento-slot" data-slot="big"></div>
+          <div class="feature-nav">
+            <button type="button" aria-label="Previous feature">←</button>
+            <span></span>
+            <button type="button" aria-label="Next feature">→</button>
+          </div>
         </div>
-        <div class="bento-slot bento-wide" data-slot="wide"></div>
+        <div class="feature-shot"></div>
       </div>
       <a class="btn btn-ghost-dark bento-seeall" href="/mymanager-field-guide">See all features</a>
 

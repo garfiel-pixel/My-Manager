@@ -379,17 +379,10 @@ html[data-perf='on'] body.db-page .sidebar-icons{transition:none;}
     <button type="button" class="db-side-close" data-action="toggleSidebar" aria-label="Close menu" title="Close menu"><svg class="ico" aria-hidden="true"><use href="css/mmgr-icons.svg#i-menu"></use></svg></button>
   </div>
   <nav class="db-nav" id="db-nav">
-    <!-- OWNER 2026-11-19 (surface-language): the six rail headings are
-         dropdown toggles - a [data-rail-toggle] button + a .db-g-body panel,
-         driven by the ONE delegated handler the inner accordions already use.
-         State is remembered per person by js/app/launcher-rail.js; every group
-         starts OPEN so nothing disappears on a first visit. -->
+
     <button type="button" class="db-g open" data-rail-toggle="rail-grp-overview" aria-expanded="true" aria-controls="rail-grp-overview">Overview <svg class="ico ico-caret" aria-hidden="true"><use href="css/mmgr-icons.svg#i-arrow-right"></use></svg></button>
     <div class="db-g-body" id="rail-grp-overview">
-    <!-- Dashboard: the full dedicated dashboard view is not built yet          (owner review 2026-09-05) - the link returns to the project overview
-         at #top instead of looking broken to a demo viewer. OWNER 2026-09-12
-         (P2-10): the Soon chip is gone - "this one is there never ... it
-         should just be turned off as it's not needed." -->
+
     <a class="db-link" href="#top" title="Back to the top of your projects"><svg class="ico" aria-hidden="true"><use href="css/mmgr-icons.svg#i-orb"></use></svg> Dashboard</a>
     </div>
     <button type="button" class="db-g open" data-rail-toggle="rail-grp-projects" aria-expanded="true" aria-controls="rail-grp-projects">Projects <svg class="ico ico-caret" aria-hidden="true"><use href="css/mmgr-icons.svg#i-arrow-right"></use></svg></button>
@@ -440,10 +433,9 @@ html[data-perf='on'] body.db-page .sidebar-icons{transition:none;}
     </div>
     <button type="button" class="db-g open" data-rail-toggle="rail-grp-tools" aria-expanded="true" aria-controls="rail-grp-tools">Tools <svg class="ico ico-caret" aria-hidden="true"><use href="css/mmgr-icons.svg#i-arrow-right"></use></svg></button>
     <div class="db-g-body" id="rail-grp-tools">
-    <!-- Build Cost Calculator (owner 2026-09-28): client-facing estimator,
-         standalone page like admin.html. RAIL entry = icon + text, same
-         db-link language as every other rail row. -->
+
     <a class="db-link" href="/calculator" title="Build Cost Calculator - estimate quantities, labor and tax before the project starts"><svg class="ico" aria-hidden="true"><use href="css/mmgr-icons.svg#i-calculator"></use></svg> Build Cost Calculator</a>
+    <button type="button" class="db-link" id="open-field-tools" aria-haspopup="dialog">Free tools</button>
     </div>
     <button type="button" class="db-g open" data-rail-toggle="rail-grp-customize" aria-expanded="true" aria-controls="rail-grp-customize">Customize <svg class="ico ico-caret" aria-hidden="true"><use href="css/mmgr-icons.svg#i-arrow-right"></use></svg></button>
     <div class="db-g-body" id="rail-grp-customize">
@@ -768,6 +760,18 @@ html[data-perf='on'] body.db-page .sidebar-icons{transition:none;}
 <!-- Scripts: single minified bundle (7 modules). Falls back to individual
      source files for local dev when dist/app-bundle.js does not exist. -->
 <script defer src="dist/app-bundle.js"></script>
+<dialog id="field-tools" aria-labelledby="field-title">
+  <form method="dialog">
+    <button class="btn btn-n" value="close" formnovalidate>Close</button>
+    <h2 id="field-title">Free tools</h2>
+    <p>Use matching units unless specified. Estimates only.</p>
+    <select aria-label="Calculation"></select>
+    <label for="tool-input-0"><span>Length</span><input id="tool-input-0" type="number" min="0" step="any" inputmode="decimal"></label>
+    <label for="tool-input-1"><span>Width</span><input id="tool-input-1" type="number" min="0" step="any" inputmode="decimal"></label>
+    <output aria-live="polite"></output>
+  </form>
+</dialog>
+<script defer src="js/field-tools.js"></script>
 <!-- OWNER 2026-11-06: the rail plan bar is loaded as its OWN deferred file, not
      from the launcher bundle. The bundle is one concatenated asset that a
      returning browser can keep for up to an hour (and the service worker keeps

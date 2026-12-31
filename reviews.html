@@ -83,18 +83,18 @@
 <main id="main">
   <section class="page-hero">
     <div class="container">
-      <span class="crumbs"><a href="/">Home</a> · Reviews</span>
+
       <h1>What people say</h1>
-      <p>What people are saying about My MaNaGeR. Leave your own review below , it appears here for everyone, instantly.</p>
+      <p>Read how people use My MaNaGeR to plan and manage their projects.</p>
     </div>
   </section>
 
   <section class="section">
     <div class="container">
       <div class="section-head" id="rv-leave">
-        <span class="eyebrow">Leave a review</span>
+
         <h2>Tell us how it went</h2>
-        <p>Your name is optional , leave it blank and you'll appear as "Anonymous". Plain text only, and it posts straight to the site.</p>
+        <p>Your review will be public. Leave your name blank to post anonymously.</p>
       </div>
 
       <!-- Solid content card (Gate 6.1 , forms never sit on glass) -->
@@ -138,14 +138,44 @@
       </div>
 
       <div class="section-head rv-list-head" id="rv-field">
-        <span class="eyebrow">Reviews</span>
+
         <h2>From the field</h2>
       </div>
 
       <div class="rv-empty" id="reviews-empty" role="status">
-        <p>No reviews yet , be the first to share how it went.</p>
+        <p>Be the first to share your experience.</p>
       </div>
       <div class="rv-list" id="reviews-list" aria-live="polite"></div>
+    </div>
+  </section>
+  <section class="section" id="feature-idea">
+    <div class="container">
+      <div class="section-head">
+        <h2>Request a feature</h2>
+        <p>Tell us what would make your work easier. Requests go privately to our team for review.</p>
+      </div>
+      <div class="prose-card ct-form-card">
+        <form id="contact-form" novalidate>
+          <input type="hidden" id="ct-topic" value="Feature idea">
+          <div class="rv-field">
+            <label for="ct-email">Your email</label>
+            <input type="email" id="ct-email" maxlength="120" autocomplete="email" required>
+          </div>
+          <div class="rv-field">
+            <label for="ct-msg">What would you like to do?</label>
+            <textarea id="ct-msg" rows="4" maxlength="1200" required placeholder="Describe the feature and where you would use it."></textarea>
+          </div>
+          <div class="rv-field">
+            <label for="ct-example">Example <span class="rv-opt">(optional)</span></label>
+            <textarea id="ct-example" rows="3" maxlength="750" placeholder="For example, I want to see which deliveries are due before the next concrete pour."></textarea>
+          </div>
+          <div id="ct-turnstile" class="rv-turnstile"></div>
+          <div class="rv-form-foot">
+            <button type="submit" class="btn btn-gold">Send request</button>
+            <p id="ct-status" class="rv-status" role="status" hidden></p>
+          </div>
+        </form>
+      </div>
     </div>
   </section>
 </main>

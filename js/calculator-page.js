@@ -3525,6 +3525,8 @@
   // 0.3048^3 m3 = 0.764554858). Trades whose quantity is a PRODUCT of separate
   // linear dims (slab, excav, blockwall, ...) keep the per-dim ft->m rule.
   const IMP_D1_FACTOR = {
+    scaffold: FT * FT,
+    rebar: 0.764554858,
     formwork: FT * FT,
     'fabric-mesh': FT * FT,
     'concrete-labour': 0.764554858,
@@ -3726,8 +3728,45 @@
   }
 
   // ---- Live settings state (F4b: one shape, saved + restored verbatim) -----
+  let pricingVersion = 2;
+  function chooseQuantity(mode) {
+    const key = $('calc-work').value;
+    const row = !!INSTANCE_KINDS[key];
+    const special = key === 'custom' || key === 'book';
+    if ((special && mode !== 'total') || (!row && mode === 'rows')) {
+      mode = 'dimensions';
+    }
+    const picker = $('quantity-source');
+    picker.value = mode;
+    picker.options[1].disabled = !row;
+    $('quantity-choice').hidden = special || !row || mode === 'total';
+    $('single-dims').hidden = mode !== 'dimensions';
+    $('calc-instances').hidden = mode !== 'rows';
+    $('calc-measured-manual').checked = mode === 'total';
+    $('calc-measured-qty').hidden = mode !== 'total';
+    $('row-measured').classList.toggle('is-on', mode === 'total');
+    $('row-measured-more').toggleAttribute('inert', mode !== 'total');
+  }
+  function entryScale(key, variant, units) {
+    const w = WORK[key];
+    if (
+      !w ||
+      units !== 'imperial' ||
+      w.runit ||
+      variantFor(key, variant)?.runit ||
+      key === 'custom' ||
+      key === 'book'
+    ) {
+      return 1;
+    }
+    const u = w.q(1, 1, 1).unit;
+    return ['m', 'm2', 'm3'].includes(u) ? IMP_ENTRY[u].toEngine : 1;
+  }
   function readState() {
+    const source = $('quantity-source').value;
     return {
+      pricingVersion,
+      quantitySource: source,
       work: ($('calc-work') || {}).value || '',
       d1: ($('calc-d1') || {}).value || '',
       d2: ($('calc-d2') || {}).value || '',
@@ -3853,11 +3892,12 @@
         }
         return ($('calc-custom-unit') || {}).value || '';
       })(),
-      measuredQty: ($('calc-measured-qty') || {}).value || '',
+      measuredQty: source === 'total' ? $('calc-measured-qty').value : '',
       // C1: how to READ the number above ('imp' = imperial entry unit shown on
       // the box, 'eng' = engine units). A missing value means 'eng'.
-      measuredEntry: (($('calc-measured-qty') || {}).dataset || {}).entry || 'eng',
-      measuredAuto: instSum > 0 ? String(instSum) : '',
+      measuredEntry:
+        source === 'rows' ? 'eng' : (($('calc-measured-qty') || {}).dataset || {}).entry || 'eng',
+      measuredAuto: source === 'rows' && instSum > 0 ? String(instSum) : '',
       measuredUnit: instUnit,
       instances: JSON.stringify(instRows || []),
       openings: JSON.stringify(openRows || []),
@@ -4038,6 +4078,7 @@
     if (!st) {
       return;
     }
+    pricingVersion = st.pricingVersion || 1;
     // PRE-REBRAND SNAPSHOTS: the picker's three fields were saved under an
     // older prefix, and its work key no longer names an item. Adopt any
     // "<prefix>Trade/Ref/Rate" trio onto the book fields generically, so a
@@ -4273,6 +4314,9 @@
     if ($('calc-piece-custom')) {
       $('calc-piece-custom').checked = !!st.pieceCustom;
     }
+    chooseQuantity(
+      st.quantitySource || (st.measuredQty ? 'total' : st.measuredAuto ? 'rows' : 'dimensions')
+    );
     recallHold = true;
     refreshRateFields();
     recallHold = false;
@@ -4357,6 +4401,10 @@
       st.measuredQty != null && st.measuredQty !== '' ? st.measuredQty : st.measuredAuto
     );
     const hasMq = isFinite(mqRaw) && mqRaw > 0;
+    const modern = st.pricingVersion === 2;
+    if (modern && !isBook && !isCustom && !hasMq && ['rows', 'total'].includes(st.quantitySource)) {
+      return null;
+    }
     // C1: the trade's canonical unit is needed BEFORE any measured quantity is
     // converted, so this block (it depends on nothing else) is hoisted here.
     const canon = (function () {
@@ -4418,7 +4466,7 @@
     const imp = st.units === 'imperial';
     const d1 = imp ? raw1 * (IMP_D1_FACTOR[key] || FT) : raw1;
     const d2 = w.d2 ? (imp ? raw2 * FT : raw2) : null;
-    const d3 = w.d3 ? (imp ? raw3 * IN : raw3) : null;
+    const d3 = w.d3 ? (imp ? raw3 * (key === 'excav' ? FT : IN) : raw3) : null;
     // Manual overrides carry no row-derived unit: `canon`/`mqUnit` are derived
     // above (C1) with the trade's OWN quantity label, so the result heading can
     // never read "undefined" on the typed-total path (owner 2026-10-10, F-3).
@@ -4543,7 +4591,15 @@
     const dayRateOk = isFinite(dayRateRaw) && dayRateRaw > 0;
     const dayRate = dayRateOk ? dayRateRaw : 0;
     // Both halves must be present and sane; one alone is not a day rate.
-    const dayBasis = daysOk && dayRateOk && basis !== 'allin';
+    const dayBasis = daysOk && dayRateOk && (modern ? basis === 'days' : basis !== 'allin');
+    if (
+      modern &&
+      !isCustom &&
+      !isBook &&
+      ((basis === 'days' && !dayBasis) || (basis === 'allin' && !allIn))
+    ) {
+      return null;
+    }
     // D2 - one crew rate per day, never a row per person. A document shows a
     // single labour total, so there is no role list anywhere in this engine.
     // E1/E4 (plan v2 Phase 1): the rate FIELDS carry the money that gets
@@ -4591,8 +4647,16 @@
     // C2b: on a line with no exchange rate, an empty side is ZERO. Falling back
     // to the model rate here is exactly the cross-currency charge C2 forbids -
     // it would put USD material under a J$ labour figure the user typed.
-    const mr = matPresent ? matRaw : st._fxMissing ? 0 : modelMr;
-    const lr = labPresent ? labRaw : st._fxMissing ? 0 : av ? av.rate.lab : w.rate.lab;
+    const mr = matPresent
+      ? matRaw
+      : st._fxMissing
+        ? 0
+        : modelMr * (modern ? entryScale(key, st.variant, st.units) : 1);
+    const lr = labPresent
+      ? labRaw
+      : st._fxMissing
+        ? 0
+        : (av ? av.rate.lab : w.rate.lab) * (modern ? entryScale(key, st.variant, st.units) : 1);
     // B3: optional third rate (equipment / plant hire) on the same per-unit
     // basis; empty or 0 = inactive. Overhead & margin % applies to the
     // equipment-inclusive subtotal.
@@ -4686,7 +4750,8 @@
     // so the RATE_UNITS adapter resolves to its identity and the quantity x
     // rate below is exact in both display systems.
     const runit = isBook ? bookUnitFor(bookRow, imp) : (av && av.runit) || w.runit || null;
-    const rf = rateFactor(runit, qr.unit);
+    const scale = modern ? entryScale(key, st.variant, st.units) : 1;
+    const rf = rateFactor(runit, qr.unit) / scale;
     // E6: labour-only mode prices the WORK - labor at its rate; material
     // money is the user's own, so a typed material rate still shows while
     // the model/piece material price is excluded.
@@ -4695,8 +4760,8 @@
     // must never trap the user in an error state, so the winner is reported and
     // the losers simply report inactive - never double-applied.
     const labourOnly = !!st.labourOnly && !allIn;
-    const pieceActive = !allIn && !!(piece && !piece.countOnly);
-    const matExcluded = labourOnly && !matOverride;
+    const pieceActive = !(modern && labourOnly) && !allIn && !!(piece && !piece.countOnly);
+    const matExcluded = labourOnly && (modern || !matOverride);
     // ---- MAT-1: ITEMISED MATERIALS ----------------------------------------
     // With the "Itemise materials" switch ON the lump material rate is split:
     // the primary material keeps `primaryShare` of it and every accessory line
@@ -4745,7 +4810,7 @@
     // multiplying it by economy/standard/premium would silently inflate it.
     // lab = days x rate per day, used exactly as typed.
     const labDayBasis = dayBasis ? days * dayRate : 0;
-    const lab = allIn ? 0 : dayBasis ? labDayBasis : qty * lr * rf * quality;
+    const lab = allIn ? 0 : dayBasis ? labDayBasis : qty * lr * rf * (modern ? 1 : quality);
     // All-in combined work cost. It carries its own material, its own labour
     // and the statutory costs on that labour, so it enters the subtotal whole
     // and on-costs are NOT added on top of it (adding them would charge the
@@ -4761,9 +4826,9 @@
           ? qty * allInRate
           : 0
         : allIn
-          ? qty * allInRate * rf * quality
+          ? qty * allInRate * rf * (modern ? 1 : quality)
           : 0;
-    const eq = qty * eqRate * rf * quality;
+    const eq = modern && (labourOnly || allIn) ? 0 : qty * eqRate * rf * quality;
     // OWNER 2026-10-02: 'NONE' is a first-class country value meaning
     // "this job is not taxed" (TAX.NONE = 0). It is NOT an override - the
     // breakdown must read "No tax", not "Tax (0% - your rate)".
@@ -4790,6 +4855,7 @@
       qty: qty,
       baseQty: qr.qty,
       unit: qr.unit,
+      displayRateUnit: scale !== 1 ? entryUnitName(qr.unit) : null,
       qtyLabel: qr.qtyLabel,
       matDesc: isBook && bookRow ? bookRow.ref + ' - ' + bookRow.desc : w.matDesc,
       basis: basis || null,
@@ -4801,7 +4867,7 @@
       wasteLbl: w.waste ? w.waste.lbl : null,
       mr,
       lr,
-      eqRate,
+      eqRate: modern && (labourOnly || allIn) ? 0 : eqRate,
       eq,
       onCost,
       onCostPct,
@@ -5036,6 +5102,14 @@
   // applying a sheet fills the fields; the model prefill rule is bypassed
   // because the fields are non-empty. Device-local, 20 cap.
   const RKEY = 'mmgr_calc_rate_sheets';
+  function incompatibleSheet(sh) {
+    return (
+      sh.currency &&
+      (sh.currency !== $('calc-currency').value ||
+        sh.units !== _units ||
+        sh.work !== $('calc-work').value)
+    );
+  }
   function applySheetById(id) {
     const sh = loadSheets().find(function (x) {
       return x.id === id;
@@ -5044,8 +5118,13 @@
       return;
     }
     const r = sh.rates;
+    if (incompatibleSheet(sh)) {
+      sheetMsg('Match the work, currency and units of these saved rates first.');
+      return;
+    }
     if ($('calc-rate-mat')) {
       $('calc-rate-mat').value = r.rateMat;
+      $('calc-rate-mat').dataset.sheet = sh.name;
     }
     if ($('calc-rate-lab')) {
       $('calc-rate-lab').value = r.rateLab;
@@ -5056,9 +5135,7 @@
     if ($('calc-piece-size')) {
       $('calc-piece-size').value = r.pieceSize || '';
     }
-    if ($('calc-rate-mat')) {
-      $('calc-rate-mat').dataset.sheet = sh.name;
-    }
+
     render();
     const outEl = $('calc-output');
     if (outEl) {
@@ -8202,12 +8279,12 @@
       }
       const d1 = imp ? a * (IMP_D1_FACTOR[key] || FT) : a;
       const d2 = w.d2 ? (imp ? b * FT : b) : null;
-      const d3 = w.d3 ? (imp ? c * IN : c) : null;
+      const d3 = w.d3 ? (imp ? c * (key === 'excav' ? FT : IN) : c) : null;
       const qr = w.q(d1, d2, d3);
       qty += qr.qty * n;
       unit = qr.unit;
     });
-    return { qty: Math.round(qty * 100) / 100, unit: unit };
+    return { qty: pricingVersion === 2 ? qty : Math.round(qty * 100) / 100, unit: unit };
   }
   function renderInstances() {
     const wrap = $('calc-instances'),
@@ -8226,7 +8303,7 @@
       instLastKey = null;
       return;
     }
-    wrap.hidden = false;
+    wrap.hidden = $('quantity-source').value !== 'rows';
     // Rows re-seed when the work item changes (stale "Wall 1" rows must not
     // leak into a slab); the manual-override mode keeps its own state.
     if (instLastKey !== key || !instRows.length) {
@@ -10170,27 +10247,29 @@
     // C3: items, subtotal BEFORE overhead, overhead, subtotal AFTER, tax, total.
     // The old export printed "Subtotal" after the overhead row while carrying
     // the pre-overhead figure, so a reader adding down was 80,250 short.
+    const pricedUnit = r.displayRateUnit || r.unit;
+    const pricedQty = r.displayRateUnit ? qty * r.rateFactor : qty;
     if (r.allIn) {
       add(
         'Cost',
         ALLIN_ROW_LABEL,
         r.runit ? 'per ' + r.runit : '',
-        num2(qty),
-        r.unit,
+        num2(pricedQty),
+        pricedUnit,
         num2(r.allInRate),
         num2(r.allInCost),
-        r.runit || r.unit
+        r.runit || pricedUnit
       );
     } else {
       add(
         'Cost',
         'Materials',
         r.matExcluded ? 'excluded (labour only)' : r.matDesc || '',
-        num2(qty),
-        r.unit,
-        num2(r.mr),
+        num2(pricedQty),
+        pricedUnit,
+        r.matExcluded ? '' : num2(r.mr),
         num2(r.mat),
-        r.unit
+        pricedUnit
       );
       // MAT-1: the itemised material lines ride the Cost section as their own
       // rows, carrying the same money the card and the printed sheet show, so a
@@ -10211,11 +10290,11 @@
         'Cost',
         'Labor',
         r.dayBasis ? dayBasisNote(r) : '',
-        num2(qty),
-        r.unit,
-        num2(r.lr),
+        num2(r.dayBasis ? r.days : pricedQty),
+        r.dayBasis ? 'crew day' : pricedUnit,
+        num2(r.dayBasis ? r.dayRate : r.lr),
         num2(r.lab),
-        r.unit
+        r.dayBasis ? 'crew day' : pricedUnit
       );
     }
     if (r.onCost > 0) {
@@ -10226,11 +10305,11 @@
         'Cost',
         'Equipment / plant hire',
         '',
-        num2(qty),
-        r.unit,
+        num2(pricedQty),
+        pricedUnit,
         num2(r.eqRate),
         num2(r.eq),
-        r.unit
+        pricedUnit
       );
     }
     add('Cost', 'Subtotal (before overhead and margin)', '', '', '', '', num2(r.sub));
@@ -11134,6 +11213,9 @@
   // engine every other path uses.
   function stateFromProposal(v) {
     const st = readState();
+    st._allInModel = st.allInModel;
+    st._matModel = st.matModel;
+    st._labModel = st.labModel;
     if (v.work && WORK[v.work]) {
       st.work = v.work;
     }
@@ -11858,6 +11940,7 @@
   }
 
   function render() {
+    chooseQuantity($('quantity-source').value);
     const out = $('calc-output');
     if (!out) {
       return;
@@ -12999,16 +13082,8 @@
         return;
       }
       setActiveBook(b.id);
-      // OWNER 2026-10-02 (final): with the published book selected and JMD as the
-      // currency, the pricing basis must follow the BOOK. The book carries
-      // all-in combined rates and no material/labour split, so leaving the
-      // basis on 'measured' made every line fall back to the USD planning-grade
-      // model and print those figures under a Jamaican dollar estimate - the
-      // relabelled-USD defect E1 exists to prevent. This is the FIRST-VISIT
-      // install only; from then on the user's own choice, including 'measured',
-      // is never overridden again.
       const sel = $('calc-basis');
-      if (sel && sel.value === 'measured') {
+      if (sel && sel.value === 'measured' && b.rates[$('calc-work').value]) {
         sel.value = 'allin';
       }
       sheetMsg(
@@ -13025,6 +13100,7 @@
     // typed figures are left alone so a user can compare two ways of pricing
     // the same work without retyping; the engine picks the active set.
     calcBasisPick: function () {
+      $('calc-basis').dataset.chosen = '1';
       syncBasis();
       render();
     },
@@ -13878,7 +13954,7 @@
       if (!wrap || !manual) {
         return;
       }
-      wrap.hidden = manual.checked;
+      chooseQuantity(manual.checked ? 'total' : 'dimensions');
       const q = $('calc-measured-qty');
       if (q) {
         q.hidden = !manual.checked;
@@ -13914,7 +13990,7 @@
       }
       const matEl = $('calc-rate-mat'),
         labEl = $('calc-rate-lab');
-      if (!matEl || !matEl.value || !labEl || !labEl.value) {
+      if (!matEl || (!matEl.value && !$('calc-labour-only').checked) || !labEl || !labEl.value) {
         sheetMsg('Enter both material and labour rates before saving a rate sheet.');
         (!matEl?.value ? matEl : labEl)?.focus();
         return;
@@ -13926,8 +14002,11 @@
         id: 'r' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6), // ok: non-secret
         name: name,
         at: new Date().toISOString().slice(0, 10),
+        currency: $('calc-currency').value,
+        units: _units,
+        work: $('calc-work').value,
         rates: {
-          rateMat: matEl.value,
+          rateMat: $('calc-labour-only').checked ? '0' : matEl.value,
           rateLab: labEl.value,
           piecePrice: ($('calc-piece-price') || {}).value || '',
           pieceSize: ($('calc-piece-size') || {}).value || ''
@@ -14360,8 +14439,7 @@
     if (!el) {
       return;
     }
-    // G1: the basis decides whether the split is derived (all-in) or cleared
-    // (measured, days), so the rate fields are refreshed with the new choice.
+    el.dataset.chosen = '1';
     refreshRateFields();
     syncBasis();
     render();
@@ -14505,6 +14583,14 @@
           ' exchange rate in the Exchange rates card below, or type your own rates, to price in ' +
           cur +
           '.';
+      }
+    }
+    const scale = pricingVersion === 2 ? entryScale(key, $('calc-variant')?.value, _units) : 1;
+    if (m && scale !== 1) {
+      for (const k of ['lab', 'mat', 'allIn']) {
+        if (m[k] != null) {
+          m[k] *= scale;
+        }
       }
     }
     const modelM =
@@ -14932,20 +15018,6 @@
       wrap.hidden = !sel || sel.value !== 'custom';
     }
   }
-  // True when a material rate is present and differs from the model prefill -
-  // the same rule computeFor uses (matOverride), so the note cannot disagree
-  // with the money.
-  function matRateTyped(st) {
-    const raw = parseFloat(st.rateMat);
-    if (!isFinite(raw) || raw < 0) {
-      return false;
-    }
-    const model = st.matModel != null ? String(st.matModel) : '';
-    return !model || String(raw) !== model;
-  }
-  // OWNER 2026-11-26: labour-only is conditionally inert (all-in, crew days, a
-  // typed material rate, plant hire). Say which case applies, so the switch
-  // never looks broken when it is simply not the active rule.
   function syncLabourNote() {
     const n = $('calc-labour-note');
     if (!n) {
@@ -14957,32 +15029,16 @@
       n.textContent = '';
       return;
     }
-    const st = readState();
-    const basis = ($('calc-basis') || {}).value || 'measured';
-    let msg;
-    if (basis === 'allin') {
-      msg = 'Not applied: an all-in rate already covers material and labour.';
-    } else if (basis === 'days') {
-      msg = 'A crew-day rate is already labour only, so this switch changes nothing on this line.';
-    } else if (matRateTyped(st)) {
-      msg = 'Your own material rate still prices on this line - clear it to exclude materials.';
-    } else if (parseFloat(st.rateEq) > 0) {
-      msg = 'Plant hire still prices separately - labour only removes material, not equipment.';
-    } else {
-      msg = 'Material prices are excluded on this line.';
-    }
-    n.textContent = msg;
+    n.textContent =
+      pricingVersion === 1
+        ? 'Saved pricing rules. Check rates before reusing this estimate.'
+        : $('calc-basis').value === 'allin'
+          ? 'One quoted rate. No extra material charges.'
+          : 'Materials and plant excluded. Only labour is priced.';
     n.hidden = false;
   }
 
-  // ---- Pricing basis: measured / all-in rate / crew days (owner 2026-10-02)
-  // One chooser drives which inputs are visible. Everything starts hidden, so a
-  // line priced the ordinary measured way looks and behaves exactly as before.
-  //
-  // Changing the chooser does NOT wipe what was typed in the other mode: the
-  // engine decides which figures price the line, and a user comparing two ways
-  // of pricing the same work should not lose the first one. The basis is part
-  // of the snapshot, so a recall restores the same view it was saved in.
+  // Only the selected pricing basis contributes to a new estimate.
   function syncBasis() {
     const key = ($('calc-work') || {}).value || '';
     const sel = $('calc-basis');
@@ -15011,17 +15067,19 @@
     if ($('calc-day-rate-wrap')) {
       $('calc-day-rate-wrap').hidden = !onDays;
     }
-    // Owner 2026-10-12 (G1): the per-unit row used to step aside for the
-    // all-in field ("it would invite a faked split"). It now STAYS VISIBLE
-    // under the headline, because the split is no longer faked - it is derived
-    // from the trade's own mat/lab share of the published figure and the user
-    // may override either side. This is the FORM's breakdown only: the output
-    // and CSV still print one combined "Work rate (all-in)" row, so D3 (a
-    // combined figure is never broken into parts ON A DOCUMENT) is unchanged.
-    const ratesRow = $('calc-rates-row');
-    if (ratesRow) {
-      ratesRow.hidden = false;
+    const labour = $('calc-labour-only').checked;
+    $('personal-rates').hidden = onAllin || onDays;
+    $('calc-piece-price').disabled = labour || onAllin;
+    $('calc-rate-lab').disabled = onDays || onAllin;
+    for (const id of ['calc-rate-mat', 'calc-rate-eq']) {
+      $(id).disabled = labour || onAllin;
     }
+    $('calc-rates-row').hidden = onAllin || (onDays && labour);
+    $('calc-rate-lab').parentElement.hidden = onDays || onAllin;
+    for (const id of ['calc-rate-mat', 'calc-rate-eq']) {
+      $(id).parentElement.hidden = labour || onAllin;
+    }
+    $('row-labour').hidden = onAllin;
     // The all-in field follows the trade's rate unit and the picked currency,
     // so a per-yd2 trade says "per yd2" and nobody has to guess the money.
     const ru = (WORK[key] || {}).runit;
@@ -15038,8 +15096,7 @@
     // Notifier 2 (D7): say where a book-filled rate came from, and when it was
     // last checked against the published book.
     syncBookNote();
-    // G1: entering or leaving the all-in basis fills or drops the split.
-    prefillSplitFromAllin();
+
     // OWNER 2026-11-26: the finish-level custom field and the labour-only
     // status note follow every basis/trade/restore pass.
     syncQuality();
@@ -15079,8 +15136,11 @@
   // ---- Owner 2026-10-12 (G1): the headline follows the split -------------
   // See docs/design-audit/CALCULATOR-NOTES.md (G1).
   function syncAllinFromSplit() {
+    if (pricingVersion === 2) {
+      return;
+    }
     const sel = $('calc-basis');
-    if (!sel || sel.value !== 'allin') {
+    if (sel?.value !== 'allin') {
       return;
     }
     const m = $('calc-rate-mat'),
@@ -15109,14 +15169,17 @@
   // split on screen always adds up to the figure above it. Leaving a stale
   // split under a new headline would show the user numbers that do not sum.
   function syncSplitFromAllin() {
+    if (pricingVersion === 2) {
+      return;
+    }
     const sel = $('calc-basis');
-    if (!sel || sel.value !== 'allin') {
+    if (sel?.value !== 'allin') {
       return;
     }
     const a = $('calc-allin'),
       m = $('calc-rate-mat'),
       l = $('calc-rate-lab');
-    if (!a || !m || !l) {
+    if (![a, m, l].every(Boolean)) {
       return;
     }
     const av = parseFloat(a.value);
@@ -15131,6 +15194,9 @@
   // ---- Owner 2026-10-12 (G1): the split is a FORM-layer view, not book data --
   // See docs/design-audit/CALCULATOR-NOTES.md (G1).
   function prefillSplitFromAllin() {
+    if (pricingVersion === 2) {
+      return;
+    }
     const sel = $('calc-basis');
     const m = $('calc-rate-mat'),
       l = $('calc-rate-lab');
@@ -15277,6 +15343,16 @@
   // state instead of flashing the dimensions error).
   function setUnits(mode, silent) {
     const next = mode === 'imperial' ? 'imperial' : 'metric';
+    if (!silent && next !== _units && pricingVersion === 2) {
+      const factor = u => entryScale($('calc-work').value, $('calc-variant')?.value, u);
+      const ratio = factor(next) / factor(_units);
+      for (const id of ['calc-rate-mat', 'calc-rate-lab', 'calc-rate-eq', 'calc-allin']) {
+        const el = $(id);
+        if (el.value && el.value !== el.dataset.model) {
+          el.value = String(Number(el.value) * ratio);
+        }
+      }
+    }
     // C1: switching the unit system keeps the PHYSICAL quantity in the Quick
     // total box, not the digits (100 feet by 100 feet stays 929.0304 m2).
     // Skipped while a snapshot is applied (silent), where the restored value
@@ -15408,6 +15484,39 @@
   // with data-sync="1") which applies the saved mode before first paint - no
   // local restore here, a second writer would fight the helper.
   if ($('calc-work')) {
+    $('quantity-source').addEventListener('change', e => {
+      chooseQuantity(e.target.value);
+      render();
+    });
+    $('calc-work').addEventListener('change', () => {
+      pricingVersion = 2;
+      for (const id of [
+        'calc-rate-lab',
+        'calc-rate-mat',
+        'calc-rate-eq',
+        'calc-allin',
+        'calc-days',
+        'calc-day-rate'
+      ]) {
+        const field = $(id);
+        if (field.dataset.work !== $('calc-work').value) {
+          field.value = '';
+          field.dataset.model = '';
+          field.dataset.work = $('calc-work').value;
+        }
+      }
+      if (
+        activeBook()?.rates?.[$('calc-work').value] &&
+        $('calc-basis').value === 'measured' &&
+        !$('calc-basis').dataset.chosen
+      ) {
+        $('calc-basis').value = 'allin';
+      }
+      if ($('calc-basis').value === 'allin' && !activeBook()?.rates?.[$('calc-work').value]) {
+        $('calc-basis').value = 'measured';
+      }
+      chooseQuantity('dimensions');
+    });
     $('calc-work').addEventListener('change', syncLabels);
     // PART I PHASE 2: picking the book rate item steps through the book's own
     // sign-in gate (registered after syncLabels, so the revert re-renders).
@@ -15542,6 +15651,7 @@
     // W2: instance-row editing recomputes the measured total live; the
     // override field drives render() directly.
     $('calc-instances').addEventListener('input', function (e) {
+      chooseQuantity('rows');
       const el = e.target;
       const idx = parseInt(el.getAttribute('data-idx'), 10);
       const field = el.getAttribute('data-field');
@@ -15609,6 +15719,9 @@
     $('calc-measured-qty').addEventListener('input', function (e) {
       const t = e && e.target ? e.target : $('calc-measured-qty');
       if (t && t.dataset) {
+        if (t.value) {
+          chooseQuantity('total');
+        }
         t.dataset.entry = _units === 'imperial' ? 'imp' : 'eng';
       }
       render();
@@ -16928,7 +17041,11 @@
       }
       var d1 = imp ? parseFloat(v.d1) * (IMP_D1_FACTOR[v.work] || FT) : parseFloat(v.d1);
       var d2 = w.d2 ? (imp ? parseFloat(v.d2) * FT : parseFloat(v.d2)) : null;
-      var d3 = w.d3 ? (imp ? parseFloat(v.d3) * IN : parseFloat(v.d3)) : null;
+      var d3 = w.d3
+        ? imp
+          ? parseFloat(v.d3) * (v.work === 'excav' ? FT : IN)
+          : parseFloat(v.d3)
+        : null;
       var q = w.q(d1, d2, d3);
       return q && isFinite(q.qty) ? q.qty : null;
     } catch (e) {
@@ -17003,6 +17120,7 @@
           return { ok: false, error: 'that work item is not on this page' };
         }
         sel.value = v.work;
+        chooseQuantity('dimensions');
         syncLabels();
       }
       var w = WORK[(sel && sel.value) || ''] || {};
@@ -17070,6 +17188,7 @@
         var mt = $('calc-measured-manual');
         if (mt) {
           mt.checked = true;
+          chooseQuantity('total');
         }
       }
       // OWNER 2026-11-30: the shipped book's figure is the LABOUR rate for the
@@ -17095,6 +17214,10 @@
         var noSplit =
           (!bMat || String(bMat.value || '').trim() === '') &&
           (!bLab || String(bLab.value || '').trim() === '');
+        if (bSel && bSel.value === 'allin' && !bRate) {
+          bSel.value = 'measured';
+          syncBasis();
+        }
         if (bSel && bSel.value === 'measured' && bookFilled && noSplit) {
           bSel.value = 'allin';
           if (typeof syncBasis === 'function') {

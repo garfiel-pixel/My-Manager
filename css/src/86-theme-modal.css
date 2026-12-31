@@ -32,10 +32,7 @@
   max-height: min(86vh, 760px);
   display: flex;
   flex-direction: column;
-  /* The Customize dialog must stay a clean, readable light surface
-     regardless of the launcher's dark mode or the applied skin - the
-     modal is a control surface, not part of the theme preview. The
-     per-card mini-mocks re-theme themselves via .theme-preview[data-skin]. */
+  /* Preview tiles use their own palette. */
   --surface: #ffffff;
   --text: #1d2733;
   --text-muted: #6a717b;
@@ -123,6 +120,12 @@
 }
 .cm-row .theme-select {
   margin-left: auto;
+  background-color: var(--card);
+  color: var(--text-heading);
+}
+.cm-row .theme-select option {
+  background: var(--card);
+  color: var(--text-heading);
 }
 .cm-foot {
   display: flex;

@@ -16,11 +16,7 @@ var MMGR = window.MMGR || {};
   const urlParams = new URLSearchParams(window.location.search);
   ns.projectId = urlParams.get('id') || localStorage.getItem('mmgr_current_project') || 'default';
 
-  /* APP-2 (REFINEMENT-DIRECTIVE-2026-10-24): the admin panel used to open a
-     project with `&code=` in the address, where it stayed in the history and
-     was visible in the bar. Nothing reads it from the URL (the unlock lives in
-     localStorage), so it is removed as soon as the page has booted - the
-     address the user can see and share carries only the project id. */
+  // Strip legacy unlock codes from shareable URLs.
   if (urlParams.has('code')) {
     try {
       urlParams.delete('code');
@@ -1531,6 +1527,11 @@ var MMGR = window.MMGR || {};
         el.classList.toggle('is-hide', t !== tab);
       }
     });
+    const controls = U.$('db-ctrl');
+    if (controls && controls.querySelector('.settings-index .dtabs')) {
+      controls.classList.remove('is-hide');
+      controls.classList.toggle('reading-reference', tab !== 'ctrl');
+    }
     // M-2: the Controls tab carries the account-delete block; render it on
     // first open so a session restored before this drawer existed shows it.
     if (tab === 'ctrl') {
@@ -7346,7 +7347,7 @@ window.MMGR = MMGR;
     cloudSave: () => {
       const C = window.MMGR.Cloud;
       if (C && C.saveToCloud) {
-        C.saveToCloud();
+        C.saveToCloud({ interactive: true });
       }
     },
     cloudLoad: () => {

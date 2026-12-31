@@ -98,7 +98,7 @@ var MMGR = window.MMGR || {};
   // ---- Fetch a 16-day daily forecast (cached, TTL) ----
   // Pure on-request: never called on load; the dashboard triggers it on
   // demand or after geocode. localStorage cache keyed by lat,lon.
-  async function fetchForecast(lat, lon) {
+  async function fetchForecast(lat, lon, retries = 3) {
     const url =
       API +
       '?latitude=' +
@@ -107,8 +107,8 @@ var MMGR = window.MMGR || {};
       encodeURIComponent(lon) +
       '&daily=weathercode,precipitation_probability_max,temperature_2m_max,temperature_2m_min' +
       '&timezone=auto&forecast_days=16';
-    // Phase 2: MMGR.Net handles the timeout + exponential backoff (max 3).
-    const res = await ns.Net.get(url, { maxRetries: 3 });
+    // Automatic refresh has a smaller request budget.
+    const res = await ns.Net.get(url, { maxRetries: retries });
     if (!res.ok) {
       throw new Error('forecast ' + res.status);
     }

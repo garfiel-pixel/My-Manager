@@ -1830,3 +1830,27 @@ Post-release UI refinements: the backup chip now shows a real positive "Backed u
 ## v785
 
 Protect local cloud edits, preserve navigation and improve workspace controls.
+
+## v786
+
+Refresh the landing page, marketing bundles and both regional sets of high-density workspace previews.
+
+## v787
+
+Refresh project scheduling, weather, settings, launcher, tools and marketing assets.
+
+## v788
+
+Refresh the automatic feature tour, review and feature forms, backup session hint and theme controls.
+
+## v789
+
+Refresh calculator pricing and input modes, field tools and revision-aware cloud saves.
+
+## v790
+
+Refresh pricing source handling for assistant inputs and document exports.
+
+## v791
+
+Restore whole-row keyboard and touch controls for known quantities.

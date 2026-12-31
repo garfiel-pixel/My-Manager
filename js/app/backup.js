@@ -19,7 +19,7 @@ var MMGR = window.MMGR || {};
 
   // Background cloud auto-sync debounce
   let _cloudAutoTimer = null;
-  const CLOUD_AUTO_IDLE_MS = 3000;
+  const CLOUD_AUTO_IDLE_MS = 60000;
 
   // Wave 2 (owner 2026-11-10): a session-owner project holds NO local code -
   // the Google session is the credential. The old check looked only at codes,
@@ -74,9 +74,6 @@ var MMGR = window.MMGR || {};
   }
 
   function armCloudAutoSave() {
-    if (_cloudAutoTimer) {
-      clearTimeout(_cloudAutoTimer);
-    }
     // Post-release backup audit: the header chip reports "Syncing" from the
     // moment an edit schedules a push until the server confirms it, instead
     // of keeping "Synced to cloud" during the debounce window.
@@ -87,6 +84,10 @@ var MMGR = window.MMGR || {};
       } catch (e) {
         /* indicator is best-effort */
       }
+    }
+    // A continuous edit session still publishes every minute.
+    if (_cloudAutoTimer) {
+      return;
     }
     _cloudAutoTimer = setTimeout(function () {
       _cloudAutoTimer = null;
@@ -152,6 +153,10 @@ var MMGR = window.MMGR || {};
   }
 
   function onConnectionChange() {
+    if ($('bk-pop')?.hidden === false) {
+      refreshBackupSession();
+      bkSyncHint();
+    }
     renderChip();
     if (typeof navigator !== 'undefined' && navigator.onLine === false) {
       return;
@@ -168,6 +173,25 @@ var MMGR = window.MMGR || {};
     }
   });
 
+  let sessionProbe = 0;
+  async function refreshBackupSession() {
+    const row = $('bk-signin');
+    const request = ++sessionProbe;
+    if (!row) {
+      return;
+    }
+    row.hidden = true;
+    delete row.dataset.session;
+    if (!navigator.onLine || cloudLinked() || cloudReadOnly() || !ns.Cloud?.checkMe) {
+      return;
+    }
+    const signedIn = await ns.Cloud.checkMe(true, true);
+    if (request === sessionProbe && signedIn === false && navigator.onLine) {
+      row.dataset.session = 'guest';
+      renderChip();
+    }
+  }
+
   function bkToggle() {
     const pop = $('bk-pop');
     const ind = $('dirty-ind');
@@ -175,6 +199,7 @@ var MMGR = window.MMGR || {};
       return;
     }
     if (pop.hidden) {
+      refreshBackupSession();
       bkSyncHint();
       pop.hidden = false;
       if (ind) {
@@ -233,9 +258,11 @@ var MMGR = window.MMGR || {};
     const button = el.closest('button');
     const linked = cloudLinked();
     const readOnly = cloudReadOnly();
-    button.disabled = readOnly;
+    button.disabled = readOnly || !navigator.onLine;
     button.querySelector('b').textContent = linked ? 'Cloud backup' : 'Backup to cloud';
-    if (readOnly) {
+    if (!navigator.onLine) {
+      el.textContent = 'Offline. Your changes stay on this device.';
+    } else if (readOnly) {
       el.textContent = 'View only. You cannot publish changes to this project.';
     } else if (linked && C.getSyncMode() === 'manual') {
       el.textContent = 'Manual sync. Changes stay on this device until you publish a snapshot.';
@@ -251,7 +278,9 @@ var MMGR = window.MMGR || {};
       return;
     }
     if (cloudLinked()) {
-      C.saveToCloud();
+      clearTimeout(_cloudAutoTimer);
+      _cloudAutoTimer = null;
+      C.saveToCloud({ interactive: true });
     } else {
       // OWNER 2026-09-20 (no-op fix + CI phase1 C4c contract): "Backup to
       // cloud" on a device with no credential must DO something. Create
@@ -264,12 +293,14 @@ var MMGR = window.MMGR || {};
       // section has rendered.
       openDrwToSave(function () {
         if (C && C.checkMe) {
-          Promise.resolve(C.checkMe(false)).then(
+          Promise.resolve(C.checkMe(true, true)).then(
             function (signedIn) {
               if (signedIn) {
                 if (C.createProject) {
                   C.createProject();
                 }
+              } else if (signedIn === null) {
+                _toast('Could not check your account. Try again when connected.', 'err');
               } else if (C.signIn) {
                 Promise.resolve(C.signIn()).catch(function () {});
               }

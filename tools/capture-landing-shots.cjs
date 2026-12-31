@@ -306,18 +306,83 @@ function seedState() {
       budgetEnvelope: v.budgetEnvelope
     });
     s.tasks = fixtureTasks;
+    s.ui = Object.assign({}, s.ui, { ganttWindow: 'next14', ganttGroupBy: 'phase' });
+    s.weatherLog = [
+      {
+        date: '2027-02-02',
+        condition: 'Heavy rain',
+        note: 'Access road closed until inspection',
+        affectedTaskIds: [fixtureTasks[2].id]
+      }
+    ];
+    s.raci = {
+      tasks: ['Site handover', 'Shop drawings', 'Access inspection', 'Final sign-off'].map(
+        (name, id) => ({ id: 't' + id, name })
+      ),
+      persons: ['Project lead', 'Engineer', 'Contractor', 'Client'].map((name, id) => ({
+        id: 'p' + id,
+        name
+      })),
+      matrix: {}
+    };
+    ['ACRI', 'CARI', 'IARC', 'RCIA'].forEach((roles, i) =>
+      Array.from(roles).forEach((role, j) => {
+        s.raci.matrix['t' + i + '_p' + j] = role;
+      })
+    );
+    s.logEntries = [
+      'Approve revised site access',
+      'Release joinery drawings',
+      'Confirm handover inspection'
+    ].map((decision, i) => ({
+      date: '2027-02-0' + (i + 1),
+      decision,
+      by: 'Project lead',
+      actionItems: ['Notify delivery crews', 'Issue for fabrication', 'Invite client'][i]
+    }));
+    s.goNoGo = [
+      {
+        id: 'g1',
+        projectName: v.projectName,
+        categories: ['Capacity', 'Delivery', 'Commercial terms'].map((label, i) => ({
+          label,
+          weight: [40, 30, 30][i],
+          criteria: [
+            {
+              label: ['Crew availability', 'Lead times', 'Payment schedule'][i],
+              stars: [5, 4, 4][i]
+            }
+          ]
+        }))
+      }
+    ];
+    s.meetings = ['Site coordination', 'Access and deliveries', 'Subcontractor review'].map(
+      (title, i) => ({
+        id: 'review-' + i,
+        title,
+        endedAt: '2027-02-0' + (3 - i) + 'T14:00:00Z',
+        durationMin: 25,
+        items: [
+          { done: true, text: 'Confirm work areas' },
+          { done: true, text: 'Review access controls' }
+        ]
+      })
+    );
     s.resources = resources;
     s.risks = risks;
     s.issues = [];
     s.changes = [];
-    s.budgetLines = [];
+    s.budgetLines = ['Site preparation', 'Concrete', 'Joinery'].map((name, i) => ({
+      id: 'b' + i,
+      name,
+      planned: 25000 * (i + 1),
+      actual: 16500 * (i + 1)
+    }));
     s.spendLog = [];
     s.budgetEnvelope = v.budgetEnvelope;
     s.lastBackedUpAt = frozen;
     s.updatedAt = frozen;
     s.kanban = Object.assign({}, s.kanban, { swimlane: 'none' });
-    // The "Core Mode is on" onboarding callout is a first-run prompt, not
-    // part of the product tour capture.
     s.packsCalloutDismissed = true;
     return s;
   };
@@ -354,7 +419,7 @@ async function openSeeded(browser, variant, viewport, mobile) {
   const v = VARIANTS[variant];
   const ctx = await browser.newContext({
     viewport,
-    deviceScaleFactor: 1,
+    deviceScaleFactor: 2,
     isMobile: !!mobile,
     hasTouch: !!mobile
   });
@@ -490,6 +555,52 @@ function openAssistant() {
   }
 }
 
+async function captureFeatures(page, variant) {
+  const panels = [
+    'gantt',
+    'claim',
+    'meet',
+    'raci',
+    'bud',
+    'stk',
+    'dash',
+
+    'kan',
+    'risk',
+    'wbs',
+    'log'
+  ];
+  for (const panel of panels) {
+    await page.evaluate(id => MMGR.Render.showSection(id), panel);
+    await delay(600);
+    if (panel === 'claim') {
+      await page.evaluate(() => {
+        document.querySelector('#claim-from').value = '2027-01-01';
+        document.querySelector('#claim-to').value = '2027-02-03';
+        MMGR.Claim.render();
+      });
+      await delay(400);
+    }
+    await waitNoToast(page);
+    if (panel === 'dash') {
+      await page
+        .locator('#weather-log-card')
+        .screenshot({ path: path.join(OUT, variant + '-detail-weather.png') });
+    }
+    const target = page.locator(
+      { meet: '#meeting-history-body', stk: '#gonogo-body', log: '#log-body' }[panel] ||
+        '#panel-' + panel
+    );
+    const box = await target.boundingBox();
+    if (box && box.width && box.height) {
+      await target.screenshot({
+        path: path.join(OUT, variant + '-detail-' + panel + '.png'),
+        animations: 'disabled'
+      });
+    }
+  }
+}
+
 async function captureViews(page, variant) {
   await shot(page, variant + '-dash');
   const views = [
@@ -530,6 +641,25 @@ async function captureVariant(browser, variant) {
   );
   const summary = await page.evaluate(pageSummary);
   console.log('\n[' + variant + '] dashboard:', JSON.stringify(summary, null, 1));
+  if (process.argv.includes('--features')) {
+    await captureFeatures(page, variant);
+    await page.evaluate(() => {
+      const id = localStorage.getItem('mmgr_current_project');
+      const name = JSON.parse(localStorage.getItem('mmgr_state_' + id)).projectName;
+      localStorage.setItem(
+        'mmgr_admin_projects',
+        JSON.stringify([{ id, title: name, status: 'active' }])
+      );
+    });
+    await page.goto(BASE + '/app.html');
+    await delay(1400);
+    await page
+      .locator('.pcard:has(.pc-local-tag)')
+      .first()
+      .screenshot({ path: path.join(OUT, variant + '-detail-local.png') });
+    await ctx.close();
+    return;
+  }
   await captureViews(page, variant);
   await captureAssistant(page, variant);
   if (errors.length) {
@@ -576,9 +706,10 @@ for name, src in pairs.items():
     if not os.path.exists(p):
         continue
     im = Image.open(p).convert('RGB')
-    im.save(os.path.join('images', name + '.webp'), 'WEBP', quality=86, method=6)
+    im.save(os.path.join('images', name + '.webp'), 'WEBP', lossless=True, method=6)
     readme = ('workspace-dash', 'workspace-gantt', 'workspace-kan', 'workspace-wbs')
     if name in readme:
+        im = im.resize((im.width // 2, im.height // 2), Image.Resampling.LANCZOS)
         im.save(os.path.join('images', 'readme', name + '.webp'), 'WEBP', quality=86, method=6)
     print('wrote images/' + name + '.webp')
 `;
@@ -593,7 +724,8 @@ async function run() {
   fs.mkdirSync(OUT, { recursive: true });
   const server = await startServer();
   const browser = await chromium.launch({
-    channel: process.env.QA_CHANNEL || 'chrome',
+    channel: process.env.CHROME_PATH ? undefined : process.env.QA_CHANNEL || 'chrome',
+    executablePath: process.env.CHROME_PATH,
     args: ['--disk-cache-size=0']
   });
   try {

@@ -384,6 +384,39 @@ for (let i = 0; i < 20; i++) {
         );
       }
       check('G4 no page error', errors.length === 0, errors);
+      // A middle task also has a predecessor. Recomputing its successor must
+      // not snap the task back to its earliest possible start.
+      const middle = await page.evaluate(() => {
+        const { MMGR } = window;
+        const state = MMGR.State.getState();
+        const t = state.tasks.find(x => x.id === 't2');
+        const u = MMGR.Utils;
+        const start = u.addWorkingDays(u.parseDL(t.startDate), 5);
+        const date = u.fmtDate(start);
+        const end = u.fmtDate(u.addWorkingDays(start, 2));
+        const preview = MMGR.Schedule.previewMove(t.id, date, end).find(x => x.id === 't3');
+        MMGR.State.updateState(s =>
+          Object.assign(
+            s.tasks.find(x => x.id === 't2'),
+            { startDate: date, endDate: end }
+          )
+        );
+        MMGR.Schedule.cascade(undefined, { draggedId: 't2', quiet: true, render: false });
+        const tasks = MMGR.State.getState().tasks;
+        return {
+          date,
+          actual: tasks.find(x => x.id === 't2').startDate,
+          predicted: preview?.toStart,
+          successor: tasks.find(x => x.id === 't3').startDate
+        };
+      });
+      check(
+        'G4b later middle start survives cascade and matches preview',
+        middle.date === middle.actual &&
+          !!middle.predicted &&
+          middle.predicted === middle.successor,
+        middle
+      );
       await ctx.close();
     }
 

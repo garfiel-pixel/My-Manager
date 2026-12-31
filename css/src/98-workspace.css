@@ -1654,9 +1654,9 @@ body.db-page .db-g[data-rail-toggle] .ico-caret {
   border: 0;
   box-shadow: none;
 }
-:is(#ai-win, #calc-ai-mount) :is(.ai-composer-row, .bcp-ai-composer):has(:focus-visible) {
-  outline: 2px solid var(--focus-ring);
-  outline-offset: 2px;
+:is(#ai-win, #calc-ai-mount) :is(.ai-composer-row, .bcp-ai-composer):focus-within {
+  outline: none;
+  box-shadow: none;
 }
 
 @media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
@@ -1820,4 +1820,144 @@ body.db-page.dark-mode[data-skin='c8'] {
 }
 #panel-gantt :is(.gc, .gl) {
   overscroll-behavior-y: contain;
+}
+
+/* Field review */
+body.db-page[data-skin] .pcard {
+  --pc-band-color: var(--skin-action);
+  border-color: color-mix(in srgb, var(--skin-action) 46%, var(--card));
+}
+body.db-page.dark-mode[data-skin] .pcard {
+  --pc-band-color: var(--skin-bright);
+  border-color: var(--border);
+}
+body.db-page.dark-mode[data-skin] {
+  background: radial-gradient(
+      ellipse at top left,
+      color-mix(in srgb, var(--skin-bright) 8%, var(--skin-night)),
+      var(--skin-night) 65%
+    )
+    fixed var(--skin-night);
+}
+body.db-page .db-new-project,
+body.db-page .first-project {
+  transition: translate 0.16s ease-out;
+}
+body.db-page #rail-backup #drive-auto-interval,
+body.db-page #rail-backup #drive-auto-interval option {
+  color: var(--text-heading);
+  background: var(--card);
+  opacity: 1;
+  color-scheme: light;
+}
+body.db-page.dark-mode #rail-backup #drive-auto-interval {
+  color-scheme: dark;
+}
+#panel-wbs .dt tbody tr.wbs-row:is(:hover, :focus-within) > td {
+  background: color-mix(in srgb, var(--brand) 10%, var(--card));
+}
+#panel-wbs .dt tbody tr.wbs-row:is(:hover, :focus-within) > td:nth-child(2) input {
+  background: transparent;
+}
+#drw .settings-index {
+  overflow: auto;
+}
+#drw #db-ctrl .settings-index .dtabs {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 4px;
+  border-top: 1px solid var(--border);
+  padding-top: 8px;
+}
+#drw .settings-index .dtab[data-tab='ctrl'] {
+  order: -1;
+}
+#drw #db-ctrl.reading-reference {
+  display: contents;
+}
+#drw .reading-reference > :not(.settings-index) {
+  display: none;
+}
+#drw :is(#db-feat, #db-qa, #db-prompt) {
+  background: var(--surface-raised);
+  padding: 20px;
+  line-height: 1.6;
+  color: var(--text);
+}
+#drw :is(#db-feat, #db-qa, #db-prompt) .fi {
+  background: var(--card);
+  padding: 16px;
+  border-radius: 12px;
+  margin-bottom: 10px;
+}
+@media (min-width: 769px) {
+  #drw :is(#db-feat, #db-qa, #db-prompt) {
+    padding-left: 214px;
+  }
+  #drw .settings-index {
+    height: calc(100% - 60px);
+  }
+}
+@media (max-width: 768px) {
+  #drw #db-ctrl .settings-index .dtabs {
+    display: flex;
+    flex-wrap: wrap;
+    grid-column: 1/-1;
+  }
+  #drw .reading-reference .settings-index {
+    order: -1;
+    max-height: 26vh;
+  }
+}
+#field-tools {
+  margin: auto;
+  background: var(--card);
+  color: var(--text);
+  width: min(420px, 94vw);
+  padding: 24px;
+  border: 1px solid var(--border);
+  border-radius: 16px;
+}
+#field-tools::backdrop {
+  background: rgb(0 0 0 / 50%);
+}
+#field-tools button {
+  float: right;
+}
+#field-tools :is(input, select, output) {
+  display: block;
+  width: 100%;
+  margin: 6px 0 16px;
+  background: var(--canvas);
+  color: var(--text);
+  padding: 12px;
+  border-radius: 8px;
+  border: 1px solid var(--border);
+  font: inherit;
+}
+#field-tools output {
+  font-size: 1.25rem;
+  font-weight: 650;
+}
+
+#drw .reading-reference .settings-index button[aria-current] {
+  background: transparent;
+  box-shadow: none;
+}
+#drw .settings-index .dtab.active:not([data-tab='ctrl']) {
+  background: var(--card);
+  box-shadow: inset 3px 0 var(--brand);
+}
+#field-tools form button {
+  float: right;
+  width: auto;
+  padding: 6px 12px;
+}
+body.db-page[data-skin]:not([data-skin='d1'], .dark-mode) .cm-dialog {
+  --gold: var(--skin-action);
+  --on-gold: var(--skin-on);
+}
+
+#personal-rates:not([open]) .bcp-sheets-bar {
+  display: none;
 }

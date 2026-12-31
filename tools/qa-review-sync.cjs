@@ -24,7 +24,7 @@ const assert = require('node:assert/strict');
       () => window.MMGR?.Cloud?.autoSaveToCloud && document.querySelector('.panel.active')
     );
     await page.waitForTimeout(1200);
-    await page.evaluate(() => MMGR.Render.showSection('dash'));
+    await page.evaluate(() => window.MMGR.Render.showSection('dash'));
     console.log('nav', page.url());
     await page.reload();
     await page.waitForTimeout(1500);
@@ -33,8 +33,8 @@ const assert = require('node:assert/strict');
       await page.evaluate(() => document.querySelector('.panel.active').id)
     );
     const result = await page.evaluate(async () => {
-      const C = MMGR.Cloud,
-        S = MMGR.State;
+      const C = window.MMGR.Cloud,
+        S = window.MMGR.State;
       C.setCode('test-fixture');
       let rev = 12,
         bodies = [],
@@ -83,6 +83,7 @@ const assert = require('node:assert/strict');
       [14, 'Keep local']
     ]);
     assert.equal(result.failed.failed, true);
+    await verifyRecovery(page);
     await page.evaluate(() => document.querySelector('[data-action=openDrw]').click());
     await page.waitForTimeout(500);
     await page.evaluate(() => document.querySelector('.settings-index [data-jump=help]')?.click());
@@ -95,3 +96,60 @@ const assert = require('node:assert/strict');
   console.error(e);
   process.exitCode = 1;
 });
+
+async function verifyRecovery(page) {
+  const recovery = await page.evaluate(async () => {
+    const C = window.MMGR.Cloud,
+      S = window.MMGR.State,
+      state = S.getLiveState();
+    const logs = [],
+      bases = [];
+    let remote = { ...state, revision: 15 };
+    window.MMGR.reportHandled = (_, action) => logs.push(action);
+    window.fetch = async (url, options) => {
+      if (String(url).endsWith('/load')) {
+        return Response.json({ ok: true, state: remote });
+      }
+      if (!String(url).endsWith('/save')) {
+        throw new Error('Unexpected request');
+      }
+      const body = JSON.parse(options.body);
+      bases.push(body.baseRevision);
+      if (body.baseRevision !== remote.revision) {
+        return Response.json(
+          { code: 'stale_revision', revision: remote.revision },
+          { status: 409 }
+        );
+      }
+      remote = { ...body.state, revision: remote.revision + 1 };
+      return Response.json({ ok: true, revision: remote.revision });
+    };
+    const matched = await C.autoSaveToCloud();
+    remote.revision++;
+    state.projectName = 'Edited locally';
+    C._markPendingSync();
+    const rebased = await C.autoSaveToCloud();
+    remote = { ...remote, revision: 18, projectName: 'Changed elsewhere' };
+    state.projectName = 'Only local';
+    C._markPendingSync();
+    await C.autoSaveToCloud();
+    return {
+      matched,
+      rebased,
+      bases,
+      logs,
+      local: state.projectName,
+      cloud: remote.projectName,
+      failed: C._pushState().failed
+    };
+  });
+  assert.deepEqual(recovery, {
+    matched: true,
+    rebased: true,
+    bases: [14, 15, 16, 17],
+    logs: Array(3).fill('project-sync'),
+    local: 'Only local',
+    cloud: 'Changed elsewhere',
+    failed: true
+  });
+}

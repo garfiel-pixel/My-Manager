@@ -60,11 +60,18 @@
       button.textContent = sec.textContent.trim();
       index.appendChild(button);
     });
+    const tabs = document.querySelector('#drw .dtabs');
+    if (tabs) {
+      index.appendChild(tabs);
+    }
     markShortcut('project');
     index.addEventListener('click', event => {
       const key = event.target.dataset.jump;
       if (!key) {
         return;
+      }
+      if (ctrl.classList.contains('reading-reference')) {
+        ctrl.querySelector('[data-tab="ctrl"]').click();
       }
       if (key === 'project') {
         markShortcut(key);

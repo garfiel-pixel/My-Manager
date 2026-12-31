@@ -564,6 +564,11 @@ const noneEntries = (ACC_SRC.match(/accessoriesNone: ["']/g) || []).length;
   const drawer = await page.evaluate(async () => {
     const $ = id => document.getElementById(id);
     const flush = () => new Promise(res => requestAnimationFrame(() => requestAnimationFrame(res)));
+    if ($('calc-labour-only').checked) {
+      $('calc-labour-only').click();
+    }
+    $('calc-basis').value = 'measured';
+    $('calc-basis').dispatchEvent(new Event('change', { bubbles: true }));
     $('calc-work').value = 'drywall';
     $('calc-work').dispatchEvent(new Event('change', { bubbles: true }));
     $('calc-d1').value = '10';
