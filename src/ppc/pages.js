@@ -65,7 +65,7 @@ function head(title, description, canonical, extra) {
     '">' +
     '<link rel="icon" href="/favicon.ico" sizes="48x48">' +
     '<link rel="icon" type="image/svg+xml" href="/images/mpw-favicon.svg">' +
-    '<link rel="stylesheet" href="/css/ppc.css?v=3">' +
+    '<link rel="stylesheet" href="/css/ppc.css?v=4">' +
     (extra || '') +
     '</head>'
   );
@@ -113,34 +113,124 @@ function dataBlock() {
   return '<script type="application/json" id="ppc-content">' + json + '</script>';
 }
 
+const fieldCards = [
+  [
+    'Diagonal',
+    'Check a rectangular layout for square using its corner-to-corner distance.',
+    'M3 4h18v16H3z M3 20 21 4'
+  ],
+  [
+    'Gradient',
+    'Convert a rise and horizontal run into a percentage slope.',
+    'M2 19 22 5v14z M12 19a10 10 0 0 0-2-5'
+  ],
+  [
+    'Rise from grade',
+    'Find the height change needed over a run at a given grade.',
+    'M2 20h20M2 18 15 6M19 4v13m-3-10 3-3 3 3'
+  ],
+  [
+    'Slope angle',
+    'Get the angle in degrees for a ramp or incline.',
+    'M2 19h20M2 19 18 3M13 19a11 11 0 0 0-3-8'
+  ],
+  [
+    'Rectangle area',
+    'Measure a floor, wall or plot in square units.',
+    'M3 4h18v16H3zM9 4v16m6-16v16M3 12h18'
+  ],
+  [
+    'Slab volume',
+    'Estimate concrete in cubic metres from area and slab thickness.',
+    'M2 10 14 4l8 5-12 6zM2 10v5l8 5 12-6V9M10 15v5'
+  ],
+  [
+    'Waste allowance',
+    'Add a cutting or breakage allowance to the net quantity.',
+    'M4 20 20 4M9 6a3 3 0 1 1-6 0 3 3 0 1 1 6 0M21 18a3 3 0 1 1-6 0 3 3 0 1 1 6 0'
+  ],
+  [
+    'Truck loads',
+    'Round up the trips required to haul loose material.',
+    'M2 16V5h12v11H8M14 9h5l3 4v3h-2M8 17a2 2 0 1 1-4 0 2 2 0 1 1 4 0M20 17a2 2 0 1 1-4 0 2 2 0 1 1 4 0'
+  ],
+  [
+    'Crew duration',
+    'Plan whole shifts using the crew’s output per shift.',
+    'M22 12a10 10 0 1 1-20 0 10 10 0 1 1 20 0M12 6v6l4 2'
+  ],
+  [
+    'Unit cost',
+    'Break a total price down to the cost of one unit.',
+    'M3 3h9l10 10-9 9L3 12zM9 8a1 1 0 1 1-2 0 1 1 0 1 1 2 0'
+  ],
+  [
+    'Drawing scale',
+    'Convert a measurement on a plan to metres on site.',
+    'M2 16 16 2l6 6L8 22zM6 12l3 3m0-6 2 2m1-5 3 3'
+  ],
+  [
+    'Required production',
+    'Set a daily target for the work left before a deadline.',
+    'M3 20V4m0 16h18M7 15l5-6 3 3 6-8m-5 0h5v5'
+  ],
+  [
+    'Output per hour',
+    'Check productivity against recorded crew hours.',
+    'M2 19h20M5 15v-4m7 4V4m7 11V7'
+  ],
+  [
+    'Retention',
+    'Calculate the amount withheld from an eligible payment before caps.',
+    'M4 10h16v11H4zM8 10V7a4 4 0 0 1 8 0v3m-4 5v2'
+  ],
+  [
+    'Release by',
+    'Work back from delivery to the latest order date using calendar days.',
+    'M3 5h18v16H3zM7 3v4m10-4v4M3 10h18m-5 5H8m3-3-3 3 3 3'
+  ]
+];
+
+function fieldGroup(title, ids) {
+  return (
+    '<section class="field-group"><h2>' +
+    title +
+    '</h2><div class="field-grid">' +
+    ids
+      .map(i => {
+        const [name, description, path] = fieldCards[i];
+        return (
+          '<button type="button" class="field-card" aria-haspopup="dialog" data-tool="' +
+          i +
+          '"><svg width="26" height="26" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round"><path d="' +
+          path +
+          '"/></svg><strong>' +
+          esc(name) +
+          '</strong><span>' +
+          esc(description) +
+          '</span><b>Calculate ' +
+          ICON.arrow +
+          '</b></button>'
+        );
+      })
+      .join('') +
+    '</div></section>'
+  );
+}
+
 function hubBody(meta) {
   return (
-    '<main id="ppc-main" class="ppc-main">' +
-    '<section class="ppc-hero">' +
-    '<p class="ppc-eyebrow">' +
-    ICON.tools +
-    '<span>Free workspace tools</span></p>' +
-    '<h1>Tools that do one job properly</h1>' +
-    '<p class="ppc-lede">Small, focused instruments for the paperwork around construction work. No account needed. Your answers stay on your device unless a page says otherwise.</p>' +
-    '</section>' +
-    '<section class="ppc-hub" aria-label="Available tools">' +
-    '<article class="ppc-card">' +
-    '<div class="ppc-card-top"><span class="ppc-chip">Jamaica</span><span class="ppc-chip ppc-chip-ok">Updated ' +
+    '<main id="ppc-main" class="ppc-main field-hub"><h1>Construction tools</h1><p>Quick calculations for the site and the office. No sign-in required.</p>' +
+    fieldGroup('Site measurements', [0, 1, 2, 3, 4, 10]) +
+    fieldGroup('Materials and logistics', [5, 7, 14]) +
+    fieldGroup('Crew planning', [8, 11, 12]) +
+    fieldGroup('Costs and allowances', [9, 6, 13]) +
+    '<section class="field-group"><h2>Registration and procurement</h2><a class="field-card" href="/tools/ppc"><strong>PPC and GOJEP applicant walkthrough</strong><span>Get a checklist and printable application plan for Jamaican contractors, suppliers and consultants. Updated ' +
     esc(meta.verifiedOn) +
-    '</span></div>' +
-    '<h2>PPC and GOJEP applicant walkthrough</h2>' +
-    '<p>Take a contractor, supplier or consultant from wherever they are to a submitted PPC application or a bid ready GOJEP position. Five separate paths, a checklist that remembers, and a printable summary for your accountant or JP.</p>' +
-    '<ul class="ppc-card-list">' +
-    '<li>GOJEP account only, TCC only, Goods and Services, Works Grades 1 to 5, Consultant</li>' +
-    '<li>Pre-marks what you already hold and opens the first thing you still need</li>' +
-    '<li>After phase guidance, a short code for help, and an operator view</li>' +
-    '</ul>' +
-    '<a class="ppc-btn ppc-btn-primary" href="/tools/ppc">Open the walkthrough' +
+    '.</span><b>Open the walkthrough' +
     ICON.arrow +
-    '</a>' +
-    '</article>' +
-    '</section>' +
-    '</main>'
+    '</b></a></section>' +
+    '<dialog id="field-tools" aria-labelledby="field-title"><form method="dialog"><button formnovalidate>Close</button><h2 id="field-title">Free tools</h2><p>Use matching units unless specified. Estimates only.</p><select hidden aria-label="Calculation"></select><label><span></span><input step="any"></label><label><span></span><input step="any"></label><output aria-live="polite"></output></form></dialog></main>'
   );
 }
 
@@ -418,7 +508,9 @@ function documentFor(kind, meta) {
     body +
     footer(meta) +
     (view === 'hub' ? '' : dataBlock()) +
-    (view === 'hub' ? '' : '<script src="/js/ppc-tool.js?v=3" defer></script>') +
+    (view === 'hub'
+      ? '<script src="/js/field-tools.js?v=793" defer></script>'
+      : '<script src="/js/ppc-tool.js?v=3" defer></script>') +
     '</body></html>'
   );
 }

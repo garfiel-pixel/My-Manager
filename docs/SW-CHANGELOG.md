@@ -1858,3 +1858,7 @@ Restore whole-row keyboard and touch controls for known quantities.
 ## v792
 
 Batch cloud edits for ten seconds, resume scheduled Drive backups and guard task completion.
+
+## v793
+
+Public tools library and shared field calculator cards.

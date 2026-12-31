@@ -2340,8 +2340,7 @@ var MMGR = window.MMGR || {};
         const offline = typeof navigator !== 'undefined' && navigator.onLine === false;
         let cloudFoot;
         if (manualSync) {
-          cloudFoot =
-            'Manual cloud sync: changes stay on this device until you close a snapshot.';
+          cloudFoot = 'Manual cloud sync: changes stay on this device until you close a snapshot.';
         } else if (offline) {
           cloudFoot =
             'Offline: changes are saved on this device and sync to the cloud copy when you reconnect.';
