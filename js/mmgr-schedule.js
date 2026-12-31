@@ -131,7 +131,7 @@ var MMGR = window.MMGR || {};
   // task set (mirroring the original cascade behaviour) so successors still
   // schedule even when the user only dated the first task. If nothing in the
   // set has a date, es stays null and the task is simply unscheduled.
-  function forwardPass(tasks) {
+  function forwardPass(tasks, draggedId) {
     const sorted = topologicalSort(tasks);
     const taskMap = {};
     sorted.forEach(t => {
@@ -187,7 +187,9 @@ var MMGR = window.MMGR || {};
         if (maxPredEF) {
           // Successor starts on the NEXT WORKING DAY after the predecessor's
           // early finish (skips weekends when the work week is < 7).
-          rec.es = U.addWorkingDays(maxPredEF, 1);
+          const earliest = U.addWorkingDays(maxPredEF, 1);
+          // A deliberate later start is a lower bound for this drag only.
+          rec.es = t.id === draggedId && anchor > earliest ? anchor : earliest;
         } else if (anchor) {
           rec.es = anchor;
         } else {
@@ -439,7 +441,7 @@ var MMGR = window.MMGR || {};
   // ---- Compute the full schedule plan on a transient clone ----
   // Returns { sched, schedMap, changes } where changes lists every live task
   // whose start/end date would be rewritten, with before/after values.
-  function computePlan(regionId, bufferDays, source) {
+  function computePlan(regionId, bufferDays, source, draggedId) {
     const live = source || getTasks();
     // Transient work clone , mutating it never touches live task data.
     const work = live.map(t => {
@@ -450,7 +452,7 @@ var MMGR = window.MMGR || {};
 
     applyWeatherPadding(work, regionId, bufferDays || 5);
 
-    let sched = forwardPass(work);
+    let sched = forwardPass(work, draggedId);
     const deadline = deadlineFor(work, sched);
     sched = backwardPass(work, sched, deadline);
     sched = calcFloat(work, sched);
@@ -531,9 +533,9 @@ var MMGR = window.MMGR || {};
 
   // ---- Apply the computed plan back onto LIVE tasks ----
   // The ONLY destructive write in this module. Caller must pushUndo() first.
-  function applyPlan(regionId) {
+  function applyPlan(regionId, draggedId) {
     const live = getTasks();
-    const plan = computePlan(regionId, 5);
+    const plan = computePlan(regionId, 5, undefined, draggedId);
     const { schedMap, changes } = plan;
 
     live.forEach(t => {
@@ -617,7 +619,7 @@ var MMGR = window.MMGR || {};
     const region = regionId || s.weatherRegion || 'northern-temperate';
 
     // Compute the plan on a transient clone first , nothing written yet.
-    const plan = computePlan(region, 5);
+    const plan = computePlan(region, 5, undefined, opts?.draggedId);
     const affected = plan.changes;
 
     const proceed = function (render) {
@@ -627,7 +629,7 @@ var MMGR = window.MMGR || {};
       if (!skipUndo) {
         ns.State.pushUndo();
       }
-      applyPlan(region);
+      applyPlan(region, opts?.draggedId);
       ns.State.save(true);
       if (render !== false) {
         ns.Render.renderWbs();
@@ -1449,8 +1451,12 @@ var MMGR = window.MMGR || {};
       const moved = tasks.map(t =>
         t.id === taskId ? { ...t, startDate: start, endDate: end } : t
       );
-      return computePlan(ns.State.getState().weatherRegion || 'northern-temperate', 5, moved)
-        .changes;
+      return computePlan(
+        ns.State.getState().weatherRegion || 'northern-temperate',
+        5,
+        moved,
+        taskId
+      ).changes;
     },
     cascade: cascade,
     findCycles: findCycles,

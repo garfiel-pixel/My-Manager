@@ -4950,6 +4950,7 @@ var MMGR = window.MMGR || {};
     });
     if (successors.length && ns.Schedule && ns.Schedule.cascade) {
       ns.Schedule.cascade(undefined, {
+        draggedId: d.taskId,
         threshold: 5,
         skipUndo: true,
         quiet: true,
