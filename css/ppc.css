@@ -1685,3 +1685,144 @@ svg {
     color: #444444;
   }
 }
+
+/* Public directory only. The guided application and print views keep their own palette. */
+[data-ppc-view='hub'] {
+  color-scheme: dark;
+  --ppc-bg: #101113;
+  --ppc-ink: #fafafa;
+  --ppc-muted: #bac0cb;
+  --ppc-line: #303136;
+  --ppc-gold: #ffcd65;
+  --ppc-surface: #191a1e;
+}
+[data-ppc-view='hub'] :is(.ppc-top, .ppc-foot) {
+  background: #101113;
+  color: #fafafa;
+  border-color: #303136;
+  border-width: 1px;
+}
+[data-ppc-view='hub'] :is(.ppc-top-in, .field-hub) {
+  max-width: 1180px;
+  margin: auto;
+  padding-inline: clamp(18px, 4vw, 48px);
+}
+[data-ppc-view='hub'] .ppc-nav a {
+  color: #eee;
+  background: transparent;
+}
+[data-ppc-view='hub'] .ppc-nav a[aria-current] {
+  color: #ffcd65;
+  background: #222327;
+}
+.field-hub {
+  padding-block: clamp(36px, 6vw, 82px);
+}
+.field-hub h1 {
+  font-size: clamp(2rem, 5vw, 3.8rem);
+  line-height: 1.1;
+  letter-spacing: -0.05em;
+  font-weight: 600;
+  margin-bottom: 14px;
+}
+.field-hub p,
+.field-card span {
+  color: var(--ppc-muted);
+}
+.field-group {
+  margin-top: 48px;
+}
+.field-hub h2 {
+  font-size: 1.35rem;
+  font-weight: 600;
+  letter-spacing: -0.03em;
+  margin-bottom: 18px;
+}
+.field-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 280px), 1fr));
+  gap: 16px;
+}
+.field-card {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  text-align: left;
+  color: #fff;
+  background: #1a1b1f;
+  padding: 26px;
+  border: 0;
+  border-radius: 18px;
+  text-decoration: none;
+  transition: background 0.2s;
+}
+.field-card:hover {
+  background: #24262b;
+}
+.field-card > svg {
+  color: var(--ppc-gold);
+  margin-bottom: 22px;
+}
+.field-card strong {
+  font-size: 1.16rem;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+}
+.field-card span {
+  margin: 6px 0 24px;
+  font-size: 0.95rem;
+  line-height: 1.5;
+}
+.field-card b {
+  margin-top: auto;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 0.9rem;
+  font-weight: 600;
+}
+.field-card b svg {
+  width: 18px;
+  height: 18px;
+}
+.field-hub dialog {
+  width: min(92%, 440px);
+  border: 1px solid #37383d;
+  border-radius: 20px;
+  padding: 26px;
+  background: #191a1e;
+  color: #fff;
+}
+.field-hub dialog::backdrop {
+  background: #000a;
+}
+.field-hub dialog button {
+  float: right;
+  border: 0;
+  border-radius: 10px;
+  padding: 8px 14px;
+  background: #303136;
+  font-size: 0.9rem;
+}
+.field-hub dialog p {
+  clear: both;
+  font-size: 0.9rem;
+}
+.field-hub :is(label, output) {
+  display: block;
+  margin-top: 20px;
+}
+.field-hub input {
+  display: block;
+  width: 100%;
+  margin-top: 6px;
+  border: 1px solid #494b51;
+  padding: 12px;
+  background: #101113;
+  border-radius: 10px;
+}
+.field-hub output {
+  color: var(--ppc-gold);
+  font-size: 1.2rem;
+  overflow-wrap: anywhere;
+}

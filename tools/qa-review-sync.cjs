@@ -84,11 +84,13 @@ const assert = require('node:assert/strict');
     ]);
     assert.equal(result.failed.failed, true);
     await verifyRecovery(page);
+
     await page.evaluate(() => document.querySelector('[data-action=openDrw]').click());
     await page.waitForTimeout(500);
     await page.evaluate(() => document.querySelector('.settings-index [data-jump=help]')?.click());
     await page.waitForTimeout(600);
     assert.equal(await page.locator('#drw').evaluate(el => el.getBoundingClientRect().bottom), 842);
+    await verifyMaintenance(page);
   } finally {
     await browser.close();
   }
@@ -152,4 +154,64 @@ async function verifyRecovery(page) {
     cloud: 'Changed elsewhere',
     failed: true
   });
+}
+
+async function verifyMaintenance(page) {
+  const downloads = [];
+  page.on('download', item => downloads.push(item.suggestedFilename()));
+  const tasks = await page.evaluate(() => {
+    const { State, Kanban, Tasks } = window.MMGR;
+    const state = State.getLiveState();
+    state.tasks = [
+      { id: 'parent', level: 0, status: 'todo' },
+      { id: 'child', level: 1, status: 'completed' },
+      { id: 'nested', level: 2, status: 'todo' },
+      { id: 'next', level: 0, status: 'todo' }
+    ];
+    Tasks.updTaskField('parent', 'status', 'completed', 'change');
+    const before = state.tasks[0].status;
+    const blocked = Kanban.moveTo(state, 'parent', 'completed').changed;
+    state.tasks[2].status = 'completed';
+    const allowed = Kanban.moveTo(state, 'parent', 'completed').changed;
+    return { before, blocked, allowed };
+  });
+  assert.deepEqual(tasks, { before: 'todo', blocked: false, allowed: true });
+  const saves = await page.evaluate(async () => {
+    const { Cloud, AppBackup } = window.MMGR;
+    const calls = [];
+    Cloud._activeCredential = () => true;
+    Cloud.autoSaveToCloud = opts => calls.push(!!opts?.keepalive);
+    AppBackup.scheduleCloudAutoSave();
+    AppBackup.scheduleCloudAutoSave();
+    await new Promise(resolve => setTimeout(resolve, 10500));
+    AppBackup.scheduleCloudAutoSave();
+    window.dispatchEvent(new Event('pagehide'));
+    return calls;
+  });
+  assert.deepEqual(saves, [false, true]);
+  let uploads = 0;
+  await page.route('https://www.googleapis.com/**', route => {
+    const upload = route.request().url().includes('/upload/');
+    if (upload && route.request().method() !== 'OPTIONS') {
+      uploads++;
+    }
+    return route.fulfill({ json: upload ? { id: 'test' } : { files: [] } });
+  });
+  await page.evaluate(() => {
+    localStorage.mmgr_drive_auto = '15';
+    localStorage.mmgr_drive_last = '2020-01-01T00:00:00.000Z';
+    sessionStorage.mmgr_drive_token = 'fake';
+    sessionStorage.mmgr_drive_token_exp = String(Date.now() + 300000);
+  });
+  await page.reload();
+  await page.waitForFunction(() => !localStorage.mmgr_drive_last.startsWith('2020'), null, {
+    timeout: 6000
+  });
+  await page.reload();
+  await page.waitForTimeout(750);
+  assert.equal(uploads, 1);
+  assert.deepEqual(downloads, []);
+  const manual = page.waitForEvent('download', { timeout: 5000 });
+  await page.evaluate(() => window.MMGR.AppExport.saveProjectFile());
+  assert.match((await manual).suggestedFilename(), /[.]json$/);
 }

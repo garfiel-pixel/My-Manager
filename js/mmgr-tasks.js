@@ -345,6 +345,11 @@ var MMGR = window.MMGR || {};
   }
 
   function updTaskField(id, field, value, evtType) {
+    if (field === 'status' && ns.Kanban?.blockCompletion?.(S().tasks, id, value)) {
+      R.renderWbs();
+      R.renderKanban?.();
+      return;
+    }
     ns.State.updateState(function (s) {
       const task = (s.tasks || []).find(t => t.id === id);
       if (task) {

@@ -33,7 +33,7 @@ const marketingJs = fs.readFileSync(path.join(ROOT, 'js/marketing.js'), 'utf8');
 // Stripping HTML comments removes the owner/directive prose (which names
 // "15 panels" and "request a demo" only to forbid them) so the gate scans the
 // VISIBLE page, not the instructions that govern it.
-const visibleHtml = indexHtml.replace(/<!--[\s\S]*?-->/g, '');
+const visibleHtml = indexHtml.replace(/<!--[\s\S]*?-->/g, ' ');
 
 // 1. The single source of truth is exported.
 check(
@@ -88,11 +88,9 @@ check(
   /href="#workspace">See the workspace<\/a>/.test(indexHtml) &&
     /<section[^>]*id="workspace"/.test(indexHtml)
 );
-const ctaTexts = (indexHtml.match(/<a [^>]*class="[^"]*btn[^"]*"[^>]*>([^<]+)</g) || []).map(s =>
-  s
-    .replace(/<a [^>]*>/, '')
-    .replace(/<.*/, '')
-    .trim()
+const ctaTexts = Array.from(
+  indexHtml.matchAll(/<a [^>]*class="[^"]*btn[^"]*"[^>]*>([^<]+)</g),
+  match => match[1].trim()
 );
 const allowedCta = [
   /^see the workspace$/i,

@@ -3088,6 +3088,22 @@ var MMGR = window.MMGR || {};
     }
   }
 
+  function checkScheduledBackup() {
+    if (!_autoTimer || navigator.onLine === false) {
+      return;
+    }
+    const check = () => runAutoBackupCheck().catch(() => false);
+    // Serialize across open app and project tabs. Recheck the shared timestamp
+    // inside the lock so a returning tab skips work another tab completed.
+    if (navigator.locks?.request) {
+      navigator.locks
+        .request('mmgr-drive-backup', { ifAvailable: true }, lock => lock && check())
+        .catch(() => {});
+    } else {
+      void check();
+    }
+  }
+
   function startAutoTimer() {
     if (_autoTimer) {
       clearInterval(_autoTimer);
@@ -3106,11 +3122,7 @@ var MMGR = window.MMGR || {};
     ) {
       return;
     }
-    _autoTimer = setInterval(function () {
-      runAutoBackupCheck().catch(function () {
-        /* timer tick must never throw */
-      });
-    }, 60000);
+    _autoTimer = setInterval(checkScheduledBackup, 60000);
   }
 
   // ---- UI wiring (app.html auth bar). No inline onclick , the module
@@ -3347,6 +3359,10 @@ var MMGR = window.MMGR || {};
       }
     });
     startAutoTimer();
+    window.addEventListener('online', checkScheduledBackup);
+    window.addEventListener('pageshow', checkScheduledBackup);
+    document.addEventListener('visibilitychange', checkScheduledBackup);
+    checkScheduledBackup();
     if (_autoInterval !== 'off' && sel) {
       autoIntervalStatus(_autoInterval);
     }

@@ -19,7 +19,7 @@ var MMGR = window.MMGR || {};
 
   // Background cloud auto-sync debounce
   let _cloudAutoTimer = null;
-  const CLOUD_AUTO_IDLE_MS = 60000;
+  const CLOUD_AUTO_IDLE_MS = 10000;
 
   // Wave 2 (owner 2026-11-10): a session-owner project holds NO local code -
   // the Google session is the credential. The old check looked only at codes,
@@ -85,7 +85,7 @@ var MMGR = window.MMGR || {};
         /* indicator is best-effort */
       }
     }
-    // A continuous edit session still publishes every minute.
+    // A continuous edit session still publishes every ten seconds.
     if (_cloudAutoTimer) {
       return;
     }
@@ -102,9 +102,10 @@ var MMGR = window.MMGR || {};
   }
 
   function flushCloudAutoSave() {
-    if (!_cloudAutoTimer) {
+    if (!_cloudAutoTimer && !ns.Cloud?._pushState?.().pending) {
       return;
     }
+    ns.State?.flushSave?.();
     clearTimeout(_cloudAutoTimer);
     _cloudAutoTimer = null;
     if (!cloudLinked()) {

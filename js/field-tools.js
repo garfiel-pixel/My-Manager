@@ -113,6 +113,15 @@ function bindTools(panel, tools) {
   tools.forEach(([name]) => select.add(new Option(name)));
   select.addEventListener('change', choose);
   inputs.forEach(field => field.addEventListener('input', refresh));
-  document.getElementById('open-field-tools').addEventListener('click', () => panel.showModal());
+  document.querySelectorAll('.field-card[data-tool]').forEach(card => {
+    card.addEventListener('click', () => {
+      select.selectedIndex = Number(card.dataset.tool);
+      panel.querySelector('h2').textContent = tools[select.selectedIndex][0];
+      choose();
+      panel.showModal();
+      inputs[0].focus();
+    });
+  });
+  document.getElementById('open-field-tools')?.addEventListener('click', () => panel.showModal());
   choose();
 }

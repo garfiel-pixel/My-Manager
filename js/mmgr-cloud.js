@@ -1405,7 +1405,9 @@ var MMGR = window.MMGR || {};
     const summary = s =>
       (s.tasks || []).length +
       ' tasks, ' +
-      (s.tasks || []).filter(t => t.status === 'Done' || t.status === 'done').length +
+      (s.tasks || []).filter(
+        t => t.status === 'completed' || t.status === 'Done' || t.status === 'done'
+      ).length +
       ' done';
     if (
       !window.confirm(
@@ -1824,14 +1826,14 @@ var MMGR = window.MMGR || {};
       // keepalive:true lets a pagehide flush survive tab close, but keepalive
       // requests are size-capped (~64 KiB), so only use it for small states;
       // large states rely on the idle debounce (which normally already fired).
-      const useKeepalive = !!(opts && opts.keepalive) && body.length < 48000;
+      const useKeepalive = !!opts?.keepalive;
       const sendBody = function (b) {
         return fetch('/api/cloud/projects/' + encodeURIComponent(pid()) + '/save', {
           method: 'POST',
           credentials: 'same-origin',
           headers: headers,
           body: b,
-          keepalive: useKeepalive
+          keepalive: useKeepalive && new Blob([b]).size < 64000
         });
       };
       let res = await sendBody(body);
