@@ -70,6 +70,10 @@ var MMGR = window.MMGR || {};
 
   // ---- File Import/Export ----
   function saveProjectFile() {
+    // A file export requires a click or keyboard action, never a scheduled save.
+    if (navigator.userActivation && !navigator.userActivation.isActive) {
+      return;
+    }
     const data = ns.State.exportState();
     const blob = new Blob([data], { type: 'application/json' });
     const url = URL.createObjectURL(blob);

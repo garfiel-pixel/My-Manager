@@ -2282,7 +2282,7 @@ var MMGR = window.MMGR || {};
         ind.innerHTML = 'Synced to cloud';
         ind.setAttribute(
           'title',
-          'This project is synced with its cloud copy: edits here flow up automatically, and edits saved elsewhere flow down. Click for backup options (cloud or a portable .json file).'
+          'This project is synced with its cloud copy: edits here flow up automatically, and edits saved elsewhere flow down. Click for sync and backup options.'
         );
       }
     } else {
@@ -2341,7 +2341,7 @@ var MMGR = window.MMGR || {};
         let cloudFoot;
         if (manualSync) {
           cloudFoot =
-            'Manual cloud sync: changes stay on this device until you close a snapshot. A .json file copy is optional.';
+            'Manual cloud sync: changes stay on this device until you close a snapshot.';
         } else if (offline) {
           cloudFoot =
             'Offline: changes are saved on this device and sync to the cloud copy when you reconnect.';
@@ -2352,7 +2352,7 @@ var MMGR = window.MMGR || {};
           cloudFoot = 'Saving changes to the cloud copy.';
         } else {
           cloudFoot =
-            'Synced with the cloud copy: edits here and edits saved elsewhere reconcile automatically. A .json file copy is optional.';
+            'Synced with the cloud copy: edits here and edits saved elsewhere reconcile automatically.';
         }
         foot.textContent = cloudFoot + driveLine;
       } else {

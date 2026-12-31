@@ -188,14 +188,50 @@ var MMGR = window.MMGR || {};
       });
   }
 
+  function unfinishedChildren(tasks, id) {
+    const index = tasks.findIndex(t => t.id === id);
+    if (index < 0) {
+      return false;
+    }
+    const depth = t => Number(t.level ?? t.indent ?? 0);
+    for (let i = index + 1; i < tasks.length; i++) {
+      const child = tasks[i];
+      if (child.isPhase || depth(child) <= depth(tasks[index])) {
+        break;
+      }
+      if (child.status !== 'completed') {
+        return true;
+      }
+    }
+    return false;
+  }
+
+  function blockCompletion(tasks, id, status) {
+    if (
+      status !== 'completed' ||
+      tasks.find(t => t.id === id)?.status === status ||
+      !unfinishedChildren(tasks, id)
+    ) {
+      return false;
+    }
+    ns.App?.showToast?.('Complete all subtasks before marking this task done.', 'err');
+    return true;
+  }
+
+  function validMove(state, status) {
+    return Array.isArray(state?.tasks) && COLUMNS.includes(status);
+  }
   function moveTo(state, id, status, beforeId) {
-    if (!state || !Array.isArray(state.tasks) || COLUMNS.indexOf(status) === -1) {
+    if (!validMove(state, status)) {
       return { changed: false };
     }
     const task = state.tasks.find(function (t) {
       return t && t.id === id;
     });
     if (!task) {
+      return { changed: false };
+    }
+    if (blockCompletion(state.tasks, id, status)) {
       return { changed: false };
     }
     const from = task.status || 'todo';
@@ -540,6 +576,7 @@ var MMGR = window.MMGR || {};
     columnTasks: columnTasks,
     counts: counts,
     wip: wip,
+    blockCompletion,
     moveTo: moveTo,
     moveBy: moveBy,
     stampStatus: stampStatus,

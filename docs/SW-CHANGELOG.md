@@ -1854,3 +1854,7 @@ Refresh pricing source handling for assistant inputs and document exports.
 ## v791
 
 Restore whole-row keyboard and touch controls for known quantities.
+
+## v792
+
+Batch cloud edits for ten seconds, resume scheduled Drive backups and guard task completion.
