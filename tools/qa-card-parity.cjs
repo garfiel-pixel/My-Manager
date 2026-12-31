@@ -2,7 +2,7 @@
 /* tools/qa-card-parity.cjs - Wave 1 gate: one card language on the launcher
    ---------------------------------------------------------------------------
    The owner's rule (2026-11-10): a project card looks and opens the same way
-   whether it is local, a demo, or a cloud project. That means one gold band,
+   whether it is local, a demo, or a cloud project. That means one skin-coloured band,
    one status dot + label, and the whole card as the open target - the
    cloud grid must not need a separate Load button.
 
@@ -24,7 +24,6 @@
 const { chromium } = require('playwright');
 
 const BASE = process.env.QA_BASE || 'http://127.0.0.1:8765';
-const GOLD = '212, 175, 55';
 const results = [];
 
 function check(id, label, cond, detail) {
@@ -120,10 +119,18 @@ const CLOUD = [
       const el = document.querySelector(s);
       if (!el) return null;
       const cs = getComputedStyle(el);
+      const sample = document.createElement('span');
+      sample.style.color = document.body.classList.contains('dark-mode')
+        ? 'var(--skin-bright)'
+        : 'var(--skin-action)';
+      el.appendChild(sample);
+      const expected = getComputedStyle(sample).color;
+      sample.remove();
       const r = el.getBoundingClientRect();
       return {
         cls: el.className,
         shadow: cs.boxShadow,
+        expected,
         status: el.querySelector('.pc-status')
           ? el.querySelector('.pc-status').textContent.trim()
           : null,
@@ -138,7 +145,7 @@ const CLOUD = [
       };
     }, sel);
 
-  const band = s => !!s && /inset/.test(s.shadow) && s.shadow.indexOf(GOLD) > -1;
+  const band = s => !!s && /inset/.test(s.shadow) && s.shadow.startsWith(s.expected + ' ');
   /* OWNER 2026-11-19 (surface-language): the band's DIRECTION is now part of
      the contract, not just its colour. Local cards keep the top edge, cloud
      cards carry the bottom edge, shared cards the left edge - so a glance
@@ -179,7 +186,7 @@ const CLOUD = [
   check('P-01', 'a local project card exists', !!local, local && local.text.slice(0, 40));
   check(
     'P-01',
-    'the local card carries the gold band on the TOP edge',
+    'the local card carries the skin band on the TOP edge',
     band(local) && bandDir(local) === 'top',
     local && { shadow: local.shadow, dir: bandDir(local) }
   );
