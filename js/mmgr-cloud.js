@@ -1457,7 +1457,7 @@ var MMGR = window.MMGR || {};
       setStatus('Could not load the cloud copy. Keep your comparison file.', 'err');
       return;
     }
-    ns.AppBackup?.cancelQueuedSave?.();
+    ns.App?.cancelQueuedSave?.();
     rememberCloud(remote);
     _settlePush(false, false);
     setLastSeen('');

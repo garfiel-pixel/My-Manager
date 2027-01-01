@@ -4815,6 +4815,11 @@ var MMGR = window.MMGR || {};
       ns.AppBackup.scheduleCloudAutoSave();
     }
   }
+  function cancelQueuedSave() {
+    if (ns.AppBackup) {
+      ns.AppBackup.cancelQueuedSave();
+    }
+  }
   function flushCloudAutoSave() {
     if (ns.AppBackup) {
       ns.AppBackup.flushCloudAutoSave();
@@ -6414,6 +6419,7 @@ var MMGR = window.MMGR || {};
     bkToggle: bkToggle,
     bkClose: bkClose,
     bkCloud: bkCloud,
+    cancelQueuedSave: cancelQueuedSave,
     bkCloseSnapshot: bkCloseSnapshot,
     skeletonHtml: skeletonHtml,
     skeletonPaint: skeletonPaint,
