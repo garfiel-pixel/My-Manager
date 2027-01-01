@@ -63,20 +63,6 @@
 (function () {
   'use strict';
 
-  function protectLocal(id, incoming, notify) {
-    const raw = localStorage.getItem('mmgr_state_' + id);
-    if (
-      localStorage.getItem('mmgr_unsynced_' + id) ||
-      (raw && (JSON.parse(raw)?.revision || 0) > (incoming.revision || 0))
-    ) {
-      notify(
-        'This device has newer or pending work. Open the local copy and compare changes before replacing it.',
-        true
-      );
-      return true;
-    }
-    return false;
-  }
   const DASH = 'cloud-dash';
   const LIST = 'cloud-dash-list';
   const STATUS = 'cloud-dash-status';
@@ -333,7 +319,7 @@
         return;
       }
       try {
-        if (protectLocal(pid, data.state, codeStatus)) {
+        if (window.MMGR.Utils.protectLocal(pid, data.state, codeStatus)) {
           return;
         }
         localStorage.setItem('mmgr_unlocked_' + pid, '1');
@@ -888,7 +874,7 @@
       }
       if (data.state) {
         try {
-          if (protectLocal(projectId, data.state, setStatus)) {
+          if (window.MMGR.Utils.protectLocal(projectId, data.state, setStatus)) {
             return;
           }
           // SAME-DEVICE LINK (owner 2026-09-21): only the OWNER role stamps
@@ -1076,7 +1062,7 @@
         cloudOwnerCode: 'session'
       });
       try {
-        if (protectLocal(projectId, data.state, setStatus)) {
+        if (window.MMGR.Utils.protectLocal(projectId, data.state, setStatus)) {
           return;
         }
         localStorage.setItem('mmgr_admin_projects', JSON.stringify(list));

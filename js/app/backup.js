@@ -391,6 +391,10 @@ var MMGR = window.MMGR || {};
     cloudReadOnly: cloudReadOnly,
     scheduleCloudAutoSave: scheduleCloudAutoSave,
     flushCloudAutoSave: flushCloudAutoSave,
+    cancelQueuedSave: function () {
+      clearTimeout(_cloudAutoTimer);
+      _cloudAutoTimer = null;
+    },
     bkToggle: bkToggle,
     bkClose: bkClose,
     bkSyncHint: bkSyncHint,

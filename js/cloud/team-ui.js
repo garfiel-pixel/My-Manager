@@ -1759,15 +1759,7 @@ var MMGR = window.MMGR || {};
         if (Number.isSafeInteger(data.revision)) {
           data.state.revision = data.revision;
         }
-        if (
-          localStorage.getItem('mmgr_unsynced_' + pid) ||
-          (JSON.parse(localStorage.getItem('mmgr_state_' + pid) || 'null')?.revision || 0) >
-            (data.state.revision || 0)
-        ) {
-          setStatus(
-            'This device has pending changes. Open the local project and resolve them before loading another copy.',
-            true
-          );
+        if (window.MMGR.Utils.protectLocal(pid, data.state, setStatus)) {
           return;
         }
         localStorage.setItem('mmgr_state_' + pid, JSON.stringify(data.state));

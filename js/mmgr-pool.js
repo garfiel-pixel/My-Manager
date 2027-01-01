@@ -199,7 +199,25 @@ var MMGR = window.MMGR || {};
   // ---- pull-merge into project state -----------------------------------
   // Linked rows are merged on project load / Refresh pool / pre-save.
   // Returns { merged, created } counts so the UI can toast politely.
+  // updateState creates a real edit, even if its callback did nothing.
+  // Filter unchanged rows before opening a transaction on project startup.
+  function changedLinks(items, linked) {
+    const known = new Map(
+      (ns.State.getLiveState().resources || []).map(row => [row.poolItemId, row.poolUpdatedAt])
+    );
+    return (items || []).filter(item => {
+      if (!linked?.[item.id]) {
+        return false;
+      }
+      const stamp = known.get(item.id);
+      return !stamp || (item.updatedAt || '') > stamp;
+    });
+  }
   function mergeIntoState(items, linked) {
+    items = changedLinks(items, linked);
+    if (!items.length) {
+      return { merged: 0, created: 0 };
+    }
     let merged = 0,
       created = 0;
     ns.State.updateState(function (s) {

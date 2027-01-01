@@ -23,7 +23,12 @@
   var pingTimer = null;
 
   function pid() {
-    return ns.projectId || new URLSearchParams(window.location.search).get('id') || '';
+    const id = ns.projectId || new URLSearchParams(window.location.search).get('id') || '';
+    try {
+      return localStorage.getItem('mmgr_cloud_id_' + id) || id;
+    } catch {
+      return id;
+    }
   }
   function chip() {
     return U && U.$ ? U.$('presence-chip') : document.getElementById('presence-chip');

@@ -1415,7 +1415,7 @@ var MMGR = window.MMGR || {};
       !window.confirm(
         'Cloud revision ' +
           remote.revision +
-          ' differs. This device: ' +
+          ' differs from this browser’s working copy of the same cloud project. Browser: ' +
           summary(state) +
           '. Cloud: ' +
           summary(remote) +
@@ -1432,13 +1432,40 @@ var MMGR = window.MMGR || {};
     link.download = 'project-comparison.json';
     link.click();
     setTimeout(() => URL.revokeObjectURL(url), 60000);
-    return window.confirm(
-      'Only proceed after checking your downloaded copies. Replace cloud revision ' +
-        remote.revision +
-        ' with this device’s project? Cancel keeps both unchanged.'
-    )
+    const choice = window
+      .prompt(
+        'After checking the comparison file, type CLOUD to load revision ' +
+          remote.revision +
+          ' here without changing the server. Type DEVICE to replace that cloud revision with this browser’s work. Cancel keeps both copies.'
+      )
+      ?.trim()
+      .toUpperCase();
+    if (choice === 'CLOUD') {
+      return { useCloud: remote };
+    }
+    return choice === 'DEVICE' &&
+      window.confirm(
+        'Replace cloud revision ' + remote.revision + ' with this browser’s working copy?'
+      )
       ? remote.revision
       : null;
+  }
+
+  function useReviewedCloud(remote) {
+    if (!ns.State.replaceExternal(remote)) {
+      _settlePush(false, true);
+      setStatus('Could not load the cloud copy. Keep your comparison file.', 'err');
+      return;
+    }
+    ns.AppBackup?.cancelQueuedSave?.();
+    rememberCloud(remote);
+    _settlePush(false, false);
+    setLastSeen('');
+    ns.Render?.renderAll?.();
+    setStatus(
+      'Loaded the reviewed cloud revision. Your comparison file contains both copies.',
+      'ok'
+    );
   }
 
   async function saveToCloud(options) {
@@ -1464,7 +1491,7 @@ var MMGR = window.MMGR || {};
     }
     // C19: client codes are read-only too - the server would refuse /save
     // with no client path at all, so refuse it here with plain copy.
-    if (cred.header === 'X-Client-Code' || cred.teamRole === 'client') {
+    if (cred.header === 'X-Client-Code') {
       setStatus(
         'Client codes are read-only. You can view the granted sections but cannot change anything. Ask the admin for an editor code to edit.',
         'warn'
@@ -1505,7 +1532,7 @@ var MMGR = window.MMGR || {};
             baseUpdatedAt: s.updatedAt || null,
             // F1.4: the revision this save is based on. The server refuses
             // 409 when it is behind, instead of silently overwriting an accept.
-            baseRevision: typeof s.revision === 'number' ? s.revision : null
+            baseRevision: typeof s.revision === 'number' ? s.revision : 0
           })
         });
       };
@@ -1521,6 +1548,9 @@ var MMGR = window.MMGR || {};
           generation,
           options?.interactive === true
         );
+        if (decision?.useCloud) {
+          return useReviewedCloud(decision.useCloud);
+        }
         if (typeof decision === 'number') {
           res = await sendSave({ ...state, revision: decision });
           data = await res.json();
@@ -1821,7 +1851,7 @@ var MMGR = window.MMGR || {};
           state: s,
           syncMode: getSyncMode(),
           baseUpdatedAt: s.updatedAt || null,
-          baseRevision: typeof s.revision === 'number' ? s.revision : null
+          baseRevision: typeof s.revision === 'number' ? s.revision : 0
         });
       };
       const body = buildBody(state);

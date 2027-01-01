@@ -660,8 +660,23 @@ var MMGR = window.MMGR || {};
     return x !== '' && x === assigneeKey(b);
   }
 
+  function protectLocal(id, incoming, notify) {
+    const raw = localStorage.getItem('mmgr_state_' + id);
+    if (
+      localStorage.getItem('mmgr_unsynced_' + id) ||
+      (raw && (JSON.parse(raw)?.revision || 0) > (incoming.revision || 0))
+    ) {
+      notify(
+        'This device has newer or pending work. Open the local copy and compare changes before replacing it.',
+        true
+      );
+      return true;
+    }
+    return false;
+  }
   // ---- API ----
   ns.Utils = {
+    protectLocal,
     populateAssigneeOptions: populateAssigneeOptions,
     assigneeKey: assigneeKey,
     sameAssignee: sameAssignee,
