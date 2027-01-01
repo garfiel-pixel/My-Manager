@@ -1383,6 +1383,77 @@ var MMGR = window.MMGR || {};
     }
     return remote;
   }
+  // Only owner snapshots with a witnessed common base qualify. Reopenings
+  // are ordinary edits too. Never infer intent from progress or wall time.
+  function taskEnvelope(snapshot) {
+    const {
+      tasks: _tasks,
+      fieldTs,
+      revision: _revision,
+      updatedAt: _updatedAt,
+      ...other
+    } = snapshot;
+    const stamps = { ...fieldTs };
+    delete stamps.tasks;
+    return JSON.stringify([other, stamps]);
+  }
+  function orderedTasks(rows, original) {
+    if (!Array.isArray(rows) || rows.length < original.length) {
+      return false;
+    }
+    const ids = rows.map(row => row?.id);
+    return (
+      ids.every(id => typeof id === 'string' && id.length > 0) &&
+      new Set(ids).size === ids.length &&
+      original.every((item, i) => item?.id === ids[i])
+    );
+  }
+  function combineTasks(original, local, cloud) {
+    if (
+      !Array.isArray(original) ||
+      !orderedTasks(local, original) ||
+      !orderedTasks(cloud, original)
+    ) {
+      return null;
+    }
+    const merged = cloud.slice();
+    for (let i = 0; i < original.length; i++) {
+      const before = JSON.stringify(original[i]);
+      const here = JSON.stringify(local[i]);
+      const there = JSON.stringify(cloud[i]);
+      if (here === before || here === there) {
+        continue;
+      }
+      if (there !== before) {
+        return null;
+      }
+      merged[i] = local[i];
+    }
+    const extra = local.slice(original.length);
+    const seen = new Set(cloud.map(t => t.id));
+    return extra.some(row => seen.has(row.id)) ? null : merged.concat(extra);
+  }
+  function rebaseTaskChanges(base, state, remote) {
+    const original = JSON.parse(base.content);
+    if (!(remote.revision > state.revision) || taskEnvelope(original) !== taskEnvelope(remote)) {
+      return null;
+    }
+    const tasks = combineTasks(original.tasks, state.tasks, remote.tasks);
+    if (!tasks) {
+      return null;
+    }
+    const fieldTs = { ...state.fieldTs };
+    if (remote.fieldTs?.tasks) {
+      fieldTs.tasks = remote.fieldTs.tasks;
+    }
+    const next = { ...state, tasks, fieldTs, revision: remote.revision };
+    if (!ns.State.replaceExternal(next, true)?.adopted) {
+      return null;
+    }
+    rememberCloud(remote);
+    ns.Render?.renderAll?.();
+    return remote.revision;
+  }
   async function resolveRevision(data, cred, state, generation, interactive) {
     ns.reportHandled?.('Cloud save rejected: stale revision', 'project-sync');
     const project = pid();
@@ -1395,13 +1466,11 @@ var MMGR = window.MMGR || {};
       return { matched: true, revision: remote.revision, savedAt: remote.updatedAt, ok: true };
     }
     const base = acknowledgedContent;
-    if (
-      base &&
-      base.project === project &&
-      base.revision === state.revision &&
-      base.content === content
-    ) {
-      return remote.revision;
+    if (base && base.project === project && base.revision === state.revision) {
+      return base.content === content
+        ? remote.revision
+        : (rebaseTaskChanges(base, state, remote) ??
+            (interactive ? reviewSnapshots(state, remote) : null));
     }
     return interactive ? reviewSnapshots(state, remote) : null;
   }

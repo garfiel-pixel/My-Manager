@@ -3,7 +3,7 @@
    Loaded ONLY by project.html. OPT-IN + purely additive: opens a
    WebSocket to /api/cloud/presence when this device holds valid
    access (linked Google session cookie, or a stored cloud owner/
-   editor code) and shows a quiet "N online , names" chip in the
+   editor code) and shows a quiet "N online" chip in the
    header. If the socket cannot connect , offline, no access
    evidence, worker down , the chip stays hidden and NOTHING else
    changes (offline-first is sacred). Presence shares only {name,
@@ -15,7 +15,8 @@
   var U = ns.Utils;
 
   var ws = null;
-  var selfId = null;
+  var selfId = null,
+    selfName = 'You';
   var members = {}; // id -> { name, since }
   var reconnectDelay = 1000;
   var closedByUs = false;
@@ -93,6 +94,7 @@
       }
       if (msg.type === 'init') {
         selfId = msg.self;
+        selfName = msg.selfName;
         members = {};
         (msg.members || []).forEach(function (m) {
           members[m.id] = { name: m.name, since: m.since };
@@ -127,6 +129,12 @@
       // 'pong' is a keepalive ack , nothing to render.
     };
     socket.onclose = function () {
+      if (socket !== ws) {
+        return;
+      }
+      selfId = null;
+      members = {};
+      render();
       stopPing();
       ws = null;
       if (closedByUs) {
@@ -178,21 +186,23 @@
     var others = Object.keys(members).filter(function (id) {
       return id !== selfId;
     });
-    if (!others.length) {
+    if (!selfId) {
       el.hidden = true;
       return;
     }
     var names = others.map(function (id) {
       return members[id].name || 'Viewer';
     });
+    names.unshift(selfName || 'You');
     var label = el.querySelector('[data-presence-label]');
     if (label) {
-      label.textContent = others.length + ' online , ' + names.join(', ');
+      label.textContent = names.length + ' online';
     }
     el.setAttribute(
       'title',
       names.join(', ') + (names.length > 1 ? ' are viewing' : ' is viewing') + ' this project'
     );
+    el.setAttribute('aria-label', names.length + ' online, ' + names.join(', '));
     el.hidden = false;
   }
 

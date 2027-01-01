@@ -217,7 +217,7 @@ export class Presence {
     this.state.acceptWebSocket(server);
     if (!revisionOnly && !needsAuth) {
       const members = this.membersExcept(id);
-      server.send(JSON.stringify({ type: 'init', self: id, members: members }));
+      server.send(JSON.stringify({ type: 'init', self: id, selfName: name, members: members }));
       this.broadcast(JSON.stringify({ type: 'join', id: id, name: name, since: Date.now() }), id);
     }
     return new Response(null, { status: 101, webSocket: pair[0] });
@@ -249,7 +249,9 @@ export class Presence {
             att.name = r.name || att.name;
             ws.serializeAttachment(att);
             const members = this.membersExcept(att.id);
-            ws.send(JSON.stringify({ type: 'init', self: att.id, members: members }));
+            ws.send(
+              JSON.stringify({ type: 'init', self: att.id, selfName: att.name, members: members })
+            );
             this.broadcast(
               JSON.stringify({ type: 'join', id: att.id, name: att.name, since: att.since }),
               att.id
