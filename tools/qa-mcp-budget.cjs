@@ -709,6 +709,26 @@ const j = async res => {
       ]
     });
     const proposalId2 = (propose2.text.match(/proposal #(\d+)/) || [])[1];
+    // Observe the real local Durable Object, independent of the HTTP result.
+    const Socket = require('ws');
+    const socket = new Socket(BASE.replace('http:', 'ws:') + '/api/cloud/presence?project=' + pid, {
+      headers: { Cookie: authHeaders.Cookie }
+    });
+    const events = [];
+    await new Promise((resolve, reject) => {
+      const timer = setTimeout(() => reject(Error('Presence handshake timed out')), 8000);
+      socket.on('message', raw => {
+        const msg = JSON.parse(raw);
+        if (msg.type === 'init') {
+          clearTimeout(timer);
+          resolve();
+        }
+        if (msg.type === 'rev-changed') {
+          events.push(msg);
+        }
+      });
+      socket.on('error', reject);
+    });
     const accept2 = await fetch(
       BASE + '/api/cloud/projects/' + pid + '/reviews/' + proposalId2 + '/accept',
       {
@@ -719,6 +739,25 @@ const j = async res => {
       }
     );
     const accepted2 = await j(accept2);
+    const cloudAfter = await j(
+      await fetch(BASE + '/api/cloud/projects/' + pid + '/load', {
+        method: 'POST',
+        headers: ownerHeaders,
+        body: '{}'
+      })
+    );
+    await new Promise(resolve => {
+      socket.once('close', resolve);
+      socket.close();
+    });
+    check(
+      'Approved revision reaches local socket and matches load',
+      events.length === 1 &&
+        Number.isSafeInteger(events[0].revision) &&
+        events[0].revision === cloudAfter.state?.revision &&
+        Object.keys(events[0]).length === 2,
+      events
+    );
     check(
       'B16 the owner accepts with an edit note',
       accept2.ok && accepted2.ok && accepted2.status === 'accepted',

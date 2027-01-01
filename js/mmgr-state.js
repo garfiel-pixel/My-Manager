@@ -1679,13 +1679,22 @@ var MMGR = window.MMGR || {};
      failure: accepted 11/11 server-side, nothing changed on screen). This
      replaces the in-memory state with the cloud snapshot WHOLE, so every view
      renders exactly what the server now holds. Undoable like a merge. */
-  function replaceExternal(parsedState) {
+  function persistPull(adopted) {
+    // A pending delayed local write must never replay a pre-pull snapshot.
+    clearTimeout(_saveTimer);
+    journalPut(_state);
+    _writeLocal(JSON.stringify(_state), 'cloud-pull');
+    return _saveFailed ? null : { adopted };
+  }
+  function replaceExternal(parsedState, background = false) {
     try {
       const incoming = migrate(parsedState);
       if (!incoming || typeof incoming !== 'object') {
         return null;
       }
-      pushUndo();
+      if (!background) {
+        pushUndo();
+      }
       let adopted = 0;
       FIELD_KEYS.forEach(function (k) {
         if (incoming[k] !== undefined) {
@@ -1711,9 +1720,7 @@ var MMGR = window.MMGR || {};
       });
       _dirtyFields = new Set();
       _dirty = false;
-      save(true);
-      _changeListeners.forEach(fn => fn('replace'));
-      return { adopted: adopted };
+      return persistPull(adopted);
     } catch (e) {
       console.warn('State replace failed:', e);
       return null;
@@ -1930,13 +1937,13 @@ var MMGR = window.MMGR || {};
       /* a listener must never break the writer */
     }
   }
-  function _writeLocal(json) {
+  function _writeLocal(json, event = 'save') {
     try {
       localStorage.setItem(getProjectKey(), json);
       _saveFailed = false;
       _saveRetryDelay = 5000;
       _dirty = false;
-      _emitSave('save');
+      _emitSave(event);
     } catch (e) {
       _saveFailed = true;
       _dirty = true;
@@ -2146,7 +2153,18 @@ var MMGR = window.MMGR || {};
   // swap). When localStorage has NO record (hard-kill wiped it, or a fresh
   // boot with a leftover journal), the journal record for this project key
   // restores the last completed save , this is exactly the crash case.
+  function journalStillCurrent(state, stamp, revision, parsed) {
+    return (
+      state === _state &&
+      stamp === _state.updatedAt &&
+      revision === _state.revision &&
+      (_state.revision || 0) <= (parsed.revision || 0)
+    );
+  }
   function restoreFromJournal() {
+    const bootState = _state;
+    const bootStamp = _state?.updatedAt;
+    const bootRevision = _state?.revision;
     return journalGet()
       .then(function (rec) {
         if (!rec || !rec.json || !_state) {
@@ -2154,6 +2172,10 @@ var MMGR = window.MMGR || {};
         }
         try {
           const parsed = JSON.parse(rec.json);
+          // A launcher load, live pull or local edit can beat IndexedDB startup.
+          if (!journalStillCurrent(bootState, bootStamp, bootRevision, parsed)) {
+            return false;
+          }
           // D02 FIX (Wave 8.1, owner 2026-10-06): the journal IS the last
           // completed save. Every save() writes BOTH localStorage and the
           // journal with the same updatedAt, so a boot-time seed or re-stamp

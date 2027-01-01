@@ -659,7 +659,10 @@ var MMGR = window.MMGR || {};
     // the header's green "Cloud backed up" chip stays honest. No-op for
     // unlinked / editor-only / readonly projects (Cloud.autoSaveToCloud
     // guards on the owner credential). The timer resets on every edit.
-    ns.State.onChange(function () {
+    ns.State.onChange(function (event) {
+      if (event === 'cloud-pull' || cloudReadOnly()) {
+        return;
+      }
       scheduleCloudAutoSave();
     });
 

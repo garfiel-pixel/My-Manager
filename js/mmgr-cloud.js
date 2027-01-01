@@ -567,9 +567,9 @@ var MMGR = window.MMGR || {};
         );
         return;
       }
-      // After an accept: REPLACE the workspace with the authoritative cloud
-      // state. Otherwise: per-field merge (newest-wins) so side-by-side edits
-      // reconcile.
+      if (replace && !canLoadSnapshot(data)) {
+        return;
+      }
       const report = replace
         ? ns.State.replaceExternal(data.state)
         : ns.State.mergeExternal(data.state);
@@ -582,8 +582,10 @@ var MMGR = window.MMGR || {};
         );
         return;
       }
-      rememberCloud(data.state);
-      setLastSeen(data.savedAt || '');
+      if (replace) {
+        rememberCloud(data.state);
+        setLastSeen(data.savedAt || '');
+      }
       if (b) {
         setBond({ cloudProjectId: b.cloudProjectId, lastSyncedAt: new Date().toISOString() });
       }
@@ -1462,7 +1464,7 @@ var MMGR = window.MMGR || {};
     }
     // C19: client codes are read-only too - the server would refuse /save
     // with no client path at all, so refuse it here with plain copy.
-    if (cred.header === 'X-Client-Code') {
+    if (cred.header === 'X-Client-Code' || cred.teamRole === 'client') {
       setStatus(
         'Client codes are read-only. You can view the granted sections but cannot change anything. Ask the admin for an editor code to edit.',
         'warn'
@@ -1781,7 +1783,7 @@ var MMGR = window.MMGR || {};
       _settlePush(false, false);
       return false;
     } // viewers never push
-    if (cred.header === 'X-Client-Code') {
+    if (cred.header === 'X-Client-Code' || cred.teamRole === 'client') {
       _settlePush(false, false);
       return false;
     } // C19: clients never push
@@ -1789,7 +1791,7 @@ var MMGR = window.MMGR || {};
     // snapshot (force) - the whole point of the choice is that work in
     // progress never leaves the device on its own.
     if (!(opts && opts.force) && getSyncMode() === 'manual') {
-      _settlePush(false, false);
+      // Keep the durable dirty marker while manual publishing is selected.
       return false;
     }
     if (_autoBusy) {
@@ -1912,6 +1914,31 @@ var MMGR = window.MMGR || {};
   }
 
   // ---- load (uses whichever credential is in session) ---------------------
+  function canLoadSnapshot(data) {
+    if (Number.isSafeInteger(data.revision)) {
+      data.state.revision = data.revision;
+    }
+    if (hasPendingChanges() || (readProjectState()?.revision || 0) > (data.state.revision || 0)) {
+      setStatus('Compare pending or newer local work before loading the cloud copy.', 'warn');
+      return false;
+    }
+    return true;
+  }
+  function storeLoadedSnapshot(data) {
+    if (!canLoadSnapshot(data)) {
+      return false;
+    }
+    try {
+      localStorage.setItem('mmgr_state_' + pid(), JSON.stringify(data.state));
+      localStorage.setItem('mmgr_unlocked_' + pid(), '1');
+      localStorage.setItem('mmgr_scope_' + pid(), 'full');
+      localStorage.setItem('mmgr_current_project', pid());
+      return true;
+    } catch {
+      setStatus('Device storage unavailable. Cloud copy was not loaded.', 'err');
+      return false;
+    }
+  }
   async function loadFromCloud() {
     const cred = activeCredential();
     if (!cred) {
@@ -1974,13 +2001,8 @@ var MMGR = window.MMGR || {};
         );
         return;
       }
-      try {
-        localStorage.setItem('mmgr_state_' + pid(), JSON.stringify(data.state));
-        localStorage.setItem('mmgr_unlocked_' + pid(), '1');
-        localStorage.setItem('mmgr_scope_' + pid(), 'full');
-        localStorage.setItem('mmgr_current_project', pid());
-      } catch (e) {
-        /* storage blocked , status below still reports the outcome */
+      if (!storeLoadedSnapshot(data)) {
+        return;
       }
       // RBAC sprint 2: a named team member is identified by teamRole, not by a
       // code. A team client stores role 'client' so every existing read-only
@@ -2004,7 +2026,7 @@ var MMGR = window.MMGR || {};
         setLastSeen(data.savedAt);
       }
       setStatus('Cloud snapshot restored , reloading.', 'ok');
-      startClientRefresh();
+      startSyncWatcher();
       setTimeout(function () {
         window.location.reload();
       }, 1200);
@@ -3504,9 +3526,7 @@ var MMGR = window.MMGR || {};
         return '';
       }
       reconcileSyncMode(data);
-      if (data.updatedAt) {
-        setLastSeen(data.updatedAt);
-      }
+
       const t = String(data.updatedAt || '')
         .slice(0, 19)
         .replace('T', ' ');
@@ -4030,13 +4050,7 @@ var MMGR = window.MMGR || {};
     await probeOwnerSession(false);
     const sessOwner = _sessOwner;
     const signedIn = await checkMe();
-    // C19 (C1b): a client session runs the refresh watcher (poll /meta 60s
-    // while visible + visibilitychange + rev-changed) - idempotent, so
-    // every render pass is safe.
-    startClientRefresh();
-    // TWO-WAY SYNC (owner 2026-09-19): owner/editor/session links get the
-    // cloud-to-local pull watcher (idempotent; read-only codes + unlinked
-    // projects are a no-op inside).
+    // Resume local work before starting the shared refresh loop.
     resumePendingSave();
     startSyncWatcher();
     // The Controls-tab Share & Access card must mirror the same credential
@@ -4750,6 +4764,9 @@ var MMGR = window.MMGR || {};
         return;
       }
       try {
+        if (!canLoadSnapshot(data)) {
+          return;
+        }
         localStorage.setItem('mmgr_state_' + pid(), JSON.stringify(data.state));
         localStorage.setItem('mmgr_unlocked_' + pid(), '1');
         localStorage.setItem('mmgr_scope_' + pid(), 'full');
@@ -5147,49 +5164,13 @@ var MMGR = window.MMGR || {};
   });
 
   // ---- CLOUD-FIRST SYNC: live refresh on save (approved scope) -----------
-  // The Presence WebSocket delivers `{type:'rev-changed', revision}` when the
-  // main device saves or the admin broadcasts. A REGISTERED copy on this
-  // device auto-pulls the fresh snapshot (view-only, so the overwrite is
-  // always safe , approved reconcile: copies never fight the cloud). Only
-  // viewers auto-pull; an editor with a registered copy pulls manually (their
-  // workspace may hold in-flight scoped edits , the manual button pushes
-  // local changes up first, then pulls, per the owner's auto-sync-up model).
-  // C19: a CLIENT session (no copy record) refreshes via the meta-poll below.
-  let _revPullBusy = false;
-  document.addEventListener('mmgr:rev-changed', function (ev) {
-    if (isClientSession()) {
-      clientPollTick(true);
-      return;
-    }
-    const rec = getCopyRecord();
-    if (!rec) {
-      // An owner/editor tab holds no copy record. Pull on the push instead of
-      // waiting up to 60s for the next poll tick.
-      syncPollTick();
-      return;
-    } // no copy on this device , nothing to refresh
-    if (_revPullBusy) {
-      return;
-    }
-    const escope = getEScope();
-    const isView = !!(getECode() && !getCode() && escope && escope.role === 'view');
-    if (!isView) {
-      render();
-      return;
-    } // editor copy: just refresh the box (manual Update)
-    _revPullBusy = true;
-    cloudUpdateCopy(true).then(function () {
-      _revPullBusy = false;
-    });
+  // Presence messages carry no data. Re-read through the current grant.
+  document.addEventListener('mmgr:rev-changed', function () {
+    void syncPollTick(true);
   });
-
-  // ---- C19 CLIENT REFRESH CADENCE (C1b, 2026-09-04) ----------------------
-  // A client tab is read-only, so the app can silently re-pull when the
-  // admin publishes: poll /meta every 60s while the tab is visible + on
-  // visibilitychange, and refresh immediately when the presence heartbeat
-  // reports rev-changed. When updatedAt advances, re-load the snapshot and
-  // reload the workspace (safe: the client never holds local edits).
-  let _clientPoll = null;
+  window.addEventListener('online', function () {
+    void syncPollTick(true);
+  });
   function isClientSession() {
     const es = getEScope();
     if (!es || es.role !== 'client' || getCode()) {
@@ -5197,28 +5178,6 @@ var MMGR = window.MMGR || {};
     }
     // A team client holds no code at all: the membership is the grant.
     return !!getECode() || !!es.teamRole;
-  }
-  async function clientMetaUpdatedAt() {
-    const cred = activeCredential();
-    if (!cred) {
-      return null;
-    }
-    try {
-      const headers = /** @type {Record<string,string>} */ ({});
-      if (cred.header) {
-        headers[cred.header] = cred.code;
-      }
-      const res = await fetch('/api/cloud/projects/' + encodeURIComponent(pid()) + '/meta', {
-        credentials: 'same-origin',
-        headers: headers
-      });
-      const data = await res.json().catch(function () {
-        return {};
-      });
-      return res.ok && data && data.ok && data.updatedAt ? data.updatedAt : null;
-    } catch (e) {
-      return null;
-    }
   }
   async function clientLoadState() {
     const cred = activeCredential();
@@ -5244,92 +5203,25 @@ var MMGR = window.MMGR || {};
       return null;
     }
   }
-  async function clientPollTick(force) {
-    if (!isClientSession()) {
-      return;
-    }
-    if (!force && document.visibilityState !== 'visible') {
-      return;
-    }
-    const now = await clientMetaUpdatedAt();
-    if (!now) {
-      return;
-    }
-    const last = getLastSeen();
-    const changed = !!last && now !== last;
-    setLastSeen(now);
-    if (!changed && !force) {
-      return;
-    }
-    const state = await clientLoadState();
-    if (!state) {
-      return;
-    }
-    try {
-      localStorage.setItem('mmgr_state_' + pid(), JSON.stringify(state));
-    } catch (e) {
-      /* storage blocked - reload would lose nothing */
-    }
-    // Full reload is the honest refresh: read-only workspace, no local edits
-    // to lose, and every renderer picks the new state up at boot.
-    if (changed) {
-      window.location.reload();
-    }
-  }
-  function startClientRefresh() {
-    if (!isClientSession() || _clientPoll) {
-      return;
-    }
-    _clientPoll = setInterval(function () {
-      clientPollTick(false);
-    }, 60000);
-    document.addEventListener('visibilitychange', function () {
-      if (document.visibilityState === 'visible') {
-        clientPollTick(false);
-      }
-    });
-    // First tick soon after boot so a code created moments before opening
-    // still gets the freshest snapshot without waiting a minute.
-    setTimeout(function () {
-      clientPollTick(false);
-    }, 4000);
-  }
-
-  // =========================================================================
-  // TWO-WAY SYNC WATCHER (owner 2026-09-19): the cloud link has flowed UP
-  // (debounced auto-save) since launch; this adds the DOWN flow for
-  // owner/editor connections. Every 60s (and on tab focus), probe /meta's
-  // updatedAt; when the cloud snapshot changed since this device last synced
-  // and the user is NOT mid-edit, pull it through State.mergeExternal ,
-  // per-field newest-wins, so a quiet field here never loses to a newer
-  // cloud edit and vice versa. Zero-throw, silent when nothing changed,
-  // never runs for read-only codes (they already have startClientRefresh).
-  // Echo-suppression: after OUR own push, getLastSeen() equals the snapshot
-  // the server reports, so the very next tick sees no change and pulls
-  // nothing (mirror of clientPollTick's contract).
-  // =========================================================================
   let _syncPoll = null;
   let _syncBusy = false;
-  function syncWatcherCred() {
-    // Owner connections only (code or session); editor WITH the review
-    // pending-path still pulls: their /load is read-authorized via the
-    // adoption record, so a rebroadcast edit reaches them too.
-    if (getCode()) {
-      return { header: 'X-Owner-Code', code: getCode() };
+  let pullQueued = false;
+  let checkedSession = '';
+  function hasPendingChanges() {
+    if (
+      _pushPending ||
+      _pushFailed ||
+      _autoBusy ||
+      ns.State.saveFailed?.() ||
+      ns.State.isDirty?.()
+    ) {
+      return true;
     }
-    if (getECode()) {
-      return {
-        header:
-          getEScope() && getEScope().role !== 'view' && getEScope().role !== 'client'
-            ? 'X-Editor-Code'
-            : 'X-View-Code',
-        code: getECode()
-      };
+    try {
+      return !!localStorage.getItem(pendingSlot());
+    } catch {
+      return true;
     }
-    if (_sessOwner) {
-      return { header: null, code: '' };
-    } // cookie authenticates
-    return null;
   }
   function userMidEdit() {
     try {
@@ -5343,102 +5235,109 @@ var MMGR = window.MMGR || {};
       return false;
     }
   }
-  async function syncPollTick() {
+  async function syncPollTick(force = false) {
     if (_syncBusy) {
+      pullQueued = true;
       return;
     }
-    if (document.visibilityState !== 'visible') {
+    const cred = activeCredential();
+    if (!cred || document.visibilityState !== 'visible' || hasPendingChanges() || userMidEdit()) {
       return;
     }
-    const cred = syncWatcherCred();
-    if (!cred) {
+    const project = pid();
+    const generation = editGeneration;
+    const local = readProjectState();
+    if (!local) {
       return;
     }
+    const revision = local.revision;
+    const stamp = local.updatedAt;
+    const session = JSON.stringify([project, cred, getEScope()]);
     _syncBusy = true;
     try {
       const meta = await fetchMetaData(true);
-      if (!meta || !meta.ok) {
-        return;
-      } // quiet: watcher never shouts
-      const cloudStamp = meta.updatedAt || '';
-      const last = getLastSeen();
-      const firstPoll = !last;
-      if (!firstPoll && cloudStamp === last) {
+      if (!meta?.ok || meta.hasSnapshot === false || pid() !== project) {
         return;
       }
-      // A fresh tab has no last-seen value (sessionStorage is per tab). The
-      // old code recorded the stamp and returned, so anything accepted before
-      // this tab's first poll was never pulled. Pull once instead - the merge
-      // is field-level and a tie keeps local, so it cannot clobber an edit.
-      // Nothing to pull while the cloud holds no snapshot.
-      if (firstPoll && !meta.hasSnapshot) {
-        if (cloudStamp) {
-          setLastSeen(cloudStamp);
-        }
+      if (
+        !force &&
+        checkedSession === session &&
+        meta.updatedAt &&
+        meta.updatedAt === getLastSeen()
+      ) {
         return;
       }
-      // Cloud changed since our last sync , pull. Mid-edit safety: typing
-      // into a field wins for now; the next tick (or tab refocus) merges it.
-      if (userMidEdit() || _pushPending || _pushFailed) {
-        return;
-      }
-      const cred = activeCredential();
-      const headers = /** @type {Record<string,string>} */ ({});
-      if (cred && cred.header) {
+      const headers = { 'Content-Type': 'application/json' };
+      if (cred.header) {
         headers[cred.header] = cred.code;
       }
-      const loadRes = await fetch('/api/cloud/projects/' + encodeURIComponent(pid()) + '/load', {
+      const response = await fetch('/api/cloud/projects/' + encodeURIComponent(project) + '/load', {
         method: 'POST',
         credentials: 'same-origin',
-        headers: Object.assign({ 'Content-Type': 'application/json' }, headers),
-        body: JSON.stringify({})
+        headers,
+        body: '{}'
       });
-      const data = await loadRes.json().catch(function () {
-        return {};
-      });
-      if (!loadRes.ok || !data.ok || !data.state) {
+      const data = await response.json();
+      if (
+        !response.ok ||
+        !data?.ok ||
+        !data.state ||
+        typeof data.state !== 'object' ||
+        Array.isArray(data.state)
+      ) {
         return;
       }
-      if (_pushPending || _pushFailed || userMidEdit()) {
+      if (
+        session !== JSON.stringify([pid(), activeCredential(), getEScope()]) ||
+        generation !== editGeneration ||
+        local !== readProjectState() ||
+        stamp !== local.updatedAt ||
+        revision !== local.revision ||
+        hasPendingChanges() ||
+        userMidEdit()
+      ) {
         return;
       }
-      const report = ns.State.mergeExternal(data.state);
-      if (!report) {
+      const incoming = data.state;
+      if (Number.isSafeInteger(data.revision)) {
+        incoming.revision = data.revision;
+      }
+      // A clean mirror follows server revisions, never the device's wall clock.
+      // Re-read equal revisions on first boot to repair previously skipped fields.
+      if ((revision || 0) > (incoming.revision || 0)) {
         return;
       }
-      setLastSeen(data.savedAt || cloudStamp);
-      if (report.adopted > 0) {
-        if (ns.Render && ns.Render.renderAll) {
-          try {
-            ns.Render.renderAll();
-          } catch (e) {
-            /* best-effort */
-          }
-        }
-        if (ns.App && ns.App.showToast) {
-          ns.App.showToast(
-            'Synced ' +
-              report.adopted +
-              ' update' +
-              (report.adopted === 1 ? '' : 's') +
-              ' from the cloud copy.',
-            'ok'
-          );
-        }
+      if (
+        incoming.revision != null &&
+        (!Number.isSafeInteger(incoming.revision) || incoming.revision < 0)
+      ) {
+        return;
       }
-    } catch (e) {
-      /* offline / static host , silent, retried next tick */
+      const report = ns.State.replaceExternal(incoming, true);
+      if (!report?.adopted) {
+        return;
+      }
+      rememberCloud(incoming);
+      setLastSeen(data.savedAt || meta.updatedAt || '');
+      checkedSession = session;
+      ns.Render?.renderAll?.();
+    } catch {
+      // Leave the revision unacknowledged so the next poll retries it.
     } finally {
       _syncBusy = false;
+      if (pullQueued) {
+        pullQueued = false;
+        void syncPollTick(true);
+      }
     }
   }
   function startSyncWatcher() {
     if (_syncPoll) {
       return;
     }
-    if (!syncWatcherCred()) {
+    if (!activeCredential()) {
       return;
-    } // read-only codes + unlinked: no watcher
+    }
     _syncPoll = setInterval(function () {
       syncPollTick();
     }, 60000);
@@ -5455,6 +5354,7 @@ var MMGR = window.MMGR || {};
     if (_syncPoll) {
       clearInterval(_syncPoll);
       _syncPoll = null;
+      checkedSession = '';
     }
   }
 

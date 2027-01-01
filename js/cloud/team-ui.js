@@ -1756,6 +1756,20 @@ var MMGR = window.MMGR || {};
     }
     try {
       if (data.state) {
+        if (Number.isSafeInteger(data.revision)) {
+          data.state.revision = data.revision;
+        }
+        if (
+          localStorage.getItem('mmgr_unsynced_' + pid) ||
+          (JSON.parse(localStorage.getItem('mmgr_state_' + pid) || 'null')?.revision || 0) >
+            (data.state.revision || 0)
+        ) {
+          setStatus(
+            'This device has pending changes. Open the local project and resolve them before loading another copy.',
+            true
+          );
+          return;
+        }
         localStorage.setItem('mmgr_state_' + pid, JSON.stringify(data.state));
         localStorage.setItem('mmgr_unlocked_' + pid, '1');
         localStorage.setItem('mmgr_scope_' + pid, role === 'client' ? 'readonly' : 'full');

@@ -1866,3 +1866,7 @@ Public tools library and shared field calculator cards.
 ## v794
 
 Resolve baseline titles by task ID and avoid unsupported scope, budget and completion deltas in schedule-only snapshots.
+
+## v795
+
+Refresh authorized cloud snapshots by revision and prevent stale startup restores.
