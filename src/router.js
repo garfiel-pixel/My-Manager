@@ -607,9 +607,7 @@ export async function routeApi(request, env, url) {
       if (op === 'save' && request.method === 'POST') {
         trackEvent(env, request, 'api', 'cloud-save', pid);
         structuredLog(env, 'info', 'cloud-save-start', { projectId: pid });
-        return handleCloudSave(request, env, pid, async function (env, projectId, now, actor) {
-          await _cloudPushRev(env, projectId, now, actor);
-        });
+        return handleCloudSave(request, env, pid, _cloudPushRev);
       }
       if (op === 'load' && request.method === 'POST') {
         return handleCloudLoad(request, env, pid);

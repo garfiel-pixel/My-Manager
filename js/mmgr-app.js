@@ -654,11 +654,7 @@ var MMGR = window.MMGR || {};
       R.renderDirtyIndicator();
     });
 
-    // OWNER 2026-08-15: background cloud auto-sync , once the user goes
-    // idle (~3s), a cloud-linked project's snapshot is pushed silently so
-    // the header's green "Cloud backed up" chip stays honest. No-op for
-    // unlinked / editor-only / readonly projects (Cloud.autoSaveToCloud
-    // guards on the owner credential). The timer resets on every edit.
+    // Queue local edits only. A pull must never echo into the save batch.
     ns.State.onChange(function (event) {
       if (event === 'cloud-pull' || cloudReadOnly()) {
         return;

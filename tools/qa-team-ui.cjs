@@ -621,6 +621,34 @@ async function shot(cdp, name) {
 }
 
 // ============================================================
+async function verifySharedRevision(cdp, cookie, project, seed) {
+  await cdp.ev(
+    `window.revisionSignals=[];document.addEventListener('mmgr:rev-changed',e=>window.revisionSignals.push(e.detail.revision));true`
+  );
+  const changed = {
+    ...seed,
+    tasks: [{ id: 't1', name: 'Approved slab', title: 'Approved slab', status: 'completed' }]
+  };
+  const result = await saveOwnerState(cookie, project, changed);
+  const revision = result.body?.revision;
+  const synced =
+    Number.isSafeInteger(revision) &&
+    (await until(
+      cdp,
+      `(function(){
+    const s=MMGR.State.getLiveState();
+    return s.revision===${revision} && s.tasks[0]?.status==='completed' &&
+      window.revisionSignals.includes(${revision}) &&
+      JSON.parse(localStorage[MMGR.State.getProjectKey()]).revision===${revision};
+  })()`,
+      10000
+    ));
+  check('Owner save reaches open shared project ' + project, !!synced, {
+    status: result.status,
+    revision
+  });
+}
+
 async function main() {
   if (!WRANGLER_JS) {
     throw new Error('wrangler not found (local or global)');
@@ -977,6 +1005,7 @@ async function main() {
       scopeState
     );
 
+    await verifySharedRevision(cdp, ownerCookie, projA, seed);
     // ---- G9: supervisor save is a proposal -------------------------------
     await cdp.ev(
       `(function(){
@@ -1236,6 +1265,7 @@ async function main() {
       clientSave
     );
 
+    await verifySharedRevision(cdp, ownerCookie, projB, seed);
     // ---- G11: revoke while the page is open ------------------------------
     const listed = await api('/api/cloud/projects/' + encodeURIComponent(projB) + '/team', {
       headers: ck(ownerCookie)
