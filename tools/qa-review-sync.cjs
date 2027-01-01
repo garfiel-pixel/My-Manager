@@ -91,6 +91,7 @@ const assert = require('node:assert/strict');
     await page.waitForTimeout(600);
     assert.equal(await page.locator('#drw').evaluate(el => el.getBoundingClientRect().bottom), 842);
     await verifyMaintenance(page);
+    await checkScheduleOnlyDemo(browser);
   } finally {
     await browser.close();
   }
@@ -214,4 +215,28 @@ async function verifyMaintenance(page) {
   const manual = page.waitForEvent('download', { timeout: 5000 });
   await page.evaluate(() => window.MMGR.AppExport.saveProjectFile());
   assert.match((await manual).suggestedFilename(), /[.]json$/);
+}
+
+async function checkScheduleOnlyDemo(browser) {
+  const page = await browser.newPage({ serviceWorkers: 'block' });
+  const base = process.env.QA_BASE || 'http://127.0.0.1:8765';
+  await page.goto(base + '/app.html');
+  await page.addScriptTag({ url: base + '/demo-data.js' });
+  await page.evaluate(() => {
+    localStorage['mmgr_state_demo-filled'] = JSON.stringify(window.MMGR_DEMO_FILLED);
+    localStorage['mmgr_unlocked_demo-filled'] = '1';
+    localStorage.mmgr_first_project_tour_v1 = '1';
+  });
+  await page.goto(base + '/project.html?id=demo-filled#dash');
+  await page.waitForFunction(() =>
+    document.getElementById('baseline-narrative-body')?.textContent.includes('slipped')
+  );
+  assert.equal(await page.locator('#dw-base').textContent(), 'n/a');
+  assert.equal(await page.locator('#base-var-cost').textContent(), 'n/a');
+  assert.match(
+    await page.locator('#baseline-narrative-body').textContent(),
+    /Project Closeout and Handover \(\+91d\)/
+  );
+  assert.match(await page.locator('#base-var-body').textContent(), /Project Closeout and Handover/);
+  await page.close();
 }

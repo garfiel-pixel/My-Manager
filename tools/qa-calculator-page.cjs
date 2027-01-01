@@ -5822,6 +5822,7 @@ async function withChrome(fn) {
       try { stored = (JSON.parse(localStorage.getItem('mmgr_calc_brand') || '{}').name) || ''; } catch (e) {}
       return { stored: stored,
                biz: document.getElementById('calc-quote-biz').textContent,
+               today: new Date().toISOString().slice(0,10),
                meta: document.getElementById('calc-quote-meta').textContent,
                printBtn: String(document.querySelector('[data-action=calcPrint]').textContent).indexOf('Print / PDF') > -1 };
     })()`);
@@ -5831,7 +5832,7 @@ async function withChrome(fn) {
         q1.stored === 'QA Builders Ltd' &&
         q1.biz === 'QA Builders Ltd' &&
         String(q1.meta).indexOf('Garage slab QA') > -1 &&
-        String(q1.meta).indexOf('2026-') > -1 &&
+        String(q1.meta).trim().endsWith(q1.today) &&
         q1.printBtn,
       q1
     );

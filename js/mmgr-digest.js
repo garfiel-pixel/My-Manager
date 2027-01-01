@@ -69,12 +69,13 @@ var MMGR = window.MMGR || {};
     const snap = s.digestSnapshot || null;
     const baseTasks = (s.baseline && s.baseline.tasks) || null;
     const curTasks = s.tasks || [];
-    const curMap = {};
+    const curMap = Object.create(null);
     curTasks.forEach(t => {
       curMap[String(t.id)] = t;
     });
 
     const d = {
+      currency: s.currency,
       mode: snap ? 'snapshot' : baseTasks ? 'baseline' : 'none',
       referenceAt: snap ? snap.at : (s.baseline && s.baseline.capturedAt) || null,
       generatedAt: new Date().toLocaleString(),
@@ -197,7 +198,7 @@ var MMGR = window.MMGR || {};
       d.weatherDaysLogged = (s.weatherLog || []).length - snap.weatherLogCount;
     } else if (baseTasks) {
       // First run (no pin): report schedule + budget movement vs the baseline
-      const baseMap = {};
+      const baseMap = Object.create(null);
       baseTasks.forEach(t => {
         baseMap[String(t.id)] = t;
       });
@@ -208,7 +209,7 @@ var MMGR = window.MMGR || {};
           d.removed.push(bt.name || id);
           return;
         }
-        if (bt.status !== 'completed' && ct.status === 'completed') {
+        if (bt.status && bt.status !== 'completed' && ct.status === 'completed') {
           d.completed.push(ct.name || id);
         }
         if (bt.endDate && ct.endDate) {
@@ -220,8 +221,12 @@ var MMGR = window.MMGR || {};
           }
         }
       });
+      const fullScope = baseTasks.length === 0 || baseTasks.some(t => t.name || t.status);
+      d.hasScope = fullScope;
+      d.hasCompletion = baseTasks.every(t => t.status);
+      d.hasBudget = Array.isArray(s.baseline.budgetLines);
       curTasks.forEach(t => {
-        if (!baseMap[String(t.id)]) {
+        if (fullScope && !baseMap[String(t.id)]) {
           d.added.push(t.name || t.id);
         }
       });
@@ -232,7 +237,10 @@ var MMGR = window.MMGR || {};
       // Compare against the baseline's OWN captured actuals (the baseline is a
       // full budgetLines snapshot) , never a hardcoded zero, which would turn
       // any spend into a phantom "movement" even when nothing changed.
-      if (basePlanned !== curPlanned || baseActual !== curActual) {
+      if (
+        Array.isArray(s.baseline.budgetLines) &&
+        (basePlanned !== curPlanned || baseActual !== curActual)
+      ) {
         d.budget = {
           plannedBefore: basePlanned,
           plannedAfter: curPlanned,
@@ -278,6 +286,37 @@ var MMGR = window.MMGR || {};
     return 'none , pin a reference point to start the weekly loop';
   }
 
+  function snapshotNote(d, message) {
+    return d.mode === 'snapshot' ? message : '(pin a reference to track changes)';
+  }
+
+  function addBudgetMovement(d, add) {
+    if (d.budget) {
+      const b = d.budget;
+      const fmt = n => U.fmtMoney(n, d.currency);
+      const varBefore = b.actualBefore - b.plannedBefore;
+      const varAfter = b.actualAfter - b.plannedAfter;
+      const mv = varAfter - varBefore;
+      add('Budget variance movement', [
+        '• planned ' + fmt(b.plannedBefore) + ' → ' + fmt(b.plannedAfter),
+        '• actual ' + fmt(b.actualBefore) + ' → ' + fmt(b.actualAfter),
+        '• variance ' +
+          fmt(varBefore) +
+          ' → ' +
+          fmt(varAfter) +
+          (mv ? ' (Δ ' + (mv > 0 ? '+' : '') + fmt(mv) + ')' : '')
+      ]);
+    } else {
+      add(
+        'Budget variance movement',
+        [],
+        d.hasBudget === false
+          ? '(not recorded in baseline)'
+          : '(no budget movement since reference)'
+      );
+    }
+  }
+
   // ---- digestSections: single source of truth for text + HTML ----
   // Returns [{ title, lines }]; empty sections are emitted with a marker
   // so a skim shows the digest checked each area instead of skipping it.
@@ -294,7 +333,9 @@ var MMGR = window.MMGR || {};
     add(
       'Completed',
       d.completed.map(n => '• ' + n),
-      '(nothing completed since reference)'
+      d.hasCompletion === false
+        ? '(not recorded in baseline)'
+        : '(nothing completed since reference)'
     );
 
     const slipLines = d.slipped
@@ -307,41 +348,23 @@ var MMGR = window.MMGR || {};
     add(
       'Scope',
       d.added.map(n => '• added: ' + n).concat(d.removed.map(n => '• removed: ' + n)),
-      '(no scope change)'
+      d.hasScope === false ? '(not recorded in baseline)' : '(no scope change)'
     );
 
     add(
       'New high-severity risks',
       d.newHighRisks.map(r => '• ' + r),
-      '(no new high-severity risks)'
+      snapshotNote(d, '(no new high-severity risks)')
     );
     add(
       'Risk promotions & resolutions',
       d.risksPromoted
         .map(r => '• promoted to issue: ' + r)
         .concat(d.issuesResolved.map(i => '• resolved: ' + i)),
-      '(no risk/issue status changes)'
+      snapshotNote(d, '(no risk/issue status changes)')
     );
 
-    if (d.budget) {
-      const b = d.budget;
-      const fmt = n => '$' + Number(n).toLocaleString();
-      const varBefore = b.actualBefore - b.plannedBefore;
-      const varAfter = b.actualAfter - b.plannedAfter;
-      const mv = varAfter - varBefore;
-      add('Budget variance movement', [
-        '• planned ' + fmt(b.plannedBefore) + ' → ' + fmt(b.plannedAfter),
-        '• actual ' + fmt(b.actualBefore) + ' → ' + fmt(b.actualAfter),
-        '• variance ' +
-          fmt(varBefore) +
-          ' → ' +
-          fmt(varAfter) +
-          (mv ? ' (Δ ' + (mv > 0 ? '+' : '') + fmt(mv) + ')' : '')
-      ]);
-    } else {
-      add('Budget variance movement', [], '(no budget movement since reference)');
-    }
-
+    addBudgetMovement(d, add);
     add(
       'Open decisions / promises',
       d.openActions.map(a => '• [' + a.kind + '] ' + (a.date ? a.date + ' , ' : '') + a.text),
@@ -350,7 +373,7 @@ var MMGR = window.MMGR || {};
     add(
       'Change control',
       d.changeChanges.map(c => '• ' + c.title + ': ' + c.from + ' → ' + c.to),
-      '(no change-control status moves)'
+      snapshotNote(d, '(no change-control status moves)')
     );
     add(
       'Weather & spend',
@@ -371,7 +394,7 @@ var MMGR = window.MMGR || {};
             ? ['• ' + d.spendAdded + ' new spend entr' + (d.spendAdded > 1 ? 'ies' : 'y')]
             : []
         ),
-      '(no new weather days or spend entries)'
+      snapshotNote(d, '(no new weather days or spend entries)')
     );
 
     return secs;
@@ -405,9 +428,7 @@ var MMGR = window.MMGR || {};
     L.push('Generated: ' + d.generatedAt + ' | Reference: ' + referenceLabel(d));
     L.push('='.repeat(40));
     if (!hasAnyChange(d)) {
-      L.push(
-        'No changes detected since the reference point , everything matches the pinned state.'
-      );
+      L.push('No changes detected in the available comparisons.');
     }
     digestSections(d).forEach(sec => {
       L.push('');
@@ -438,7 +459,7 @@ var MMGR = window.MMGR || {};
         '<div class="es" style="padding:12px;font-size:.76rem">No baseline and no pinned reference point yet. <strong>Pin Reference</strong> to capture the current state , from then on, every digest lists exactly what changed since this moment. (Until then the digest shows the live open-decision list below.)</div>';
     } else if (!hasAnyChange(d)) {
       html +=
-        '<div class="es es-ok" style="padding:12px;font-size:.76rem"><svg class="ico" aria-hidden="true"><use href="css/mmgr-icons.svg#i-check"></use></svg> No changes detected since the reference point , everything matches.</div>';
+        '<div class="es es-ok" style="padding:12px;font-size:.76rem"><svg class="ico" aria-hidden="true"><use href="css/mmgr-icons.svg#i-check"></use></svg> No changes detected in the available comparisons.</div>';
     }
     digestSections(d).forEach(sec => {
       html +=
