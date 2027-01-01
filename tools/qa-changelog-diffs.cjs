@@ -16,7 +16,7 @@ const path = require('path');
 const ROOT = path.join(__dirname, '..');
 
 // ---- minimal load-time browser stubs -------------------------
-global.window = { MMGR: {} };
+global.window = { MMGR: {}, addEventListener() {} };
 global.document = {
   readyState: 'complete', // non-'loading' → the module's boot render() runs; stub returns null
   addEventListener: function () {},

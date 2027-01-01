@@ -1756,6 +1756,12 @@ var MMGR = window.MMGR || {};
     }
     try {
       if (data.state) {
+        if (Number.isSafeInteger(data.revision)) {
+          data.state.revision = data.revision;
+        }
+        if (window.MMGR.Utils.protectLocal(pid, data.state, setStatus)) {
+          return;
+        }
         localStorage.setItem('mmgr_state_' + pid, JSON.stringify(data.state));
         localStorage.setItem('mmgr_unlocked_' + pid, '1');
         localStorage.setItem('mmgr_scope_' + pid, role === 'client' ? 'readonly' : 'full');

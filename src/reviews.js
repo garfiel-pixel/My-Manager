@@ -540,8 +540,14 @@ export async function handleReviewAccept(request, env, projectId, reviewId, push
       if (entry) {
         resp.changelog = entry;
       }
-      if (pushRevChanged) {
-        await pushRevChanged(env, projectId, now, { type: actorType, label: actorLabel });
+      if (pushRevChanged && nextUsed) {
+        await pushRevChanged(
+          env,
+          projectId,
+          now,
+          { type: actorType, label: actorLabel },
+          stateRevision(nextUsed)
+        );
       }
       resp.savedAt = now;
       resp.revision = stateRevision(nextUsed);
@@ -908,8 +914,14 @@ async function acceptMcpLegacy(
     if (entry) {
       resp.changelog = entry;
     }
-    if (pushRevChanged) {
-      await pushRevChanged(env, projectId, now, { type: actorType, label: actorLabel });
+    if (pushRevChanged && nextUsed) {
+      await pushRevChanged(
+        env,
+        projectId,
+        now,
+        { type: actorType, label: actorLabel },
+        stateRevision(nextUsed)
+      );
     }
     resp.savedAt = now;
   }
@@ -1227,8 +1239,14 @@ async function acceptMcpV2(
       reviewId
     )
     .run();
-  if (pushRevChanged) {
-    await pushRevChanged(env, projectId, now, { type: actorType, label: actorLabel });
+  if (pushRevChanged && nextUsed) {
+    await pushRevChanged(
+      env,
+      projectId,
+      now,
+      { type: actorType, label: actorLabel },
+      stateRevision(nextUsed)
+    );
   }
   // MCP-FINAL 2026-11-16 F1.5: the accept result names what landed and what
   // did not. `applied` is the detailed list (one entry per applied op), with
@@ -1749,8 +1767,14 @@ export async function handleChangeSetAccept(request, env, projectId, changeSetId
       )
       .run();
   }
-  if (pushRevChanged) {
-    await pushRevChanged(env, projectId, now, { type: actorType, label: actorLabel });
+  if (pushRevChanged && nextUsed) {
+    await pushRevChanged(
+      env,
+      projectId,
+      now,
+      { type: actorType, label: actorLabel },
+      stateRevision(nextUsed)
+    );
   }
   // MCP-AGENT-FIRST 2026-11-12 3.7: surface the conflict detail and the
   // derived-field resets so the owner UI can render them after Accept all.

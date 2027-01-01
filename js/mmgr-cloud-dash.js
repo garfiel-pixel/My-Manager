@@ -319,6 +319,9 @@
         return;
       }
       try {
+        if (window.MMGR.Utils.protectLocal(pid, data.state, codeStatus)) {
+          return;
+        }
         localStorage.setItem('mmgr_unlocked_' + pid, '1');
         localStorage.setItem('mmgr_state_' + pid, JSON.stringify(data.state));
         localStorage.setItem('mmgr_scope_' + pid, look.role === 'view' ? 'readonly' : 'full');
@@ -871,6 +874,9 @@
       }
       if (data.state) {
         try {
+          if (window.MMGR.Utils.protectLocal(projectId, data.state, setStatus)) {
+            return;
+          }
           // SAME-DEVICE LINK (owner 2026-09-21): only the OWNER role stamps
           // the registry link - an editor/viewer pinning a shared project has
           // no push credential and must never read as a pushable owner row.
@@ -1056,6 +1062,9 @@
         cloudOwnerCode: 'session'
       });
       try {
+        if (window.MMGR.Utils.protectLocal(projectId, data.state, setStatus)) {
+          return;
+        }
         localStorage.setItem('mmgr_admin_projects', JSON.stringify(list));
         localStorage.setItem('mmgr_state_' + projectId, JSON.stringify(data.state));
         localStorage.setItem('mmgr_unlocked_' + projectId, '1');

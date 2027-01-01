@@ -801,14 +801,21 @@ var MMGR = window.MMGR || {};
     const baseCard = $('dw-base-card');
     if (base && baseEl) {
       const baseTasks = Array.isArray(base.tasks) ? base.tasks : [];
+      const comparable = Array.isArray(base.tasks) && baseTasks.every(hasStatus);
       const baseDone = baseTasks.filter(t => t.status === 'completed').length;
       const basePct = baseTasks.length ? Math.round((baseDone / baseTasks.length) * 100) : 0;
       const currentPct = total ? Math.round((done / total) * 100) : 0;
       const diff = currentPct - basePct;
-      baseEl.textContent = (diff >= 0 ? '+' : '') + diff + '%';
-      baseEl.style.color = diff >= 0 ? 'var(--green)' : 'var(--danger)';
+      baseEl.textContent = comparable ? (diff >= 0 ? '+' : '') + diff + '%' : 'n/a';
+      baseEl.style.color = !comparable
+        ? 'var(--slate)'
+        : diff >= 0
+          ? 'var(--green)'
+          : 'var(--danger)';
       if (baseSub) {
-        baseSub.textContent = `vs baseline (${basePct}% at capture)`;
+        baseSub.textContent = comparable
+          ? `vs baseline (${basePct}% at capture)`
+          : 'Completion was not recorded in this baseline.';
       }
       if (baseCard) {
         baseCard.classList.remove('tier3');
@@ -852,7 +859,7 @@ var MMGR = window.MMGR || {};
           0
         );
         const curPlanned = bud.reduce((sum, l) => sum + (+l.planned || 0), 0);
-        if (basePlanned > 0 || curPlanned > 0) {
+        if (Array.isArray(base.budgetLines) && (basePlanned > 0 || curPlanned > 0)) {
           costVar = curPlanned - basePlanned;
         }
         const rows = [];
@@ -867,7 +874,7 @@ var MMGR = window.MMGR || {};
           }
           rows.push({
             id: bt.id,
-            name: bt.name,
+            name: baselineTitle(cur, bt),
             bEnd: bt.endDate || '',
             cEnd: cur.endDate || '',
             schedVar: schedVar
@@ -918,7 +925,7 @@ var MMGR = window.MMGR || {};
         costEl.textContent =
           costVar === null
             ? 'n/a'
-            : (costVar >= 0 ? '+' : '') + '$' + Math.abs(costVar).toLocaleString();
+            : (costVar >= 0 ? '+' : '-') + U.fmtMoney(Math.abs(costVar), s.currency);
         costEl.style.color =
           costVar === null ? 'var(--slate)' : costVar > 0 ? 'var(--danger)' : 'var(--green)';
       }
@@ -1943,18 +1950,39 @@ var MMGR = window.MMGR || {};
   // Plain-English diff of the CURRENT plan vs the last saved baseline:
   // what moved, what was added/removed, and what it means. Pure function
   // of state so the dashboard card and Copy All share the same wording.
+  function baselineRows(rows) {
+    return Array.isArray(rows) ? rows.filter(hasTaskId) : [];
+  }
+  function hasTaskId(task) {
+    return task?.id != null;
+  }
+  function hasScope(task) {
+    return task.name || task.status;
+  }
+  function hasStatus(task) {
+    return task.status;
+  }
+  function baselineTitle(current, original) {
+    for (const task of [current, original]) {
+      if (typeof task.name === 'string' && task.name.trim()) {
+        return task.name.trim();
+      }
+    }
+    return 'Task ' + original.id;
+  }
+
   function computeBaselineNarrative(state) {
     const s = state || S();
-    if (!s || !s.baseline || !s.baseline.tasks) {
+    if (!Array.isArray(s?.baseline?.tasks)) {
       return null;
     }
-    const base = s.baseline.tasks || [];
-    const cur = s.tasks || [];
-    const curMap = {};
+    const base = baselineRows(s.baseline.tasks);
+    const cur = baselineRows(s.tasks);
+    const curMap = Object.create(null);
     cur.forEach(t => {
       curMap[t.id] = t;
     });
-    const baseMap = {};
+    const baseMap = Object.create(null);
     base.forEach(t => {
       baseMap[t.id] = t;
     });
@@ -1969,9 +1997,9 @@ var MMGR = window.MMGR || {};
       }
       const d = U.daysBetween(bt.endDate, ct.endDate);
       if (d > 0) {
-        slipped.push({ name: bt.name, days: d });
+        slipped.push({ name: baselineTitle(ct, bt), days: d });
       } else if (d < 0) {
-        gained.push({ name: bt.name, days: Math.abs(d) });
+        gained.push({ name: baselineTitle(ct, bt), days: Math.abs(d) });
       }
     });
     if (slipped.length) {
@@ -2000,7 +2028,9 @@ var MMGR = window.MMGR || {};
       );
     }
     // Scope drift
-    const added = cur.filter(t => !baseMap[t.id]);
+    // A dates-only milestone sample does not establish original scope.
+    const fullScope = base.length === 0 || base.some(hasScope);
+    const added = fullScope ? cur.filter(t => !baseMap[t.id]) : [];
     const removed = base.filter(t => !curMap[t.id]);
     if (added.length) {
       sentences.push(
@@ -2010,7 +2040,7 @@ var MMGR = window.MMGR || {};
           ' added since baseline (' +
           added
             .slice(0, 3)
-            .map(t => t.name)
+            .map(t => baselineTitle(t, t))
             .join(', ') +
           (added.length > 3 ? '...' : '') +
           ').'
@@ -2024,23 +2054,25 @@ var MMGR = window.MMGR || {};
     // Completion movement
     const baseDone = base.filter(t => t.status === 'completed').length;
     const curDone = cur.filter(t => t.status === 'completed').length;
-    if (curDone !== baseDone) {
+    if (curDone !== baseDone && base.every(hasStatus)) {
       sentences.push(
         'Completed tasks moved from ' + baseDone + ' to ' + curDone + ' since baseline.'
       );
     }
     // Cost movement (planned $ only, actuals are live, not baseline)
-    const basePlanned = (s.baseline.budgetLines || []).reduce((n, l) => n + (+l.planned || 0), 0);
+    const basePlanned = (
+      Array.isArray(s.baseline.budgetLines) ? s.baseline.budgetLines : []
+    ).reduce((n, l) => n + (+l.planned || 0), 0);
     const curPlanned = (s.budgetLines || []).reduce((n, l) => n + (+l.planned || 0), 0);
-    if (basePlanned !== curPlanned) {
+    if (Array.isArray(s.baseline.budgetLines) && basePlanned !== curPlanned) {
       const delta = curPlanned - basePlanned;
       sentences.push(
         'Planned budget ' +
           (delta > 0 ? 'increased' : 'decreased') +
-          ' by $' +
-          Math.abs(delta).toLocaleString() +
+          ' by ' +
+          U.fmtMoney(Math.abs(delta), s.currency) +
           ' since baseline' +
-          (delta > 0 ? '.' : '.')
+          '.'
       );
     }
     return sentences.length ? sentences : ['No material changes since the baseline was captured.'];

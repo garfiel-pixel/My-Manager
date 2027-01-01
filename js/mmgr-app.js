@@ -654,12 +654,11 @@ var MMGR = window.MMGR || {};
       R.renderDirtyIndicator();
     });
 
-    // OWNER 2026-08-15: background cloud auto-sync , once the user goes
-    // idle (~3s), a cloud-linked project's snapshot is pushed silently so
-    // the header's green "Cloud backed up" chip stays honest. No-op for
-    // unlinked / editor-only / readonly projects (Cloud.autoSaveToCloud
-    // guards on the owner credential). The timer resets on every edit.
-    ns.State.onChange(function () {
+    // Queue local edits only. A pull must never echo into the save batch.
+    ns.State.onChange(function (event) {
+      if (event === 'cloud-pull' || cloudReadOnly()) {
+        return;
+      }
       scheduleCloudAutoSave();
     });
 
@@ -4812,6 +4811,11 @@ var MMGR = window.MMGR || {};
       ns.AppBackup.scheduleCloudAutoSave();
     }
   }
+  function cancelQueuedSave() {
+    if (ns.AppBackup) {
+      ns.AppBackup.cancelQueuedSave();
+    }
+  }
   function flushCloudAutoSave() {
     if (ns.AppBackup) {
       ns.AppBackup.flushCloudAutoSave();
@@ -6411,6 +6415,7 @@ var MMGR = window.MMGR || {};
     bkToggle: bkToggle,
     bkClose: bkClose,
     bkCloud: bkCloud,
+    cancelQueuedSave: cancelQueuedSave,
     bkCloseSnapshot: bkCloseSnapshot,
     skeletonHtml: skeletonHtml,
     skeletonPaint: skeletonPaint,

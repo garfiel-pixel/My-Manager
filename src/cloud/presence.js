@@ -13,6 +13,7 @@ import {
   readSession,
   hashOwnerCode,
   codesEqual,
+  cloudAuthWithRole,
   cloudAuthEditor
 } from '../lib/http.js';
 
@@ -74,6 +75,7 @@ export async function handlePresenceUpgrade(request, env, url) {
   }
   let name = 'Viewer';
   let authed = false;
+  let revisionOnly = false;
   // (a) Linked Google session — the cookie rides the handshake automatically.
   const session = await readSession(request, env);
   if (session && session.sub) {
@@ -85,8 +87,14 @@ export async function handlePresenceUpgrade(request, env, url) {
         authed = true;
         name = session.name || 'Owner';
       } else {
-        await cloudTimingSink();
-        return cloudForbidden();
+        // Team members get revision signals only. Each actual read still
+        // goes through /load with the current scope and expiry checks.
+        const grant = await cloudAuthWithRole(request, env, projectId);
+        if (grant?.source !== 'team') {
+          return cloudForbidden();
+        }
+        revisionOnly = true;
+        authed = true;
       }
     }
   }
@@ -124,6 +132,7 @@ export async function handlePresenceUpgrade(request, env, url) {
     }
     const headers = new Headers(request.headers);
     headers.set('X-Presence-Name', encodeURIComponent(name));
+    headers.set('X-Presence-Revision-Only', revisionOnly ? '1' : '0');
     const upgraded = new Request(request.url, { method: request.method, headers: headers });
     return await env.PRESENCE.get(env.PRESENCE.idFromName(projectId)).fetch(upgraded);
   } catch (e) {
@@ -155,20 +164,42 @@ export class Presence {
     this.env = env;
   }
 
+  membersExcept(id) {
+    const members = [];
+    for (const ws of this.state.getWebSockets()) {
+      const a = ws.deserializeAttachment();
+      if (a?.authed && !a.revisionOnly && a.id !== id) {
+        members.push({ id: a.id, name: a.name, since: a.since });
+      }
+    }
+    return members;
+  }
+  async notifyRevision(request) {
+    try {
+      const msg = await request.text();
+      if (msg) {
+        const signal = JSON.parse(msg);
+        if (signal.type === 'rev-changed') {
+          this.broadcast(
+            JSON.stringify({ type: 'rev-changed', revision: signal.revision }),
+            null,
+            true
+          );
+        }
+      }
+    } catch (e) {
+      /* ignore malformed internal calls */
+    }
+  }
+
   async fetch(request) {
     const upgrade = (request.headers.get('Upgrade') || '').toLowerCase();
     if (upgrade !== 'websocket') {
-      try {
-        const msg = await request.text();
-        if (msg) {
-          this.broadcast(msg);
-        }
-      } catch (e) {
-        /* ignore malformed internal calls */
-      }
+      await this.notifyRevision(request);
       return new Response('ok');
     }
     const name = decodeURIComponent(request.headers.get('X-Presence-Name') || 'Viewer');
+    const revisionOnly = request.headers.get('X-Presence-Revision-Only') === '1';
     const needsAuth = request.headers.get('X-Presence-Auth') === 'required';
     const authProject = request.headers.get('X-Presence-Project') || '';
     const pair = new WebSocketPair();
@@ -179,19 +210,14 @@ export class Presence {
       name: name,
       since: Date.now(),
       lastSeen: Date.now(),
+      revisionOnly,
       authed: !needsAuth,
       authProject: authProject
     });
     this.state.acceptWebSocket(server);
-    {
-      const members = [];
-      for (const ws of this.state.getWebSockets()) {
-        const a = ws.deserializeAttachment();
-        if (a && a.id !== id) {
-          members.push({ id: a.id, name: a.name, since: a.since });
-        }
-      }
-      server.send(JSON.stringify({ type: 'init', self: id, members: members }));
+    if (!revisionOnly && !needsAuth) {
+      const members = this.membersExcept(id);
+      server.send(JSON.stringify({ type: 'init', self: id, selfName: name, members: members }));
       this.broadcast(JSON.stringify({ type: 'join', id: id, name: name, since: Date.now() }), id);
     }
     return new Response(null, { status: 101, webSocket: pair[0] });
@@ -222,14 +248,10 @@ export class Presence {
             att.authed = true;
             att.name = r.name || att.name;
             ws.serializeAttachment(att);
-            const members = [];
-            for (const w of this.state.getWebSockets()) {
-              const a = w.deserializeAttachment();
-              if (a && a.authed && a.id !== att.id) {
-                members.push({ id: a.id, name: a.name, since: a.since });
-              }
-            }
-            ws.send(JSON.stringify({ type: 'init', self: att.id, members: members }));
+            const members = this.membersExcept(att.id);
+            ws.send(
+              JSON.stringify({ type: 'init', self: att.id, selfName: att.name, members: members })
+            );
             this.broadcast(
               JSON.stringify({ type: 'join', id: att.id, name: att.name, since: att.since }),
               att.id
@@ -274,22 +296,25 @@ export class Presence {
 
   async webSocketClose(ws, code, reason, wasClean) {
     const a = ws.deserializeAttachment() || {};
-    if (a && a.id) {
+    if (a && a.id && !a.revisionOnly) {
       this.broadcast(JSON.stringify({ type: 'leave', id: a.id }), null);
     }
   }
 
   async webSocketError(ws, err) {
     const a = ws.deserializeAttachment() || {};
-    if (a && a.id) {
+    if (a && a.id && !a.revisionOnly) {
       this.broadcast(JSON.stringify({ type: 'leave', id: a.id }), null);
     }
   }
 
-  broadcast(message, exceptId) {
+  broadcast(message, exceptId, revisionSignal = false) {
     for (const ws of this.state.getWebSockets()) {
       const a = ws.deserializeAttachment();
       if (!a || !a.authed) {
+        continue;
+      }
+      if (a.revisionOnly && !revisionSignal) {
         continue;
       }
       if (exceptId && a.id === exceptId) {

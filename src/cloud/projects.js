@@ -1,3 +1,4 @@
+import { presencePushRevChanged } from './presence.js';
 /* ============================================================
    CLOUD PROJECTS — CRUD, save, load, recover, meta, unlink
    ------------------------------------------------------------
@@ -869,7 +870,7 @@ export async function handleCloudSave(request, env, projectId, cloudPushRevChang
       resp.changelog = entry;
     }
     if (cloudPushRevChangedIfCopies) {
-      await cloudPushRevChangedIfCopies(env, projectId, now, actor);
+      await cloudPushRevChangedIfCopies(env, projectId, now, actor, next.revision);
     }
     return json(resp);
   } else if (adoptAuth) {
@@ -1173,6 +1174,8 @@ export async function handleCloudLoad(request, env, projectId) {
     // whole blob. Without this a client could read sections the owner never
     // shared with them by looking at the response. Read set = view + edit.
     resp.state = cloudScopeState(state, teamFallback.scope);
+    // Keep concurrency metadata separate from the scoped fields.
+    resp.revision = stateRevision(state);
     resp.teamRole = teamFallback.role;
     resp.source = 'team';
     resp.scope = teamFallback.scope;
@@ -1821,7 +1824,9 @@ export async function cloudPurgeAccountRows(env, sub, email) {
   }
 }
 
-export async function cloudPushRevChangedIfCopies(env, projectId, now, actor) {
+export async function cloudPushRevChangedIfCopies(env, projectId, now, actor, revision) {
+  // Connected sessions exist even when nobody registered an offline copy.
+  await presencePushRevChanged(env, projectId, revision ?? now);
   try {
     const syncRow = await env.DB.prepare(
       'SELECT auto_broadcast, (SELECT COUNT(*) FROM offline_copies WHERE project_id = ?) AS copies FROM cloud_projects WHERE project_id = ?'
@@ -1830,7 +1835,6 @@ export async function cloudPushRevChangedIfCopies(env, projectId, now, actor) {
       .first();
     const nCopies = syncRow ? Number(syncRow.copies || 0) : 0;
     if (nCopies > 0) {
-      // presencePushRevChanged is called via the DO — imported from worker.js at route time
       if (syncRow && syncRow.auto_broadcast) {
         await env.DB.prepare(
           'INSERT INTO cloud_changelog (project_id, entry_type, actor_type, actor_label, section, diffs_json, snapshot_key, created_at) VALUES (?,?,?,?,?,?,?,?)'

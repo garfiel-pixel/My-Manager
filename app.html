@@ -1183,6 +1183,7 @@ async function tryCloudEditorUnlock(id, code){
     if(!res.ok) return false;
     const data = await res.json();
     if(!data || !data.ok || !data.state || data.role !== 'editor') return false;
+    if (window.MMGR.Utils.protectLocal(id, data.state, message => window.alert(message))) return false;
     localStorage.setItem('mmgr_unlocked_' + id, '1');
     localStorage.setItem('mmgr_scope_' + id, 'full');
     localStorage.setItem('mmgr_state_' + id, JSON.stringify(data.state));
@@ -1726,6 +1727,7 @@ async function cloudCodeOpen(){
     }
     if (!rd.state) { if (status) status.textContent = 'This project has no cloud snapshot yet. The admin needs to save it once first.'; return; }
     try {
+      if (window.MMGR.Utils.protectLocal(ld.projectId, rd.state, message => { if (status) status.textContent = message; })) return;
       localStorage.setItem('mmgr_state_' + ld.projectId, JSON.stringify(rd.state));
       localStorage.setItem('mmgr_unlocked_' + ld.projectId, '1');
       localStorage.setItem('mmgr_scope_' + ld.projectId, 'full');
