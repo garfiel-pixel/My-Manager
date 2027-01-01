@@ -652,6 +652,8 @@ var MMGR = window.MMGR || {};
   // Suppression is per-call via an internal kind suffix: the background
   // auto-backup reports its failure non-intrusively (dirty indicator) and
   // must not toast - it passes 'err:quiet' and only the line updates.
+  const clientSaveNotice =
+    'Clients can view the sections shared with them but cannot save. Ask the project owner for an editing role.';
   function setStatus(msg, kind) {
     const base = kind ? String(kind).split(':')[0] : '';
     const quiet = String(kind || '').indexOf(':quiet') !== -1;
@@ -1502,10 +1504,7 @@ var MMGR = window.MMGR || {};
     // contractor save is a PROPOSAL the owner reviews - the server never
     // writes it directly. Say so up front so the status line is honest.
     if (cred.team && cred.teamRole === 'client') {
-      setStatus(
-        'Clients can view the sections shared with them but cannot save. Ask the project owner for an editing role.',
-        'warn'
-      );
+      setStatus(clientSaveNotice, 'warn');
       return;
     }
     const state = readProjectState();
@@ -4329,7 +4328,13 @@ var MMGR = window.MMGR || {};
     }
     body += '<div id="cloud-status" class="drive-status" role="status" aria-live="polite"></div>';
 
+    // A late settings render must not erase an in-flight permission notice.
+    const keepNotice =
+      escope?.teamRole === 'client' && $('cloud-status')?.textContent === clientSaveNotice;
     wrap.innerHTML = body;
+    if (keepNotice) {
+      setStatus(clientSaveNotice, 'warn:quiet');
+    }
 
     // gap-audit B8: fill the last-synced line from /meta (owner + editor +
     // session-owner modes).

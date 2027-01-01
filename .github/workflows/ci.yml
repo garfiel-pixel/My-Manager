@@ -1446,9 +1446,12 @@ jobs:
       - name: "T4: Cloud edit ordering and section restoration"
         if: matrix.shard == 3
         id: qa-review-sync
-        run: |
-          node tools/qa-review-sync.cjs
-          node tools/qa-revision-pull.cjs
+        run: node tools/qa-review-sync.cjs
+
+      - name: "T4: Authoritative revision delivery and recovery"
+        if: matrix.shard == 3
+        id: qa-revision-pull
+        run: node tools/qa-revision-pull.cjs
 
       # Close-out 3b: the key admin panel disables the low-risk auto-accept
       # raise control below Company, with the reason, and always lets a
