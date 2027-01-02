@@ -37,3 +37,33 @@ test('team sockets receive revision signals without roster or project fields', a
   );
   assert.deepEqual(sent, [{ type: 'rev-changed', revision: 10 }]);
 });
+
+test('two owner devices see one collaborator without exposing the roster to the team', () => {
+  const sent = [];
+  const socket = (id, person, revisionOnly) => ({
+    deserializeAttachment: () => ({
+      id,
+      person,
+      name: revisionOnly ? 'Manager' : 'Owner',
+      authed: true,
+      revisionOnly
+    }),
+    send: text => sent.push([id, JSON.parse(text)])
+  });
+  const all = [
+    socket('desktop', 'owner', false),
+    socket('phone', 'owner', false),
+    socket('m1', 'team:1', true),
+    socket('m2', 'team:1', true)
+  ];
+  const p = new Presence({ getWebSockets: () => all }, {});
+  p.refreshOwners();
+  assert.deepEqual(
+    sent.map(([id, msg]) => [id, msg.members.map(m => m.name)]),
+    [
+      ['desktop', ['Manager']],
+      ['phone', ['Manager']]
+    ]
+  );
+  assert.equal(JSON.stringify(sent).includes('team:1'), false);
+});

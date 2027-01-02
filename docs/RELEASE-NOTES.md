@@ -24,7 +24,8 @@ version in `sw.js` (`const CACHE = 'mmgr-shell-vNNN'`).
 - KV writes coalesced: live session checks no longer write a `valid` entry to
   KV every 60 seconds (revocation markers still read/write immediately), and
   idempotency now stores only in D1.
-- Service-worker cache: `mmgr-shell-v796`. No production deploy yet.
+- Owner launcher cards reuse the linked device copy. Deferred pulls resume after pending saves. Lock-rejected edits wait for manual review after reopening.
+- Service-worker cache: `mmgr-shell-v797`. No production deploy yet.
 
 ---
 

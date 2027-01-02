@@ -880,24 +880,21 @@
         }
       }
       if (data.state) {
+        let deviceId;
         try {
-          if (window.MMGR.Utils.protectLocal(projectId, data.state, setStatus)) {
+          deviceId = openDeviceId(projectId, data);
+          if (window.MMGR.Utils.protectLocal(deviceId, data.state, setStatus, projectId)) {
             return;
           }
-          // SAME-DEVICE LINK (owner 2026-09-21): only the OWNER role stamps
-          // the registry link - an editor/viewer pinning a shared project has
-          // no push credential and must never read as a pushable owner row.
-          if (data.role === 'owner' || !data.role) {
-            stampCloudLinkInRegistry(
-              projectId,
-              (data.state && data.state.charter && data.state.charter.projectName) ||
-                (data.state && data.state.projectName) ||
-                projectId
-            );
+          if (!data.teamRole && (data.role === 'owner' || !data.role)) {
+            stampCloudLinkInRegistry(projectId, deviceId, data.state.status);
+            if (deviceId !== projectId) {
+              localStorage.setItem('mmgr_cloud_id_' + deviceId, projectId);
+            }
           }
-          localStorage.setItem('mmgr_unlocked_' + projectId, '1');
-          localStorage.setItem('mmgr_scope_' + projectId, 'full');
-          localStorage.setItem('mmgr_state_' + projectId, JSON.stringify(data.state));
+          localStorage.setItem('mmgr_unlocked_' + deviceId, '1');
+          localStorage.setItem('mmgr_scope_' + deviceId, 'full');
+          localStorage.setItem('mmgr_state_' + deviceId, JSON.stringify(data.state));
           // PART F T9: a load through an adoption row returns the LIVE code
           // role + scope , seed the same session slot mmgr-cloud.js writes
           // (escopeKey) so the opened project applies the grant: viewers drop
@@ -948,7 +945,12 @@
             }
           }
         } catch (e) {
-          setStatus('Storage unavailable , could not open the project.', true);
+          setStatus(
+            e.message === 'Unlinked local copy'
+              ? 'A separate local project uses this ID. Its data was kept. Open the cloud project in a different profile.'
+              : 'Storage unavailable , could not open the project.',
+            true
+          );
           return;
         }
         // Opens the project viewer with the same ?id= entry the editor-code
@@ -960,7 +962,7 @@
         } catch (e) {
           /* the logbook never breaks the page that reports to it */
         }
-        window.location.href = '/project?id=' + encodeURIComponent(projectId);
+        window.location.href = '/project?id=' + encodeURIComponent(deviceId);
         return;
       }
       // PART F T9: no snapshot yet , the OLD copy told the user to open it
@@ -1025,22 +1027,13 @@
         setStatus('No cloud snapshot yet. Open the project and save it once first.', true);
         return;
       }
-      // Never overwrite an existing local record of the same id.
-      let list = [];
-      try {
-        const raw = localStorage.getItem('mmgr_admin_projects');
-        list = raw ? JSON.parse(raw) : [];
-        if (!Array.isArray(list)) {
-          list = [];
-        }
-      } catch (e) {
-        list = [];
+      if (data.teamRole || (data.role && data.role !== 'owner')) {
+        setStatus('Only the project owner can save a linked device copy.', true);
+        return;
       }
-      if (
-        list.some(function (p) {
-          return p && p.id === projectId;
-        })
-      ) {
+      const list = JSON.parse(localStorage.getItem('mmgr_admin_projects') || '[]');
+      const deviceId = ownerDeviceId(projectId, list);
+      if (list.some(p => p?.id === deviceId)) {
         setStatus(
           'This project already exists on this device - opening it from the grid uses your local copy.',
           true
@@ -1061,7 +1054,7 @@
         id: projectId,
         title: title,
         description: 'Restored from your cloud copy, linked to it.',
-        status: 'active',
+        status: data.state.status || 'active',
         file: 'project.html?id=' + encodeURIComponent(projectId),
         code: '',
         codeHash: null,
@@ -1096,7 +1089,7 @@
      into the admin registry record for a project drawn from the cloud. The
      record must already exist (saveOfflineCopy pushes it first). Never
      overwrites a DIFFERENT existing cloud link - only fills an empty one. */
-  function stampCloudLinkInRegistry(projectId, title) {
+  function stampCloudLinkInRegistry(projectId, deviceId, status) {
     try {
       var raw = localStorage.getItem('mmgr_admin_projects');
       var list = raw ? JSON.parse(raw) : [];
@@ -1104,9 +1097,12 @@
         list = [];
       }
       for (var i = 0; i < list.length; i++) {
-        if (list[i] && list[i].id === projectId && !list[i].cloudId) {
+        if (list[i] && list[i].id === deviceId) {
           list[i].cloudId = projectId;
-          list[i].cloudOwnerCode = 'session';
+          list[i].cloudOwnerCode ||= 'session';
+          if (status) {
+            list[i].status = status;
+          }
           localStorage.setItem('mmgr_admin_projects', JSON.stringify(list));
           return;
         }
@@ -1329,72 +1325,70 @@
     }
   }
 
-  // ---- events ----
+  // Shared projections always use their scoped cloud entry.
+  function openDeviceId(projectId, data) {
+    if (data.teamRole || (data.role && data.role !== 'owner')) {
+      return projectId;
+    }
+    const records = JSON.parse(localStorage.getItem('mmgr_admin_projects') || '[]');
+    return ownerDeviceId(projectId, records);
+  }
+
+  // The menu toggle takes priority over the card's load action.
+  const cardActions = [
+    ['data-cd-menu', (id, button) => toggleMenu(id, button)],
+    [
+      'data-cd-del',
+      (id, button) => {
+        button.closest('.cd-menu-pop')?.previousElementSibling?.focus();
+        closeMenus();
+        openDeleteConfirm(id, button.getAttribute('data-cd-del-name') || id);
+      }
+    ],
+    [
+      'data-cd-copy',
+      id => {
+        closeMenus();
+        saveOfflineCopy(id);
+      }
+    ],
+    [
+      'data-cd-unpin',
+      (id, button) => {
+        closeMenus();
+        unpinProject(id, !!button.getAttribute('data-cd-disc'));
+      }
+    ],
+    ['data-cd-load', id => loadProject(id)]
+  ];
+  function handleCardClick(e) {
+    for (const [key, action] of cardActions) {
+      const button = e.target.closest('[' + key + ']');
+      if (!button) {
+        continue;
+      }
+      e.preventDefault();
+      const id = button.getAttribute(key);
+      if (id) {
+        action(id, button);
+      }
+      return true;
+    }
+    return false;
+  }
   document.addEventListener('click', function (e) {
-    // HAVE A CODE? (owner 2026-09-20): the section's Open button + Enter key.
-    if (e.target && e.target.closest && e.target.closest('#' + CODE_BTN)) {
+    if (!e.target?.closest) {
+      return;
+    }
+    if (e.target.closest('#' + CODE_BTN)) {
       e.preventDefault();
       codeEntryOpen();
       return;
     }
-    // 3-dot menu toggle , handled FIRST so a click on the button neither
-    // closes itself (outside-click logic below) nor leaks to card actions.
-    const menuBtn = e.target && e.target.closest ? e.target.closest('[data-cd-menu]') : null;
-    if (menuBtn) {
-      e.preventDefault();
-      const id = menuBtn.getAttribute('data-cd-menu');
-      if (id) {
-        toggleMenu(id, menuBtn);
-      }
+    if (handleCardClick(e)) {
       return;
     }
-    const del = e.target && e.target.closest ? e.target.closest('[data-cd-del]') : null;
-    if (del) {
-      e.preventDefault();
-      del.closest('.cd-menu-pop')?.previousElementSibling?.focus();
-      closeMenus();
-      const id = del.getAttribute('data-cd-del');
-      if (id) {
-        openDeleteConfirm(id, del.getAttribute('data-cd-del-name') || id);
-      }
-      return;
-    }
-    // OWNER 2026-09-13: Save offline copy - restore the cloud project to
-    // this device as an editable local project (mmgr_admin_projects entry +
-    // full state), exactly the shape admin-created projects use, so it
-    // opens without a code from the launcher grid and can be edited and
-    // re-synced. Owner cards only; shared cards never reach this path.
-    const cpy = e.target && e.target.closest ? e.target.closest('[data-cd-copy]') : null;
-    if (cpy) {
-      e.preventDefault();
-      closeMenus();
-      const id = cpy.getAttribute('data-cd-copy');
-      if (id) {
-        saveOfflineCopy(id);
-      }
-      return;
-    }
-    const un = e.target && e.target.closest ? e.target.closest('[data-cd-unpin]') : null;
-    if (un) {
-      e.preventDefault();
-      closeMenus();
-      const id = un.getAttribute('data-cd-unpin');
-      if (id) {
-        unpinProject(id, !!un.getAttribute('data-cd-disc'));
-      }
-      return;
-    }
-    const el = e.target && e.target.closest ? e.target.closest('[data-cd-load]') : null;
-    if (el) {
-      e.preventDefault();
-      const id = el.getAttribute('data-cd-load');
-      if (id) {
-        loadProject(id);
-      }
-      return;
-    }
-    const cfm = e.target && e.target.closest ? e.target.closest('[data-cdm-confirm]') : null;
-    if (cfm) {
+    if (e.target.closest('[data-cdm-confirm]')) {
       e.preventDefault();
       const p = _pendingDelete;
       if (p) {
@@ -1403,7 +1397,7 @@
       }
       return;
     }
-    if (e.target && e.target.closest && e.target.closest('[data-cdm-close]')) {
+    if (e.target.closest('[data-cdm-close]')) {
       e.preventDefault();
       closeDeleteConfirm();
       return;
@@ -1836,6 +1830,40 @@
     }
   });
 
+  // The cloud ID can differ after a name collision or a local ID migration.
+  // Only a verified owner load may follow a device alias. Never match titles.
+  function unlinkedLocal(row, id) {
+    if (!row || row.cloudId || row.cloudOwnerCode || localStorage.getItem('mmgr_cloud_id_' + id)) {
+      return false;
+    }
+    if (localStorage.getItem('mmgr_cloud_code_' + id)) {
+      return false;
+    }
+    const bond = JSON.parse(localStorage.getItem('mmgr_cloud_bond_' + id) || 'null');
+    return bond?.cloudProjectId !== id && !!localStorage.getItem('mmgr_state_' + id);
+  }
+  function ownerDeviceId(projectId, records) {
+    const matches = records.filter(row => {
+      if (!row?.id) {
+        return false;
+      }
+      const alias = localStorage.getItem('mmgr_cloud_id_' + row.id);
+      return (alias || row.cloudId || row.id) === projectId;
+    });
+    const deviceId = matches[0]?.id || projectId;
+    const mapped = localStorage.getItem('mmgr_cloud_id_' + deviceId);
+    if (
+      matches.length > 1 ||
+      (mapped && mapped !== projectId) ||
+      records.some(row => row?.id === deviceId && row.cloudId && row.cloudId !== projectId)
+    ) {
+      throw new Error('Ambiguous device link');
+    }
+    if (unlinkedLocal(matches[0], deviceId)) {
+      throw new Error('Unlinked local copy');
+    }
+    return deviceId;
+  }
   // Boot: render once the session state is known. restoreSession() in
   // mmgr-google-auth.js is async; probe /api/auth/me ourselves , if a
   // session exists the list loads, otherwise the section stays hidden and

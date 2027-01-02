@@ -1653,7 +1653,7 @@ var MMGR = window.MMGR || {};
       // can reopen it.
       if (res.status === 423 || (data && data.code === 'project_locked')) {
         _setLifecycle(data);
-        _settlePush(false, true);
+        holdLockedEdits();
         await render();
         setStatus(_lockedMessage(data), 'err');
         return false;
@@ -1836,11 +1836,30 @@ var MMGR = window.MMGR || {};
     }
   }
   // Store only a retry marker. The regular journal owns the document.
+  // Once rejected by a lock, keep this edit for explicit owner review.
+  // Reload, reconnect and a later reopen must not publish it.
+  let heldForReview = false;
+  function holdLockedEdits() {
+    heldForReview = true;
+    try {
+      localStorage.setItem(pendingSlot() + '_review', '1');
+    } catch {
+      /* in-memory guard remains */
+    }
+    _settlePush(false, true);
+  }
+  function needsLockReview() {
+    try {
+      return heldForReview || !!localStorage.getItem(pendingSlot() + '_review');
+    } catch {
+      return true;
+    }
+  }
   function pendingSlot() {
     return 'mmgr_unsynced_' + pid();
   }
   function resumePendingSave() {
-    if (_autoBusy || _pushPending || _pushFailed || !activeCredential()) {
+    if (_autoBusy || _pushPending || _pushFailed || !activeCredential() || needsLockReview()) {
       return;
     }
     try {
@@ -1853,13 +1872,21 @@ var MMGR = window.MMGR || {};
       /* storage blocked */
     }
   }
+  function replayAfterSave(pending, failed) {
+    if (!pending && !failed && deferredPull) {
+      queueMicrotask(replayPull);
+    }
+  }
   function _settlePush(pending, failed) {
+    replayAfterSave(pending, failed);
     try {
       const stamp = (pending || failed) && readProjectState()?.updatedAt;
       if (stamp) {
         localStorage.setItem(pendingSlot(), stamp);
       } else if (!pending && !failed) {
         localStorage.removeItem(pendingSlot());
+        localStorage.removeItem(pendingSlot() + '_review');
+        heldForReview = false;
       }
     } catch (e) {
       /* status still works with storage disabled */
@@ -1880,13 +1907,19 @@ var MMGR = window.MMGR || {};
   }
   function _markPendingSync() {
     editGeneration++;
-    if (!activeCredential()) {
+    if (!activeCredential() && !Number.isSafeInteger(readProjectState()?.revision)) {
       return;
     }
     _settlePush(true, false);
   }
   function _pushState() {
-    return { pending: _pushPending, failed: _pushFailed };
+    let stored = false;
+    try {
+      stored = !!localStorage.getItem(pendingSlot());
+    } catch {
+      /* unavailable */
+    }
+    return { pending: _pushPending, failed: _pushFailed || (stored && !_pushPending) };
   }
 
   // ---- SILENT background auto-sync (OWNER 2026-08-15) ---------------------
@@ -1914,9 +1947,11 @@ var MMGR = window.MMGR || {};
   }
   let _autoBusy = false;
   async function autoSaveToCloud(opts) {
+    if (needsLockReview()) {
+      return false;
+    }
     const cred = activeCredential();
     if (!cred) {
-      _settlePush(false, false);
       return false;
     }
     if (cred.header === 'X-View-Code') {
@@ -2007,7 +2042,7 @@ var MMGR = window.MMGR || {};
       }
       if (res.status === 423 || (data && data.code === 'project_locked')) {
         _setLifecycle(data);
-        _settlePush(false, true);
+        holdLockedEdits();
         setStatus(_lockedMessage(data), 'err:quiet');
         return false;
       }
@@ -2037,6 +2072,9 @@ var MMGR = window.MMGR || {};
         setLastSeen(data.savedAt);
       }
       retryCount = 0;
+      if (generation === editGeneration && project === pid()) {
+        ns.App?.cancelQueuedSave?.();
+      }
       acknowledgeSave(state, data);
       if (!cred.team && generation === editGeneration && data.revision === state.revision) {
         rememberCloud(state);
@@ -2056,6 +2094,7 @@ var MMGR = window.MMGR || {};
       return false;
     } finally {
       _autoBusy = false;
+      replayPull();
     }
   }
 
@@ -3386,9 +3425,11 @@ var MMGR = window.MMGR || {};
           const who =
             (isMCP
               ? 'MCP AI'
-              : en.actorType === 'editor'
-                ? 'Editor \u201C' + esc(en.actorLabel || '?') + '\u201D'
-                : 'Owner') +
+              : en.actorType === 'manager'
+                ? 'Manager' + (en.actorLabel ? ' · ' + esc(en.actorLabel) : '')
+                : en.actorType === 'editor'
+                  ? 'Editor \u201C' + esc(en.actorLabel || '?') + '\u201D'
+                  : 'Owner') +
             ' · ' +
             esc(
               String(en.createdAt || '')
@@ -4630,10 +4671,18 @@ var MMGR = window.MMGR || {};
       return;
     }
     host.classList.remove('is-hide');
+    const pending = _pendingSignInAction;
     const ok = await renderSignInButton();
     if (!ok) {
+      if (pending !== _pendingSignInAction) {
+        return;
+      }
       host.classList.add('is-hide');
-      setStatus('Google sign-in unavailable (offline or blocked) , recovery can wait.', 'warn');
+      const next = pending ? ' Sign in to continue and ' + pending.label + '.' : '';
+      setStatus(
+        'Google sign-in is unavailable. Check your connection or browser settings.' + next,
+        'warn'
+      );
       return;
     }
     const GA = window.MMGR.GoogleAuth;
@@ -5322,18 +5371,24 @@ var MMGR = window.MMGR || {};
       /** @type {any} */ (ev) && /** @type {any} */ (ev).detail
         ? /** @type {any} */ (ev).detail
         : null;
-    if (detail && (detail.event === 'lifecycle' || detail.locked !== undefined)) {
+    if (
+      hasPendingChanges() &&
+      detail &&
+      (detail.event === 'lifecycle' || detail.locked !== undefined)
+    ) {
       // A lifecycle signal is shown even while this device has unsent edits:
       // fetch meta (read-only) so the lock state is current without pulling
       // over or publishing local changes.
+      const project = pid();
       const prevLocked = _lifecycle.locked;
       void fetchMetaData(true).then(function (meta) {
-        if (!meta || !meta.ok) {
+        if (!meta?.ok || pid() !== project) {
           return;
         }
         _setLifecycle(meta);
-        if (_lifecycle.locked) {
-          _settlePush(false, true);
+        ns.Render?.renderStatusChip?.();
+        if (_lifecycle.locked && hasPendingChanges()) {
+          holdLockedEdits();
           setStatus(
             'This project is locked (' +
               String(_lifecycle.status || '').replace('-', ' ') +
@@ -5348,8 +5403,29 @@ var MMGR = window.MMGR || {};
     }
     void syncPollTick(true);
   });
+  async function reconnectCloud() {
+    if (!activeCredential()) {
+      if (!Number.isSafeInteger(readProjectState()?.revision)) {
+        return;
+      }
+      if (!(await checkMe(true, true))) {
+        return;
+      }
+      await probeOwnerSession(true);
+    }
+    if (!activeCredential()) {
+      return;
+    }
+    startSyncWatcher();
+    if (_pushPending && !_autoBusy) {
+      await autoSaveToCloud();
+    } else {
+      resumePendingSave();
+    }
+    await syncPollTick(true);
+  }
   window.addEventListener('online', function () {
-    void syncPollTick(true);
+    void reconnectCloud().catch(() => ns.reportHandled?.('Reconnect failed', 'project-sync'));
   });
   function isClientSession() {
     const es = getEScope();
@@ -5386,6 +5462,26 @@ var MMGR = window.MMGR || {};
   let _syncPoll = null;
   let _syncBusy = false;
   let pullQueued = false;
+  let deferredPull = false;
+  function replayPull() {
+    if (deferredPull && !hasPendingChanges()) {
+      void syncPollTick(true);
+    }
+  }
+  function deferRefresh(force) {
+    if (document.visibilityState === 'visible' && !hasPendingChanges() && !userMidEdit()) {
+      return false;
+    }
+    if (force) {
+      deferredPull = true;
+    }
+    return true;
+  }
+  document.addEventListener('focusout', function () {
+    if (deferredPull) {
+      setTimeout(replayPull, 350);
+    }
+  });
   let checkedSession = '';
   function hasPendingChanges() {
     if (
@@ -5415,15 +5511,29 @@ var MMGR = window.MMGR || {};
       return false;
     }
   }
+  // Only ordinary polling needs metadata. A revision signal already
+  // asks us to fetch the scoped snapshot through the authenticated load.
+  function skipPolledSnapshot(meta, session) {
+    if (meta?.ok) {
+      _setLifecycle(meta);
+    }
+    return (
+      !meta?.ok ||
+      meta.hasSnapshot === false ||
+      (checkedSession === session && meta.updatedAt && meta.updatedAt === getLastSeen())
+    );
+  }
   async function syncPollTick(force = false) {
     if (_syncBusy) {
       pullQueued = true;
       return;
     }
     const cred = activeCredential();
-    if (!cred || document.visibilityState !== 'visible' || hasPendingChanges() || userMidEdit()) {
+    if (!cred || navigator.onLine === false || deferRefresh(force)) {
       return;
     }
+    force = force || deferredPull;
+    deferredPull = false;
     const project = pid();
     const generation = editGeneration;
     const local = readProjectState();
@@ -5435,17 +5545,8 @@ var MMGR = window.MMGR || {};
     const session = JSON.stringify([project, cred, getEScope()]);
     _syncBusy = true;
     try {
-      const meta = await fetchMetaData(true);
-      if (!meta?.ok || meta.hasSnapshot === false || pid() !== project) {
-        return;
-      }
-      _setLifecycle(meta);
-      if (
-        !force &&
-        checkedSession === session &&
-        meta.updatedAt &&
-        meta.updatedAt === getLastSeen()
-      ) {
+      const meta = force ? null : await fetchMetaData(true);
+      if (pid() !== project || (!force && skipPolledSnapshot(meta, session))) {
         return;
       }
       const headers = { 'Content-Type': 'application/json' };
@@ -5477,9 +5578,9 @@ var MMGR = window.MMGR || {};
         hasPendingChanges() ||
         userMidEdit()
       ) {
+        deferredPull = true;
         return;
       }
-      _setLifecycle(data);
       const incoming = data.state;
       if (Number.isSafeInteger(data.revision)) {
         incoming.revision = data.revision;
@@ -5495,12 +5596,13 @@ var MMGR = window.MMGR || {};
       ) {
         return;
       }
+      _setLifecycle(data);
       const report = ns.State.replaceExternal(incoming, true);
       if (!report?.adopted) {
         return;
       }
       rememberCloud(incoming);
-      setLastSeen(data.savedAt || meta.updatedAt || '');
+      setLastSeen(data.savedAt || meta?.updatedAt || '');
       checkedSession = session;
       ns.Render?.renderAll?.();
     } catch {
@@ -5620,13 +5722,9 @@ var MMGR = window.MMGR || {};
   }
   function applyReopened(data) {
     _setLifecycle({ status: data.status, locked: false, lockedAt: null });
-    if (ns.State && ns.State.updateState) {
-      ns.State.updateState(function (s) {
-        s.status = data.status || 'active';
-      });
-    }
+    // This is a server operation. An ordinary state edit schedules a push.
     ns.Render?.renderStatusChip?.();
-    ns.Render?.renderAll?.();
+    void syncPollTick(true);
   }
   async function reopenProject(status) {
     const cred = activeCredential();

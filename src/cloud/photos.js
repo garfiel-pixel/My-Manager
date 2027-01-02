@@ -1208,6 +1208,10 @@ async function resolveUploadable(request, env, projectId) {
       )
     };
   }
+  const lcBundle = await readLifecycle(env, projectId);
+  if (lcBundle && lcBundle.locked) {
+    return { error: projectLockedResponse(lcBundle) };
+  }
   return { proj: proj, access: access };
 }
 

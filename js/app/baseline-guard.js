@@ -29,6 +29,33 @@ var MMGR = window.MMGR || {};
     });
   }
 
+  // Cloud renders must never create a write or a team proposal. Capture
+  // only after a deliberate owner schedule edit on this page.
+  let editedSchedule = false;
+  let lastSchedule;
+  function scheduleOf(s) {
+    return JSON.stringify(s.tasks.map(t => [t?.id, t?.startDate, t?.endDate, t?.duration]));
+  }
+  ns.State?.onChange?.(function (event) {
+    if (event === 'cloud-pull') {
+      editedSchedule = false;
+      lastSchedule = undefined;
+    }
+    if (event !== 'update' || !lastSchedule) {
+      return;
+    }
+    const state = ns.State.getLiveState?.();
+    if (state?.tasks && !state.baseline && scheduleOf(state) !== lastSchedule) {
+      editedSchedule = true;
+    }
+  });
+  function passiveCloud(s) {
+    const grant = ns.Cloud?._activeCredential?.();
+    if (grant?.team || (grant?.header && grant.header !== 'X-Owner-Code')) {
+      return true;
+    }
+    return !editedSchedule && !!(grant || s.revision != null || ns.Cloud?.getEScope?.());
+  }
   function ensure() {
     try {
       const s = ns.State.getState();
@@ -36,18 +63,20 @@ var MMGR = window.MMGR || {};
         return;
       }
       const sched = isSchedulable(s);
+      lastSchedule = s.baseline ? undefined : scheduleOf(s);
       // Nudge dots (cheap, every call): visible only while the project is
       // schedulable, has NO baseline, and the one-shot auto-capture already
       // happened (baselineAutoAt set). In that state auto-recapture would
       // silently move the variance reference - a human decides instead.
       // First-time gap never shows the dot: the auto-capture below resolves
       // it in the same pass (the toast is the signal there).
-      const needDot = sched && !s.baseline && !!s.baselineAutoAt;
+      const passive = passiveCloud(s);
+      const needDot = sched && !s.baseline && (!!s.baselineAutoAt || passive);
       document.querySelectorAll('[data-baseline-dot]').forEach(function (el) {
         el.hidden = !needDot;
       });
       // Auto-capture: only when truly missing and never yet auto-captured.
-      if (!s.baseline && sched && !s.baselineAutoAt) {
+      if (!passive && !s.baseline && sched && !s.baselineAutoAt) {
         ns.State.saveBaseline();
         ns.State.updateState(function (st) {
           st.baselineAutoAt = new Date().toISOString();

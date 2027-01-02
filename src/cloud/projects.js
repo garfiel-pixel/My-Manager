@@ -873,12 +873,22 @@ export async function handleCloudSave(request, env, projectId, cloudPushRevChang
       }
       // Lifecycle: an absent/unknown incoming status keeps the server value;
       // a known status is a request to change it. Only an explicit owner
-      // reopen clears a lock (locked projects never reach this line).
+      // reopen clears a lock (locked projects never reach this line). A
+      // lifecycle change needs a baseRevision: an older client or a manager
+      // holding a stale snapshot must not lock the project by accident. A
+      // snapshot whose stored status disagrees with D1 (an interrupted
+      // reopen) is healed to D1 instead of relocking.
+      const prevStatus = normaliseProjectStatus(prev && prev.status, null);
       let targetStatus = lc.status;
-      if (incomingStatus) {
-        targetStatus = incomingStatus;
+      if (incomingStatus && baseRevision !== null && Number.isFinite(baseRevision)) {
+        const staleSnapshot =
+          prevStatus && prevStatus !== lc.status && incomingStatus === prevStatus;
+        if (!staleSnapshot) {
+          targetStatus = incomingStatus;
+        }
       }
-      const targetLocked = ownLock ? true : isLockedStatus(targetStatus);
+      const targetLocked =
+        lc.locked || (targetStatus !== lc.status && isLockedStatus(targetStatus));
       const lockedAtVal = targetLocked ? lc.lockedAt || now : null;
       next.status = targetStatus;
       next.updatedAt = now;
@@ -938,9 +948,19 @@ export async function handleCloudSave(request, env, projectId, cloudPushRevChang
           /* fall back to plaintext */
         }
       }
-      const put = await cloudPutState(env, key, r2Payload, readPrev.etag);
+      let put;
+      try {
+        put = await cloudPutState(env, key, r2Payload, readPrev.etag);
+      } catch (e) {
+        // A thrown storage failure is a rejected write, never a success.
+        put = { ok: false, busy: true };
+      }
       if (put.ok) {
         saved = true;
+      } else if (lifecycleChanged) {
+        // Leave through the guarded rollback below, even if the next
+        // snapshot would have caused an early stale-revision return.
+        break;
       }
     }
     if (!saved) {
@@ -1340,13 +1360,24 @@ export async function handleCloudLoad(request, env, projectId) {
     row.owner_code_hash,
     row.owner_code_salt
   );
+  const lifecycle = lifecycleFromRow(row);
+  if (
+    state &&
+    typeof state === 'object' &&
+    !Array.isArray(state) &&
+    state.status !== lifecycle.status
+  ) {
+    // D1 is the lifecycle truth: heal a snapshot left behind by an
+    // interrupted reopen before any client reads or resends it.
+    state.status = lifecycle.status;
+  }
   const resp = {
     ok: true,
     state: state,
     savedAt: row.updated_at,
-    status: normaliseProjectStatus(row.status, state && state.status),
-    locked: lifecycleFromRow(row).locked,
-    lockedAt: row.locked_at || null
+    status: lifecycle.status,
+    locked: lifecycle.locked,
+    lockedAt: lifecycle.lockedAt
   };
   if (teamFallback) {
     // Sprint 3: a named member receives a PROJECTION of the snapshot, not the
@@ -1723,12 +1754,12 @@ async function advanceReopenSnapshot(env, projectId, requested, now) {
       .bind(projectId)
       .first();
     if (!row || !row.latest_r2_key) {
-      return null;
+      return { ok: true, revision: null };
     }
     for (let attempt = 0; attempt < 3 && revision === null; attempt++) {
       const cur = await cloudReadStateEtag(env, key, row.owner_code_hash, row.owner_code_salt);
       if (!cur.state) {
-        break;
+        return { ok: true, revision: null };
       }
       const next = JSON.parse(JSON.stringify(cur.state));
       next.status = requested;
@@ -1740,20 +1771,29 @@ async function advanceReopenSnapshot(env, projectId, requested, now) {
       } catch (e) {
         /* plaintext fallback, as a save does */
       }
-      const put = await cloudPutState(env, key, payload, cur.etag);
+      let put;
+      try {
+        put = await cloudPutState(env, key, payload, cur.etag);
+      } catch (e) {
+        put = { ok: false, busy: true };
+      }
       if (put.ok) {
         revision = next.revision;
-        await env.DB.prepare(
-          'UPDATE cloud_projects SET latest_r2_key = ?, updated_at = ? WHERE project_id = ?'
-        )
-          .bind(key, now, projectId)
-          .run();
+        try {
+          await env.DB.prepare(
+            'UPDATE cloud_projects SET latest_r2_key = ?, updated_at = ? WHERE project_id = ?'
+          )
+            .bind(key, now, projectId)
+            .run();
+        } catch (e) {
+          /* the snapshot is written; the pointer update is bookkeeping */
+        }
       }
     }
   } catch (e) {
-    /* the unlock itself is persisted; the revision bump is best-effort */
+    return { ok: false, revision: null };
   }
-  return revision;
+  return { ok: revision !== null, revision: revision };
 }
 
 export async function handleCloudReopen(request, env, projectId) {
@@ -1778,10 +1818,11 @@ export async function handleCloudReopen(request, env, projectId) {
     );
   }
   const now = new Date().toISOString();
+  const nextRev = lc.lifecycleRev + 1;
   const upd = await env.DB.prepare(
     'UPDATE cloud_projects SET status = ?, locked = 0, locked_at = NULL, lifecycle_rev = ?, updated_at = ? WHERE project_id = ? AND locked = 1 AND COALESCE(lifecycle_rev, 0) = ?'
   )
-    .bind(requested, lc.lifecycleRev + 1, now, projectId, lc.lifecycleRev)
+    .bind(requested, nextRev, now, projectId, lc.lifecycleRev)
     .run();
   if (!upd.meta || !upd.meta.changes) {
     return json(
@@ -1793,6 +1834,29 @@ export async function handleCloudReopen(request, env, projectId) {
       409
     );
   }
+  // The unlock only counts once the snapshot agrees: if the R2 status
+  // advance fails, restore the lock so D1, R2, revision, audit and
+  // notifications all agree on a failed reopen.
+  const snap = await advanceReopenSnapshot(env, projectId, requested, now);
+  if (!snap.ok) {
+    try {
+      await env.DB.prepare(
+        'UPDATE cloud_projects SET status = ?, locked = 1, locked_at = ?, lifecycle_rev = lifecycle_rev + 1 WHERE project_id = ? AND locked = 0 AND COALESCE(lifecycle_rev, 0) = ?'
+      )
+        .bind(lc.status, lc.lockedAt || now, projectId, nextRev)
+        .run();
+    } catch (e) {
+      /* best-effort rollback; save/load heal a mismatch */
+    }
+    return json(
+      {
+        ok: false,
+        code: 'reopen_failed',
+        error: 'The project could not be reopened right now. It is still locked; try again.'
+      },
+      503
+    );
+  }
   await recordLifecycleEvent(env, projectId, {
     action: 'reopened',
     actorType: auth.actorType || 'owner',
@@ -1801,9 +1865,8 @@ export async function handleCloudReopen(request, env, projectId) {
     toStatus: requested,
     at: now
   });
-  const revision = await advanceReopenSnapshot(env, projectId, requested, now);
   await cloudPushRevChangedIfCopies(env, projectId, now, auth, {
-    revision: revision ?? now,
+    revision: snap.revision ?? now,
     event: 'lifecycle',
     status: requested,
     locked: false
@@ -1814,7 +1877,7 @@ export async function handleCloudReopen(request, env, projectId) {
     status: requested,
     locked: false,
     reopenedAt: now,
-    revision: revision
+    revision: snap.revision
   });
 }
 

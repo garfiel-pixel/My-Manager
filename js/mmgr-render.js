@@ -2199,7 +2199,9 @@ var MMGR = window.MMGR || {};
   function syncReopenEntry() {
     const b = $('status-reopen');
     const lc = ns.Cloud?.getLifecycle?.();
-    if (b) b.hidden = !(lc && lc.locked);
+    const cred = ns.Cloud?._activeCredential?.();
+    const owner = cred && !cred.team && (!cred.header || cred.header === 'X-Owner-Code');
+    if (b) b.hidden = !(lc?.locked && owner);
   }
 
   function renderDirtyIndicator() {

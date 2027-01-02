@@ -1637,8 +1637,7 @@ hr.div {
   color: var(--danger);
   font-weight: 700;
 }
-/* The backup popover anchors to this wrapper so it opens DIRECTLY under the
-   indicator (the indicator itself is the position:relative context). */
+/* Desktop backup anchor. */
 .bk-anchor {
   position: relative;
   display: inline-flex;
@@ -1798,10 +1797,7 @@ body.db-page .db-user[hidden] {
 .dirty-ind.ci-drive:hover {
   background: color-mix(in srgb, var(--dot-green) 12%, transparent);
 }
-/* Backed-up state: only rendered when the file-backup watermark is at or
-   after the last edit (lastBackedUpAt >= updatedAt). Same quiet positive
-   treatment as the cloud chip, with the shared i-check sprite standing in
-   for the tick (AGENTS rule 7: SVG icon, never an emoji glyph). */
+/* File backup covers the latest edit. */
 .dirty-ind.ci-backed {
   color: var(--green);
 }
@@ -1819,11 +1815,7 @@ body.db-page .db-user[hidden] {
   background: color-mix(in srgb, var(--dot-green) 12%, transparent);
 }
 
-/* Backup popover (owner 2026-08-15). OWNER 2026-09-09: solid card fill.
-   The old translucent glass fill (rgba 7% white in dark) rendered the
-   popover unreadable over busy content; the methodology learning card
-   (.mlc-card) already proves the readable pattern - solid var(--card) -
-   so this popover matches it (consistency-by-reference). */
+/* Solid card for readability. */
 .bk-pop {
   position: absolute;
   top: calc(100% + 8px);
@@ -1938,8 +1930,7 @@ a.bk-signin {
   padding: 7px 4px 2px;
   line-height: 1.4;
 }
-/* Dark mode readability comes from the --card token (#151518 solid); the
-   old dark override forced the 7%-white glass fill back on. */
+/* Use the card token in both modes. */
 @media (prefers-reduced-motion: reduce) {
   .bk-pop {
     animation: none;

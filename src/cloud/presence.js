@@ -76,6 +76,7 @@ export async function handlePresenceUpgrade(request, env, url) {
   let name = 'Viewer';
   let authed = false;
   let revisionOnly = false;
+  let person = '';
   // (a) Linked Google session — the cookie rides the handshake automatically.
   const session = await readSession(request, env);
   if (session && session.sub) {
@@ -86,6 +87,7 @@ export async function handlePresenceUpgrade(request, env, url) {
       if (row.google_sub === session.sub) {
         authed = true;
         name = session.name || 'Owner';
+        person = 'owner';
       } else {
         // Team members get revision signals only. Each actual read still
         // goes through /load with the current scope and expiry checks.
@@ -94,6 +96,8 @@ export async function handlePresenceUpgrade(request, env, url) {
           return cloudForbidden();
         }
         revisionOnly = true;
+        person = 'team:' + grant.memberId;
+        name = session.name || grant.role;
         authed = true;
       }
     }
@@ -125,6 +129,8 @@ export async function handlePresenceUpgrade(request, env, url) {
     if (!authed) {
       const headers = new Headers(request.headers);
       headers.set('X-Presence-Name', encodeURIComponent(name));
+      headers.delete('X-Presence-Person');
+      headers.delete('X-Presence-Revision-Only');
       headers.set('X-Presence-Auth', 'required');
       headers.set('X-Presence-Project', projectId);
       const upgraded = new Request(request.url, { method: request.method, headers: headers });
@@ -132,6 +138,8 @@ export async function handlePresenceUpgrade(request, env, url) {
     }
     const headers = new Headers(request.headers);
     headers.set('X-Presence-Name', encodeURIComponent(name));
+    headers.delete('X-Presence-Auth');
+    headers.set('X-Presence-Person', encodeURIComponent(person));
     headers.set('X-Presence-Revision-Only', revisionOnly ? '1' : '0');
     const upgraded = new Request(request.url, { method: request.method, headers: headers });
     return await env.PRESENCE.get(env.PRESENCE.idFromName(projectId)).fetch(upgraded);
@@ -229,6 +237,7 @@ export class Presence {
       since: Date.now(),
       lastSeen: Date.now(),
       revisionOnly,
+      person: needsAuth ? '' : request.headers.get('X-Presence-Person') || '',
       authed: !needsAuth,
       authProject: authProject
     });
@@ -238,6 +247,7 @@ export class Presence {
       server.send(JSON.stringify({ type: 'init', self: id, selfName: name, members: members }));
       this.broadcast(JSON.stringify({ type: 'join', id: id, name: name, since: Date.now() }), id);
     }
+    this.refreshOwners();
     return new Response(null, { status: 101, webSocket: pair[0] });
   }
 
@@ -312,11 +322,50 @@ export class Presence {
     }
   }
 
+  // Only verified owner sessions see named collaborators. Group multiple
+  // connections of a signed-in account without sending account identifiers.
+  refreshOwners(exclude) {
+    const roster = new Map();
+    const owners = [];
+    for (const ws of this.state.getWebSockets()) {
+      const a = ws.deserializeAttachment();
+      if (!a?.authed || a.id === exclude) {
+        continue;
+      }
+      if (a.person === 'owner' && !a.revisionOnly) {
+        owners.push([ws, a]);
+        continue;
+      }
+      if (a.revisionOnly && !a.person) {
+        continue;
+      }
+      roster.set(a.person || a.id, { id: a.id, name: a.name, since: a.since });
+    }
+    this.sendOwners(owners, roster);
+  }
+  sendOwners(owners, roster) {
+    for (const [ws, a] of owners) {
+      try {
+        ws.send(
+          JSON.stringify({
+            type: 'init',
+            self: a.id,
+            selfName: a.name,
+            members: [...roster.values()]
+          })
+        );
+      } catch {
+        /* disconnected during roster refresh */
+      }
+    }
+  }
+
   async webSocketClose(ws, code, reason, wasClean) {
     const a = ws.deserializeAttachment() || {};
     if (a && a.id && !a.revisionOnly) {
       this.broadcast(JSON.stringify({ type: 'leave', id: a.id }), null);
     }
+    this.refreshOwners(a.id);
   }
 
   async webSocketError(ws, err) {
@@ -324,6 +373,7 @@ export class Presence {
     if (a && a.id && !a.revisionOnly) {
       this.broadcast(JSON.stringify({ type: 'leave', id: a.id }), null);
     }
+    this.refreshOwners(a.id);
   }
 
   broadcast(message, exceptId, revisionSignal = false) {

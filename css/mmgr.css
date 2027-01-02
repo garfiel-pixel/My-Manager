@@ -1572,6 +1572,9 @@ body.db-page[data-skin] #app-header {
   min-width: 172px;
   max-width: calc(100vw - 16px);
 }
+.status-pop button[hidden] {
+  display: none;
+}
 .status-pop button {
   display: flex;
   align-items: center;
@@ -11586,8 +11589,7 @@ hr.div {
   color: var(--danger);
   font-weight: 700;
 }
-/* The backup popover anchors to this wrapper so it opens DIRECTLY under the
-   indicator (the indicator itself is the position:relative context). */
+/* Desktop backup anchor. */
 .bk-anchor {
   position: relative;
   display: inline-flex;
@@ -11747,10 +11749,7 @@ body.db-page .db-user[hidden] {
 .dirty-ind.ci-drive:hover {
   background: color-mix(in srgb, var(--dot-green) 12%, transparent);
 }
-/* Backed-up state: only rendered when the file-backup watermark is at or
-   after the last edit (lastBackedUpAt >= updatedAt). Same quiet positive
-   treatment as the cloud chip, with the shared i-check sprite standing in
-   for the tick (AGENTS rule 7: SVG icon, never an emoji glyph). */
+/* File backup covers the latest edit. */
 .dirty-ind.ci-backed {
   color: var(--green);
 }
@@ -11768,11 +11767,7 @@ body.db-page .db-user[hidden] {
   background: color-mix(in srgb, var(--dot-green) 12%, transparent);
 }
 
-/* Backup popover (owner 2026-08-15). OWNER 2026-09-09: solid card fill.
-   The old translucent glass fill (rgba 7% white in dark) rendered the
-   popover unreadable over busy content; the methodology learning card
-   (.mlc-card) already proves the readable pattern - solid var(--card) -
-   so this popover matches it (consistency-by-reference). */
+/* Solid card for readability. */
 .bk-pop {
   position: absolute;
   top: calc(100% + 8px);
@@ -11887,8 +11882,7 @@ a.bk-signin {
   padding: 7px 4px 2px;
   line-height: 1.4;
 }
-/* Dark mode readability comes from the --card token (#151518 solid); the
-   old dark override forced the 7%-white glass fill back on. */
+/* Use the card token in both modes. */
 @media (prefers-reduced-motion: reduce) {
   .bk-pop {
     animation: none;
@@ -27551,24 +27545,24 @@ body.db-page[data-skin] .pcard .pc-cta {
   font-weight: 700;
   color: var(--text-heading);
 }
-body.db-page[data-skin] #grid.project-list {
+body.db-page[data-skin] :is(#grid, #demo-grid, #cloud-dash-list, #shared-list).project-list {
   grid-template-columns: 1fr;
   gap: 8px;
 }
-#grid.project-list .pcard {
+:is(#grid, #demo-grid, #cloud-dash-list, #shared-list).project-list .pcard {
   padding: 14px 16px;
 }
-#grid.project-list .pc-desc {
+:is(#grid, #demo-grid, #cloud-dash-list, #shared-list).project-list .pc-desc {
   display: none;
 }
 @media (min-width: 900px) {
-  #grid.project-list .pcard:not(.pg-off) {
+  :is(#grid, #demo-grid, #cloud-dash-list, #shared-list).project-list .pcard:not(.pg-off) {
     display: grid;
     grid-template-columns: minmax(0, 1fr) minmax(250px, 48%);
     gap: 20px;
     align-items: center;
   }
-  #grid.project-list .pc-foot {
+  :is(#grid, #demo-grid, #cloud-dash-list, #shared-list).project-list .pc-foot {
     margin: 0;
     padding: 0;
     border: 0;
@@ -29223,4 +29217,22 @@ body.db-page[data-skin]:not([data-skin='d1'], .dark-mode) .cm-dialog {
 
 #personal-rates:not([open]) .bcp-sheets-bar {
   display: none;
+}
+
+#app-header .hdr-right {
+  flex-wrap: wrap;
+  min-width: 0;
+}
+@media (max-width: 850px) {
+  #app-header .bk-anchor {
+    position: static;
+  }
+  #app-header #bk-pop {
+    position: absolute;
+    inset: calc(100% + 4px) auto auto 50%;
+    transform: translateX(-50%);
+    max-height: 65dvh;
+    overflow-y: auto;
+    width: min(330px, calc(100vw - 24px));
+  }
 }

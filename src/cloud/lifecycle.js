@@ -76,22 +76,21 @@ export async function readLifecycle(env, projectId) {
     }
     return lifecycleFromRow(row);
   } catch (e) {
-    try {
-      const row = await env.DB.prepare('SELECT status FROM cloud_projects WHERE project_id = ?')
-        .bind(projectId)
-        .first();
-      if (!row) {
-        return null;
-      }
-      return {
-        status: normaliseProjectStatus(row.status, 'active'),
-        locked: false,
-        lockedAt: null,
-        lifecycleRev: 0
-      };
-    } catch (e2) {
+    if (!/no such column: (?:locked|locked_at|lifecycle_rev)\b/i.test(String(e))) {
+      throw e;
+    }
+    const row = await env.DB.prepare('SELECT status FROM cloud_projects WHERE project_id = ?')
+      .bind(projectId)
+      .first();
+    if (!row) {
       return null;
     }
+    return {
+      status: normaliseProjectStatus(row.status, 'active'),
+      locked: false,
+      lockedAt: null,
+      lifecycleRev: 0
+    };
   }
 }
 

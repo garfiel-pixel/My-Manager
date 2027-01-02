@@ -1114,6 +1114,9 @@ body.db-page[data-skin] #app-header {
   min-width: 172px;
   max-width: calc(100vw - 16px);
 }
+.status-pop button[hidden] {
+  display: none;
+}
 .status-pop button {
   display: flex;
   align-items: center;

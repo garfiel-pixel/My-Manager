@@ -54,6 +54,11 @@ var MMGR = window.MMGR || {};
       armCloudAutoSave();
       return;
     }
+    // A phone may reopen a linked project before its session can be
+    // checked. Retain the retry marker without treating it as authority.
+    if (Number.isSafeInteger(ns.State?.getLiveState?.()?.revision)) {
+      ns.Cloud?._markPendingSync?.();
+    }
     // The session probe has not settled yet (first seconds of a boot). Ask
     // the module to settle it once, then arm only if the project really is
     // linked - an unlinked project must not start a probe on every edit.

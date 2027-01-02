@@ -1422,8 +1422,9 @@ export async function cloudPutState(env, key, payload, etag) {
     options.onlyIf = { etagDoesNotMatch: '*' };
   }
   try {
-    await env.R2.put(key, payload, options);
-    return { ok: true };
+    // R2 returns null when an onlyIf condition fails. Some adapters throw instead.
+    const result = await env.R2.put(key, payload, options);
+    return result === null ? { ok: false, busy: true } : { ok: true };
   } catch (e) {
     const msg = String((e && e.message) || e || '');
     if ((e && e.code === 10031) || /precondition|etag|412/i.test(msg)) {

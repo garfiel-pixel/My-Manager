@@ -1873,3 +1873,7 @@ Refresh authorized cloud snapshots by revision and prevent stale startup restore
 ## v796
 
 Server-enforced project lifecycle lock (Blocked and Closed states, owner reopen), coalesced KV writes for session checks and idempotency.
+
+## v797
+
+Retry deferred cloud updates, prevent baseline writes on open, and align launcher lists and mobile controls.
