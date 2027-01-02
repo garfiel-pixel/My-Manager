@@ -5612,6 +5612,22 @@ var MMGR = window.MMGR || {};
   // status menu. Reopening only clears the server lock - it never publishes
   // this device's pending edits, so local work stays on the device until the
   // person saves it.
+  function reopenErrorMessage(code, data) {
+    if (code === 403) {
+      return 'Only the project owner can reopen a locked project.';
+    }
+    return (data && (data.message || data.error)) || 'Reopen failed (HTTP ' + code + ').';
+  }
+  function applyReopened(data) {
+    _setLifecycle({ status: data.status, locked: false, lockedAt: null });
+    if (ns.State && ns.State.updateState) {
+      ns.State.updateState(function (s) {
+        s.status = data.status || 'active';
+      });
+    }
+    ns.Render?.renderStatusChip?.();
+    ns.Render?.renderAll?.();
+  }
   async function reopenProject(status) {
     const cred = activeCredential();
     if (!cred) {
@@ -5622,38 +5638,29 @@ var MMGR = window.MMGR || {};
     if (cred.header) {
       headers[cred.header] = cred.code;
     }
+    let res;
+    let data;
     try {
-      const res = await fetch('/api/cloud/projects/' + encodeURIComponent(pid()) + '/reopen', {
+      res = await fetch('/api/cloud/projects/' + encodeURIComponent(pid()) + '/reopen', {
         method: 'POST',
         credentials: 'same-origin',
         headers: headers,
         body: JSON.stringify({ status: status || 'active' })
       });
-      const data = await res.json().catch(function () {
+      data = await res.json().catch(function () {
         return {};
       });
-      if (!res.ok || !data.ok) {
-        const msg =
-          res.status === 403
-            ? 'Only the project owner can reopen a locked project.'
-            : (data && (data.message || data.error)) || 'Reopen failed (HTTP ' + res.status + ').';
-        setStatus(msg, 'err');
-        return false;
-      }
-      _setLifecycle({ status: data.status, locked: false, lockedAt: null });
-      if (ns.State && ns.State.updateState) {
-        ns.State.updateState(function (s) {
-          s.status = data.status || 'active';
-        });
-      }
-      ns.Render?.renderStatusChip?.();
-      ns.Render?.renderAll?.();
-      setStatus('Project reopened. Save when you are ready.', 'ok');
-      return true;
     } catch (e) {
       setStatus('Reopen failed - check your connection and try again.', 'err');
       return false;
     }
+    if (!res.ok || !data.ok) {
+      setStatus(reopenErrorMessage(res.status, data), 'err');
+      return false;
+    }
+    applyReopened(data);
+    setStatus('Project reopened. Save when you are ready.', 'ok');
+    return true;
   }
 
   ns.Cloud = {

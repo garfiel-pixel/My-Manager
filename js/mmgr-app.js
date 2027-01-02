@@ -4920,13 +4920,8 @@ var MMGR = window.MMGR || {};
     if (['active', 'planning', 'on-hold', 'completed', 'blocked', 'closed'].indexOf(st) === -1) {
       return;
     }
-    if (ns.Cloud?.getLifecycle?.()?.locked) {
-      showToast('Project locked. Owner must reopen it.', 'err');
-      return;
-    }
-    if (!ns.State || !ns.State.updateState) {
-      return;
-    }
+    if (ns.Cloud?.getLifecycle?.()?.locked) return showToast('Project is locked.', 'err');
+    if (!ns.State || !ns.State.updateState) return;
     ns.State.updateState(function (s) {
       s.status = st;
     });

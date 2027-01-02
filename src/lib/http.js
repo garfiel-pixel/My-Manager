@@ -302,6 +302,13 @@ export async function readSession(request, env) {
       } catch (e) {}
       return null;
     }
+    // A live session is deliberately NOT written back to KV: the old 'valid'
+    // entry (TTL 60s) turned every authenticated request cycle into a KV
+    // write, which is the scarce KV quota. Revocation still writes a
+    // 'revoked' marker above and every request still reads it first, so a
+    // revoked session is refused immediately. The next D1 read is cheap and
+    // bounded by the auth_sessions primary key.
+    // No valid-marker write is issued here.
   }
   return payload;
 }

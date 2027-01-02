@@ -1022,11 +1022,15 @@ export async function handleCloudSave(request, env, projectId, cloudPushRevChang
       resp.changelog = entry;
     }
     if (cloudPushRevChangedIfCopies) {
-      await cloudPushRevChangedIfCopies(env, projectId, now, actor, next.revision, {
-        event: lifecycleChanged ? 'lifecycle' : 'save',
-        status: targetLifecycle.status,
-        locked: targetLifecycle.locked
-      });
+      const signal = lifecycleChanged
+        ? {
+            revision: next.revision,
+            event: 'lifecycle',
+            status: targetLifecycle.status,
+            locked: targetLifecycle.locked
+          }
+        : next.revision;
+      await cloudPushRevChangedIfCopies(env, projectId, now, actor, signal);
     }
     return json(resp);
   } else if (adoptAuth) {
@@ -1688,33 +1692,81 @@ export async function handleCloudMeta(request, env, projectId) {
   return json(resp);
 }
 
-// OWNER REOPEN (linked-sync release): the ONLY way a locked project becomes
-// editable again. Owner session or owner code only - a manager, editor,
-// contractor or API key cannot reopen. Reopening changes the lifecycle and
-// advances the revision (so every device reloads); it never publishes any
-// device's pending local edits. Audited in cloud_project_lifecycle.
+// OWNER REOPEN helpers (linked-sync release). handleCloudReopen is the ONLY
+// way a locked project becomes editable again: owner session or owner code
+// only, audited, revision-advancing, and it never publishes local edits.
+function reopenStatusFromBody(read) {
+  if (read.tooLarge) {
+    return { error: json({ ok: false, error: 'body too large' }, 413) };
+  }
+  const body = read.bad || !read.body || typeof read.body !== 'object' ? {} : read.body;
+  const requested =
+    body.status === undefined ? 'active' : normaliseProjectStatus(body.status, null);
+  if (!requested || isLockedStatus(requested)) {
+    return {
+      error: json(
+        { ok: false, code: 'bad_status', error: 'reopen status must be active or planning' },
+        400
+      )
+    };
+  }
+  return { requested: requested };
+}
+
+async function advanceReopenSnapshot(env, projectId, requested, now) {
+  let revision = null;
+  try {
+    const key = 'projects/' + projectId + '/latest.json';
+    const row = await env.DB.prepare(
+      'SELECT latest_r2_key, owner_code_hash, owner_code_salt FROM cloud_projects WHERE project_id = ?'
+    )
+      .bind(projectId)
+      .first();
+    if (!row || !row.latest_r2_key) {
+      return null;
+    }
+    for (let attempt = 0; attempt < 3 && revision === null; attempt++) {
+      const cur = await cloudReadStateEtag(env, key, row.owner_code_hash, row.owner_code_salt);
+      if (!cur.state) {
+        break;
+      }
+      const next = JSON.parse(JSON.stringify(cur.state));
+      next.status = requested;
+      next.updatedAt = now;
+      next.revision = nextRevision(cur.state);
+      let payload = JSON.stringify(next);
+      try {
+        payload = await cloudEncryptState(next, row.owner_code_hash, row.owner_code_salt);
+      } catch (e) {
+        /* plaintext fallback, as a save does */
+      }
+      const put = await cloudPutState(env, key, payload, cur.etag);
+      if (put.ok) {
+        revision = next.revision;
+        await env.DB.prepare(
+          'UPDATE cloud_projects SET latest_r2_key = ?, updated_at = ? WHERE project_id = ?'
+        )
+          .bind(key, now, projectId)
+          .run();
+      }
+    }
+  } catch (e) {
+    /* the unlock itself is persisted; the revision bump is best-effort */
+  }
+  return revision;
+}
+
 export async function handleCloudReopen(request, env, projectId) {
   const auth = await cloudAuthOwnerEither(request, env, projectId);
   if (!auth) {
     return cloudForbidden();
   }
   const read = await readCloudBody(request);
-  if (read.tooLarge) {
-    return json({ ok: false, error: 'body too large' }, 413);
+  const parsed = reopenStatusFromBody(read);
+  if (parsed.error) {
+    return parsed.error;
   }
-  const body = read.bad || !read.body || typeof read.body !== 'object' ? {} : read.body;
-  const requested =
-    body.status === undefined ? 'active' : normaliseProjectStatus(body.status, null);
-  if (!requested || isLockedStatus(requested)) {
-    return json(
-      {
-        ok: false,
-        code: 'bad_status',
-        error: 'reopen status must be active or planning'
-      },
-      400
-    );
-  }
+  const requested = parsed.requested;
   const lc = await readLifecycle(env, projectId);
   if (!lc) {
     return cloudForbidden();
@@ -1749,48 +1801,9 @@ export async function handleCloudReopen(request, env, projectId) {
     toStatus: requested,
     at: now
   });
-  // Advance the snapshot revision so every client re-reads the lifecycle; the
-  // state content itself is untouched.
-  let revision = null;
-  try {
-    const key = 'projects/' + projectId + '/latest.json';
-    const row = await env.DB.prepare(
-      'SELECT latest_r2_key, owner_code_hash, owner_code_salt FROM cloud_projects WHERE project_id = ?'
-    )
-      .bind(projectId)
-      .first();
-    if (row && row.latest_r2_key) {
-      for (let attempt = 0; attempt < 3; attempt++) {
-        const cur = await cloudReadStateEtag(env, key, row.owner_code_hash, row.owner_code_salt);
-        if (!cur.state) {
-          break;
-        }
-        const next = JSON.parse(JSON.stringify(cur.state));
-        next.status = requested;
-        next.updatedAt = now;
-        next.revision = nextRevision(cur.state);
-        let payload = JSON.stringify(next);
-        try {
-          payload = await cloudEncryptState(next, row.owner_code_hash, row.owner_code_salt);
-        } catch (e) {
-          /* plaintext fallback, as a save does */
-        }
-        const put = await cloudPutState(env, key, payload, cur.etag);
-        if (put.ok) {
-          revision = next.revision;
-          await env.DB.prepare(
-            'UPDATE cloud_projects SET latest_r2_key = ?, updated_at = ? WHERE project_id = ?'
-          )
-            .bind(key, now, projectId)
-            .run();
-          break;
-        }
-      }
-    }
-  } catch (e) {
-    /* the unlock itself is persisted; the revision bump is best-effort */
-  }
-  await cloudPushRevChangedIfCopies(env, projectId, now, auth, revision ?? now, {
+  const revision = await advanceReopenSnapshot(env, projectId, requested, now);
+  await cloudPushRevChangedIfCopies(env, projectId, now, auth, {
+    revision: revision ?? now,
     event: 'lifecycle',
     status: requested,
     locked: false
@@ -2118,8 +2131,10 @@ export async function cloudPurgeAccountRows(env, sub, email) {
   }
 }
 
-export async function cloudPushRevChangedIfCopies(env, projectId, now, actor, revision, meta) {
+export async function cloudPushRevChangedIfCopies(env, projectId, now, actor, signal) {
   // Connected sessions exist even when nobody registered an offline copy.
+  const meta = signal && typeof signal === 'object' ? signal : null;
+  const revision = meta ? meta.revision : signal;
   await presencePushRevChanged(env, projectId, revision ?? now, meta);
   try {
     const syncRow = await env.DB.prepare(

@@ -174,10 +174,7 @@ function makeEnv() {
   return env;
 }
 
-async function seedProject(env, opts = {}) {
-  const salt = 'salt-fixture';
-  const code = 'OWNER-CODE-1234';
-  const hash = await hashOwnerCode(code, salt);
+function seedRow(env, hash, salt, opts) {
   const now = '2026-01-01T00:00:00.000Z';
   env.DB.prepare(
     `INSERT INTO cloud_projects (project_id, owner_code_hash, owner_code_salt, owner_label, google_name, latest_r2_key, created_at, updated_at, status, sync_mode, locked, locked_at, lifecycle_rev)
@@ -189,7 +186,7 @@ async function seedProject(env, opts = {}) {
       salt,
       'Owner',
       'Owner',
-      opts.key === undefined ? 'projects/p1/latest.json' : opts.key,
+      'projects/p1/latest.json',
       now,
       now,
       opts.status || 'active',
@@ -199,19 +196,25 @@ async function seedProject(env, opts = {}) {
       opts.lifecycleRev || 0
     )
     .run();
+  return now;
+}
+
+async function seedProject(env, opts = {}) {
+  const salt = 'salt-fixture';
+  const code = 'OWNER-CODE-1234';
+  const hash = await hashOwnerCode(code, salt);
+  const now = seedRow(env, hash, salt, opts);
   const state = {
     projectId: 'p1',
     status: opts.stateStatus || opts.status || 'active',
     revision: opts.revision || 1,
-    updatedAt: opts.updatedAt || now,
+    updatedAt: now,
     tasks: [{ id: 't1', name: 'One', status: 'todo' }],
     name: 'Fixture'
   };
-  if (opts.key !== null) {
-    await env.R2.put('projects/p1/latest.json', JSON.stringify(state), {
-      onlyIf: { etagDoesNotMatch: '*' }
-    });
-  }
+  await env.R2.put('projects/p1/latest.json', JSON.stringify(state), {
+    onlyIf: { etagDoesNotMatch: '*' }
+  });
   return { code, state };
 }
 
@@ -237,11 +240,6 @@ function reopenRequest(body, code) {
     headers,
     body: JSON.stringify(body || {})
   });
-}
-
-function pushRev(env) {
-  return (e, pid, now, actor, revision, meta) =>
-    cloudPushRevChangedIfCopies(e, pid, now, actor, revision, meta);
 }
 
 async function projectRow(env) {
@@ -310,7 +308,7 @@ test('saving into on-hold locks the project and records an audit row', async () 
     saveRequest({ state: next, baseRevision: 1 }, code),
     env,
     'p1',
-    pushRev(env)
+    cloudPushRevChangedIfCopies
   );
   assert.equal(res.status, 200);
   const body = await res.json();
@@ -344,7 +342,7 @@ test('a locked project refuses every save, even the owner trying to set active',
     saveRequest({ state: { ...state, status: 'active', name: 'hack' }, baseRevision: 1 }, code),
     env,
     'p1',
-    pushRev(env)
+    cloudPushRevChangedIfCopies
   );
   assert.equal(res.status, 423);
   const body = await res.json();
@@ -372,7 +370,7 @@ test('an older client omitting status keeps the server status; 100% tasks never 
     saveRequest({ state: next, baseRevision: 1 }, code),
     env,
     'p1',
-    pushRev(env)
+    cloudPushRevChangedIfCopies
   );
   assert.equal(res.status, 200);
   const body = await res.json();
@@ -393,7 +391,7 @@ test('a stale base revision still gets 409 stale_revision before any lifecycle w
     saveRequest({ state: { ...state, status: 'closed' }, baseRevision: 2 }, code),
     env,
     'p1',
-    pushRev(env)
+    cloudPushRevChangedIfCopies
   );
   assert.equal(res.status, 409);
   const body = await res.json();

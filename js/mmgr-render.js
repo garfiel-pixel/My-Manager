@@ -2186,13 +2186,7 @@ var MMGR = window.MMGR || {};
         b.setAttribute('aria-checked', b.getAttribute('data-status') === known ? 'true' : 'false');
       });
     }
-    // Linked-sync lifecycle: the explicit owner reopen entry only shows while
-    // the server reports the project locked.
-    const reopenBtn = $('status-reopen');
-    if (reopenBtn) {
-      const lc = ns.Cloud?.getLifecycle?.();
-      reopenBtn.hidden = !(lc && lc.locked);
-    }
+    syncReopenEntry();
     mirrorStatusToRegistry(known);
     // UI-WAVE 2026-11-20 L: the on-hold banner follows the same status value,
     // so it is painted wherever the chip is - boot, a status change, and the
@@ -2200,6 +2194,12 @@ var MMGR = window.MMGR || {};
     if (ns.OnHold && ns.OnHold.render) {
       ns.OnHold.render();
     }
+  }
+
+  function syncReopenEntry() {
+    const b = $('status-reopen');
+    const lc = ns.Cloud?.getLifecycle?.();
+    if (b) b.hidden = !(lc && lc.locked);
   }
 
   function renderDirtyIndicator() {
