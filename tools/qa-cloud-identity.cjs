@@ -129,8 +129,8 @@ async function newPage(browser, projectId, routes, opts) {
   check('S1 the project settings carry a status control', !!chip, JSON.stringify(chip));
   check('S2 it starts on Active', !!chip && chip.label === 'Active', chip && chip.label);
   check(
-    'S3 the chip opens a four-state menu',
-    !!chip && chip.hasPop && chip.items === 4,
+    'S3 the chip opens a six-state menu',
+    !!chip && chip.hasPop && chip.items === 6,
     chip && chip.hasPop + '/' + chip.items
   );
 
