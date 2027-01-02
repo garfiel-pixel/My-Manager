@@ -308,21 +308,9 @@ export async function withIdempotency(request, env, handler, opts = {}) {
   const bucket = opts.bucket || 'idem';
   const cacheKey = bucket + ':' + key;
 
-  // Try KV first (faster, distributed across isolates)
-  if (env && env.KV) {
-    try {
-      const cached = await env.KV.get(cacheKey);
-      if (cached) {
-        const parsed = JSON.parse(cached);
-        return new Response(parsed.body, {
-          status: parsed.status,
-          headers: { 'Content-Type': 'application/json; charset=utf-8', 'X-Idempotent': 'true' }
-        });
-      }
-    } catch (e) {
-      /* KV failure — fall through to D1 or skip */
-    }
-  }
+  // D1 is the single idempotency store (coalesced linked-sync): the old KV
+  // copy doubled every idempotent MCP write's KV operations without adding a
+  // durability guarantee D1 does not already give.
 
   // Try D1 (persistent across isolate restarts)
   if (env && env.DB) {
@@ -355,14 +343,7 @@ export async function withIdempotency(request, env, handler, opts = {}) {
       const body = await response.text();
       const expiresAt = new Date(Date.now() + ttl * 1000).toISOString();
 
-      // Try KV first
-      if (env && env.KV) {
-        await env.KV.put(cacheKey, JSON.stringify({ body, status: response.status }), {
-          expirationTtl: ttl
-        });
-      }
-
-      // Also try D1 (belt-and-suspenders)
+      // Store in D1 only (the durable idempotency table).
       if (env && env.DB) {
         try {
           await env.DB.prepare(

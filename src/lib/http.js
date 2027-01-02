@@ -263,9 +263,11 @@ export async function readSession(request, env) {
     return null;
   }
   if (payload.jti) {
-    // KV-CACHE (Rank 3): check KV first for recent revocation status.
-    // Avoids a D1 query on every authenticated request. TTL 60s — a
-    // revoked session takes at most 60s to propagate to the cache.
+    // KV-CACHE (Rank 3, coalesced linked-sync): KV is only a REVOCATION
+    // marker. Every authenticated request checks it so a revoke is seen
+    // immediately; a live session is never written back to KV (the old
+    // 'valid' put every 60s was the main KV write amplification). A legacy
+    // 'valid' entry still short-circuits the D1 read until it expires.
     const kvKey = 'sess:' + payload.jti;
     try {
       if (env.KV) {
@@ -300,15 +302,6 @@ export async function readSession(request, env) {
       } catch (e) {}
       return null;
     }
-    try {
-      if (env.KV) {
-        const put = env.KV.put(kvKey, 'valid', { expirationTtl: 60 }).catch(function () {});
-        const pending = cacheWrite(request, put);
-        if (pending) {
-          await pending;
-        }
-      }
-    } catch (e) {}
   }
   return payload;
 }

@@ -99,19 +99,18 @@ test('a revoked row on a cache miss is refused and cached', async () => {
   assert.equal(f.puts[0].value, 'revoked');
 });
 
-test('a live row on a cache miss answers and fills the cache', async () => {
+test('a live row on a cache miss answers without writing KV', async () => {
   const token = await mint(PAYLOAD);
   const f = envWith({ row: { revoked_at: null } });
   const session = await readSession(requestWith(token), f.env);
   assert.equal(session && session.sub, PAYLOAD.sub);
-  assert.equal(f.puts.length, 1);
-  assert.equal(f.puts[0].value, 'valid');
+  assert.equal(f.puts.length, 0, 'a live session must not write a KV valid entry');
 });
 
-test('a put that never resolves does not hold the response', async () => {
+test('a revoked-row cache write still rides waitUntil and never holds the response', async () => {
   const token = await mint(PAYLOAD);
   const never = new Promise(function () {});
-  const f = envWith({ row: { revoked_at: null }, putPromise: never });
+  const f = envWith({ row: { revoked_at: '2026-11-09T00:00:00Z' }, putPromise: never });
   const req = requestWith(token);
   const pending = [];
   bindRequestContext(req, {
@@ -127,29 +126,17 @@ test('a put that never resolves does not hold the response', async () => {
       }, 300);
     })
   ]);
-  assert.notEqual(answer, 'timeout', 'readSession waited for the cache write');
-  assert.equal(answer && answer.sub, PAYLOAD.sub);
-  assert.equal(pending.length, 1, 'the write was not handed to waitUntil');
+  assert.notEqual(answer, 'timeout', 'readSession waited for the revoked marker write');
+  assert.equal(answer, null);
+  assert.equal(pending.length, 1, 'the revoked write was not handed to waitUntil');
 });
 
-test('without a bound context the write is still awaited (correctness first)', async () => {
+test('a legacy valid KV entry still short-circuits D1 without a new write', async () => {
   const token = await mint(PAYLOAD);
-  const f = envWith({ row: { revoked_at: null } });
+  const f = envWith({ cached: 'valid', noDb: true });
   const session = await readSession(requestWith(token), f.env);
   assert.equal(session && session.sub, PAYLOAD.sub);
-  assert.equal(f.puts.length, 1);
-});
-
-test('the context binding is per request', async () => {
-  const a = requestWith(await mint(PAYLOAD));
-  const b = requestWith(await mint(PAYLOAD));
-  bindRequestContext(a, { waitUntil: function () {} });
-  const fa = envWith({ row: { revoked_at: null } });
-  const fb = envWith({ row: { revoked_at: null } });
-  await readSession(a, fa.env);
-  await readSession(b, fb.env);
-  assert.equal(fa.puts.length, 1);
-  assert.equal(fb.puts.length, 1, 'the unbound request took the awaited path');
+  assert.equal(f.puts.length, 0);
 });
 
 test('an unverified email account has no proven address', async () => {

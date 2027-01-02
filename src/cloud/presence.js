@@ -142,13 +142,25 @@ export async function handlePresenceUpgrade(request, env, url) {
 
 // ---- rev-changed push (fire-and-forget from save path) --------------------
 
-export async function presencePushRevChanged(env, projectId, revision) {
+export async function presencePushRevChanged(env, projectId, revision, meta) {
   try {
     const stub = env.PRESENCE.get(env.PRESENCE.idFromName(projectId));
+    const signal = { type: 'rev-changed', revision: revision };
+    if (meta && typeof meta === 'object') {
+      if (meta.event) {
+        signal.event = String(meta.event).slice(0, 32);
+      }
+      if (meta.status) {
+        signal.status = String(meta.status).slice(0, 32);
+      }
+      if (meta.locked !== undefined) {
+        signal.locked = !!meta.locked;
+      }
+    }
     await stub.fetch(
       new Request('https://presence.internal/broadcast', {
         method: 'POST',
-        body: JSON.stringify({ type: 'rev-changed', revision: revision })
+        body: JSON.stringify(signal)
       })
     );
   } catch (e) {
@@ -180,11 +192,17 @@ export class Presence {
       if (msg) {
         const signal = JSON.parse(msg);
         if (signal.type === 'rev-changed') {
-          this.broadcast(
-            JSON.stringify({ type: 'rev-changed', revision: signal.revision }),
-            null,
-            true
-          );
+          const out = { type: 'rev-changed', revision: signal.revision };
+          if (signal.event) {
+            out.event = signal.event;
+          }
+          if (signal.status) {
+            out.status = signal.status;
+          }
+          if (signal.locked !== undefined) {
+            out.locked = !!signal.locked;
+          }
+          this.broadcast(JSON.stringify(out), null, true);
         }
       }
     } catch (e) {

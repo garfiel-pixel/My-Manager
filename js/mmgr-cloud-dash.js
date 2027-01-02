@@ -680,7 +680,14 @@
         const status = (p.status || 'active').toLowerCase();
         const statusLabel = status.replace('-', ' ');
         const statusDot =
-          { active: 'g', completed: 'g', planning: 'b', 'on-hold': 'a' }[status] || '';
+          {
+            active: 'g',
+            completed: 'g',
+            planning: 'b',
+            'on-hold': 'a',
+            blocked: 'r',
+            closed: 'b'
+          }[status] || '';
         const who = p.linkedName
           ? (shared ? 'Shared by ' : 'Created by ') + escapeHtml(p.linkedName) + '. '
           : '';

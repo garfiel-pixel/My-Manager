@@ -214,7 +214,9 @@ const EXACT = {
   // the seven Health status rows, Today's Decision card, both floating buttons
   // and the real header brand/menu/utility-icon shapes added ~2.5 KB of
   // static markup; hidden by App.init as before.
-  'project.html': 239000,
+  // 2026-01-02 (linked-sync lifecycle): 239000 -> 240000 for the Blocked,
+  // Closed and Reopen entries in the status menu (239458 measured).
+  'project.html': 240000,
   'calculator.html': 80000,
   // 2026-11-10 (Theme pack): raised 140000 -> 143000 for the Customize modal
   // markup (themes grid, appearance/performance rows, account section) added to

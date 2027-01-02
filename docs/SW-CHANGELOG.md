@@ -1870,3 +1870,6 @@ Resolve baseline titles by task ID and avoid unsupported scope, budget and compl
 ## v795
 
 Refresh authorized cloud snapshots by revision and prevent stale startup restores.
+## v796
+
+Server-enforced project lifecycle lock (Blocked and Closed states, owner reopen), coalesced KV writes for session checks and idempotency.

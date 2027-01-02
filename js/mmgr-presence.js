@@ -114,7 +114,12 @@
         // pulls the fresh snapshot. Non-copy viewers simply ignore it.
         document.dispatchEvent(
           new CustomEvent('mmgr:rev-changed', {
-            detail: { revision: msg.revision || null }
+            detail: {
+              revision: msg.revision || null,
+              event: msg.event || null,
+              status: msg.status || null,
+              locked: msg.locked
+            }
           })
         );
       } else if (msg.type === 'auth_error') {

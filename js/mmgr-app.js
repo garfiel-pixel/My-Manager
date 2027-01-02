@@ -4917,7 +4917,11 @@ var MMGR = window.MMGR || {};
       return;
     }
     const st = el && el.getAttribute ? String(el.getAttribute('data-status') || '') : '';
-    if (['active', 'planning', 'on-hold', 'completed'].indexOf(st) === -1) {
+    if (['active', 'planning', 'on-hold', 'completed', 'blocked', 'closed'].indexOf(st) === -1) {
+      return;
+    }
+    if (ns.Cloud?.getLifecycle?.()?.locked) {
+      showToast('Project locked. Owner must reopen it.', 'err');
       return;
     }
     if (!ns.State || !ns.State.updateState) {
@@ -7751,6 +7755,7 @@ window.MMGR = MMGR;
     bkCloud: () => window.MMGR.App.bkCloud(),
     bkCloseSnapshot: () => window.MMGR.App.bkCloseSnapshot(),
     setProjStatus: el => window.MMGR.App.setProjStatus(el),
+    reopenProject: () => window.MMGR.Cloud?.reopenProject('active'),
     // L: acknowledge the notice; safe while locked (see READONLY_SAFE_ACTIONS).
     onholdFinalize: () => window.MMGR.OnHold && window.MMGR.OnHold.acknowledge(),
     // PART F T9 (no-offline-copy): export/download are refused while a cloud

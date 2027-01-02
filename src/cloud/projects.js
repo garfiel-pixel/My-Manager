@@ -65,17 +65,24 @@ import { trackEvent } from '../lib/observe.js';
 
 const CLOUD_STATE_SECRET_PATHS = ['config.ai.apiKey', 'config.ai.azureKey', 'config.api.keys'];
 
-/* Wave 2 (owner 2026-11-10): one status vocabulary for the workspace, the
-   launcher card, the cloud card and the D1 row. An unknown value never fails a
-   write - it falls back to 'active' so a stale client cannot wedge a save. */
-const PROJECT_STATUSES = ['active', 'planning', 'on-hold', 'completed'];
-// Exported for /api/team/memberships: a shared card shows the OWNER's project
-// status, and it must use this one vocabulary so the same project reads the
-// same on the owner's launcher and the member's "Shared with me" card.
-export function normaliseProjectStatus(v) {
-  const s = String(v || '').toLowerCase();
-  return PROJECT_STATUSES.indexOf(s) > -1 ? s : 'active';
-}
+/* Wave 2 (owner 2026-11-10) + linked-sync lifecycle: one status vocabulary
+   for the workspace, the launcher card, the cloud card and the D1 row. An
+   unknown value never fails a write and never resets a stored status - the
+   caller passes the current value as the fallback. The lifecycle rules
+   (lock states, reopen) live in src/cloud/lifecycle.js. */
+import {
+  PROJECT_STATUSES,
+  LOCKED_PROJECT_STATUSES,
+  normaliseProjectStatus,
+  isLockedStatus,
+  lifecycleFromRow,
+  readLifecycle,
+  projectLockedResponse,
+  guardProjectUnlocked,
+  recordLifecycleEvent,
+  statusLabel
+} from './lifecycle.js';
+export { normaliseProjectStatus, PROJECT_STATUSES, LOCKED_PROJECT_STATUSES };
 function normaliseSyncMode(v) {
   return String(v || '').toLowerCase() === 'manual' ? 'manual' : 'auto';
 }
@@ -108,10 +115,10 @@ export async function handleCloudProjectList(request, env) {
   // moving a single auth decision. A driver without batch (a unit-test mock)
   // still takes the sequential path.
   const ownedStmt = env.DB.prepare(
-    'SELECT project_id, owner_label, google_name, latest_r2_key, created_at, updated_at, last_owner_seen_at, status, sync_mode FROM cloud_projects WHERE (google_sub = ? OR owner_email = ?) AND deleted_at IS NULL'
+    'SELECT project_id, owner_label, google_name, latest_r2_key, created_at, updated_at, last_owner_seen_at, status, sync_mode, locked, locked_at FROM cloud_projects WHERE (google_sub = ? OR owner_email = ?) AND deleted_at IS NULL'
   ).bind(session.sub, email || '');
   const adoptedStmt = env.DB.prepare(
-    'SELECT p.project_id, p.owner_label, p.google_name, p.latest_r2_key, p.created_at, p.updated_at, p.last_owner_seen_at, p.deleted_at, p.status, p.sync_mode, a.role AS adopted_role, a.created_at AS adopted_at ' +
+    'SELECT p.project_id, p.owner_label, p.google_name, p.latest_r2_key, p.created_at, p.updated_at, p.last_owner_seen_at, p.deleted_at, p.status, p.sync_mode, p.locked, p.locked_at, a.role AS adopted_role, a.created_at AS adopted_at ' +
       'FROM cloud_adoptions a JOIN cloud_projects p ON p.project_id = a.project_id ' +
       'WHERE a.recipient_sub = ?'
   ).bind(session.sub);
@@ -138,6 +145,8 @@ export async function handleCloudProjectList(request, env) {
       updatedAt: r.updated_at,
       lastOwnerSeenAt: r.last_owner_seen_at || null,
       status: normaliseProjectStatus(r.status),
+      locked: lifecycleFromRow(r).locked,
+      lockedAt: r.locked_at || null,
       syncMode: normaliseSyncMode(r.sync_mode),
       accessRole: 'owner',
       adoptedAt: null
@@ -157,6 +166,8 @@ export async function handleCloudProjectList(request, env) {
       updatedAt: r.updated_at,
       lastOwnerSeenAt: r.last_owner_seen_at || null,
       status: normaliseProjectStatus(r.status),
+      locked: lifecycleFromRow(r).locked,
+      lockedAt: r.locked_at || null,
       syncMode: normaliseSyncMode(r.sync_mode),
       accessRole: r.adopted_role === 'view' ? 'view' : 'editor',
       adoptedAt: r.adopted_at || null,
@@ -305,6 +316,27 @@ export async function handleCloudCreate(request, env) {
   });
   if (!ins.ok) {
     return json({ ok: false, code: ins.code, error: ins.error }, 409);
+  }
+  // A project created directly in a lock state starts locked.
+  if (isLockedStatus(createStatus)) {
+    const nowIso = new Date().toISOString();
+    try {
+      await env.DB.prepare(
+        'UPDATE cloud_projects SET locked = 1, locked_at = ?, lifecycle_rev = 1 WHERE project_id = ?'
+      )
+        .bind(nowIso, projectId)
+        .run();
+      await recordLifecycleEvent(env, projectId, {
+        action: 'locked',
+        actorType: session && session.sub ? 'owner' : 'anonymous',
+        actorLabel: session ? session.name || 'Owner' : 'Creator',
+        fromStatus: null,
+        toStatus: createStatus,
+        at: nowIso
+      });
+    } catch (e) {
+      /* migration 0046 not applied yet - project stays editable as before */
+    }
   }
   trackEvent(env, 'project_created', { first: firstProject }, request);
   return json({
@@ -555,12 +587,16 @@ export async function handleCloudSave(request, env, projectId, cloudPushRevChang
   if (read.body.state === undefined || read.body.state === null) {
     return json({ ok: false, error: 'missing state' }, 400);
   }
-  // Wave 2: a snapshot written by a pre-v31 client carries no status. Normalise
-  // it here so the D1 column (and every list card) always reads a known value
-  // instead of relying on the INSERT default alone.
-  if (typeof read.body.state === 'object') {
-    read.body.state.status = normaliseProjectStatus(read.body.state.status);
-  }
+  // Linked-sync lifecycle: the incoming snapshot status is a REQUEST, never
+  // the truth. Normalise it (null = absent/unknown, so an older client keeps
+  // the server status instead of resetting it to active). The persisted D1
+  // lifecycle decides whether this save may land at all.
+  const incomingHasStatus =
+    typeof read.body.state === 'object' &&
+    read.body.state !== null &&
+    typeof read.body.state.status === 'string' &&
+    read.body.state.status.trim() !== '';
+  const incomingStatus = normaliseProjectStatus(read.body.state.status, null);
   // PROJECT API KEY SAVE (owner directive 2026-09-15): an X-API-Key save
   // NEVER writes directly. It is merged against the stored state under the
   // key's section scope and queued as a pending proposal the owner reviews
@@ -575,7 +611,7 @@ export async function handleCloudSave(request, env, projectId, cloudPushRevChang
     const now = new Date().toISOString();
     const key = 'projects/' + projectId + '/latest.json';
     const projRow = await env.DB.prepare(
-      'SELECT owner_code_hash, owner_code_salt, deleted_at FROM cloud_projects WHERE project_id = ?'
+      'SELECT owner_code_hash, owner_code_salt, deleted_at, status, locked, locked_at, lifecycle_rev FROM cloud_projects WHERE project_id = ?'
     )
       .bind(projectId)
       .first();
@@ -585,8 +621,14 @@ export async function handleCloudSave(request, env, projectId, cloudPushRevChang
     if (projRow.deleted_at) {
       return cloudProjectDeleted();
     }
+    if (lifecycleFromRow(projRow).locked) {
+      return projectLockedResponse(lifecycleFromRow(projRow));
+    }
+    // An API-key proposal never changes the project lifecycle.
+    const apiSubmitted = JSON.parse(JSON.stringify(read.body.state));
+    apiSubmitted.status = normaliseProjectStatus(projRow.status, 'active');
     const prev = await cloudReadState(env, key, projRow.owner_code_hash, projRow.owner_code_salt);
-    const merged = cloudScopeMerge(prev, JSON.parse(JSON.stringify(read.body.state)), ka.scope);
+    const merged = cloudScopeMerge(prev, apiSubmitted, ka.scope);
     if (!merged.applied.length) {
       return json({ ok: false, error: "no changes within this key's section scope" }, 403);
     }
@@ -601,7 +643,7 @@ export async function handleCloudSave(request, env, projectId, cloudPushRevChang
         ka.label || 'API key',
         null,
         JSON.stringify(ka.scope),
-        JSON.stringify(stripStateSecrets(JSON.parse(JSON.stringify(read.body.state)))),
+        JSON.stringify(stripStateSecrets(JSON.parse(JSON.stringify(apiSubmitted)))),
         JSON.stringify(diffs),
         'pending',
         now
@@ -660,7 +702,7 @@ export async function handleCloudSave(request, env, projectId, cloudPushRevChang
         }
         if (teamAuth.role !== 'manager') {
           const projRow = await env.DB.prepare(
-            'SELECT owner_code_hash, owner_code_salt, deleted_at FROM cloud_projects WHERE project_id = ?'
+            'SELECT owner_code_hash, owner_code_salt, deleted_at, status, locked, locked_at, lifecycle_rev FROM cloud_projects WHERE project_id = ?'
           )
             .bind(projectId)
             .first();
@@ -670,12 +712,18 @@ export async function handleCloudSave(request, env, projectId, cloudPushRevChang
           if (projRow.deleted_at) {
             return cloudProjectDeleted();
           }
+          if (lifecycleFromRow(projRow).locked) {
+            return projectLockedResponse(lifecycleFromRow(projRow));
+          }
           const prev = await cloudReadState(
             env,
             key,
             projRow.owner_code_hash,
             projRow.owner_code_salt
           );
+          // A team proposal never changes the project lifecycle.
+          const teamSubmitted = JSON.parse(JSON.stringify(read.body.state));
+          teamSubmitted.status = normaliseProjectStatus(projRow.status, 'active');
           const queued = await queueTeamProposal(
             env,
             projectId,
@@ -687,7 +735,7 @@ export async function handleCloudSave(request, env, projectId, cloudPushRevChang
               name: (teamAuth.session && teamAuth.session.name) || teamAuth.email,
               email: teamAuth.email
             },
-            read.body.state,
+            teamSubmitted,
             prev,
             now
           );
@@ -751,7 +799,25 @@ export async function handleCloudSave(request, env, projectId, cloudPushRevChang
     let next = null;
     let basePrev = null;
     let saved = false;
+    // Linked-sync lifecycle: the persisted row decides lock + status at commit
+    // time. The lifecycle update runs BEFORE the conditional R2 write, so a
+    // save racing a lock either loses the etag (and re-checks the lock) or
+    // sees locked = 1 and is refused. `myLifecycleRev` marks a transition this
+    // request already wrote (so a retry after a lost etag does not lock itself
+    // out); `revertLifecycle` restores it if the blob write never lands.
+    let targetLifecycle = null;
+    let myLifecycleRev = null;
+    let revertLifecycle = null;
+    let lifecycleChanged = false;
     for (let attempt = 0; attempt < 2 && !saved; attempt++) {
+      const lc = await readLifecycle(env, projectId);
+      if (!lc) {
+        return cloudForbidden();
+      }
+      const ownLock = myLifecycleRev !== null && lc.lifecycleRev === myLifecycleRev;
+      if (lc.locked && !ownLock) {
+        return projectLockedResponse(lc);
+      }
       const readPrev = await cloudReadStateEtag(
         env,
         key,
@@ -805,10 +871,59 @@ export async function handleCloudSave(request, env, projectId, cloudPushRevChang
       if (teamAuth && teamAuth.role === 'manager' && Array.isArray(teamAuth.writeScope)) {
         next = cloudClampToWriteScope(next, prev, teamAuth.writeScope);
       }
+      // Lifecycle: an absent/unknown incoming status keeps the server value;
+      // a known status is a request to change it. Only an explicit owner
+      // reopen clears a lock (locked projects never reach this line).
+      let targetStatus = lc.status;
+      if (incomingStatus) {
+        targetStatus = incomingStatus;
+      }
+      const targetLocked = ownLock ? true : isLockedStatus(targetStatus);
+      const lockedAtVal = targetLocked ? lc.lockedAt || now : null;
+      next.status = targetStatus;
       next.updatedAt = now;
       // MCP-FINAL 2026-11-16 F1.4: every write advances the revision, so a
       // client can tell whether the state it is about to save over is current.
       next.revision = nextRevision(prev);
+      // Persist the lifecycle transition first, guarded by locked = 0 and the
+      // lifecycle_rev we read. A concurrent lock makes this a 0-row update.
+      const statusChanged = targetStatus !== lc.status || targetLocked !== lc.locked;
+      if (statusChanged || ownLock) {
+        const alreadyPersisted = ownLock && targetLocked && targetStatus === lc.status;
+        if (!alreadyPersisted) {
+          const revBefore = lc.lifecycleRev;
+          const upd = await env.DB.prepare(
+            'UPDATE cloud_projects SET status = ?, locked = ?, locked_at = ?, lifecycle_rev = ? WHERE project_id = ? AND locked = 0 AND COALESCE(lifecycle_rev, 0) = ?'
+          )
+            .bind(
+              targetStatus,
+              targetLocked ? 1 : 0,
+              lockedAtVal,
+              revBefore + 1,
+              projectId,
+              revBefore
+            )
+            .run();
+          if (!upd.meta || !upd.meta.changes) {
+            continue;
+          }
+          myLifecycleRev = revBefore + 1;
+          if (!revertLifecycle) {
+            revertLifecycle = {
+              status: lc.status,
+              locked: lc.locked ? 1 : 0,
+              lockedAt: lc.lockedAt,
+              rev: myLifecycleRev
+            };
+          }
+          lifecycleChanged = true;
+        }
+      }
+      targetLifecycle = {
+        status: targetStatus,
+        locked: targetLocked,
+        lockedAt: lockedAtVal
+      };
       // Encrypt state blob before R2 storage (server-side envelope encryption,
       // AES-256-GCM, key from owner_code_hash + owner_code_salt).
       let r2Payload = JSON.stringify(next);
@@ -829,6 +944,29 @@ export async function handleCloudSave(request, env, projectId, cloudPushRevChang
       }
     }
     if (!saved) {
+      // The blob never landed: undo a lifecycle change this request wrote,
+      // but only if no other request has moved lifecycle_rev since.
+      if (revertLifecycle && myLifecycleRev !== null) {
+        try {
+          await env.DB.prepare(
+            'UPDATE cloud_projects SET status = ?, locked = ?, locked_at = ?, lifecycle_rev = lifecycle_rev + 1 WHERE project_id = ? AND lifecycle_rev = ?'
+          )
+            .bind(
+              revertLifecycle.status,
+              revertLifecycle.locked,
+              revertLifecycle.lockedAt,
+              projectId,
+              myLifecycleRev
+            )
+            .run();
+        } catch (e) {
+          /* best-effort rollback of our own transition */
+        }
+      }
+      const lcNow = await readLifecycle(env, projectId);
+      if (lcNow && lcNow.locked) {
+        return projectLockedResponse(lcNow);
+      }
       return json(
         {
           ok: false,
@@ -839,18 +977,29 @@ export async function handleCloudSave(request, env, projectId, cloudPushRevChang
         409
       );
     }
-    // Wave 2 (owner 2026-11-10): the lifecycle status travels INSIDE the
-    // snapshot (state.status, normalised above); the sync choice rides on the
-    // save body. COALESCE keeps the stored value when a field is absent, so an
-    // older client can never reset a project to the defaults.
-    const saveStatus = normaliseProjectStatus(read.body.state.status);
+    if (!targetLifecycle) {
+      targetLifecycle = { status: 'active', locked: false, lockedAt: null };
+    }
+    // Wave 2 (owner 2026-11-10): the sync choice rides on the save body.
+    // Status and lock were already persisted in the coordinated lifecycle
+    // update above; this statement only records the new blob pointer.
     const saveSyncMode =
       read.body.syncMode === undefined ? null : normaliseSyncMode(read.body.syncMode);
     await env.DB.prepare(
-      'UPDATE cloud_projects SET latest_r2_key = ?, updated_at = ?, status = COALESCE(?, status), sync_mode = COALESCE(?, sync_mode) WHERE project_id = ?'
+      'UPDATE cloud_projects SET latest_r2_key = ?, updated_at = ?, sync_mode = COALESCE(?, sync_mode) WHERE project_id = ?'
     )
-      .bind(key, now, saveStatus, saveSyncMode, projectId)
+      .bind(key, now, saveSyncMode, projectId)
       .run();
+    if (lifecycleChanged) {
+      await recordLifecycleEvent(env, projectId, {
+        action: targetLifecycle.locked ? 'locked' : 'status_changed',
+        actorType: actor.type,
+        actorLabel: actor.label,
+        fromStatus: revertLifecycle ? revertLifecycle.status : null,
+        toStatus: targetLifecycle.status,
+        at: now
+      });
+    }
     // MCP-AGENT-FIRST 2026-11-12 4.1: a direct save is attributed to the
     // surface that made it - the owner UI or an editor - so the audit
     // trail can tell a human edit from an accepted agent proposal.
@@ -864,13 +1013,20 @@ export async function handleCloudSave(request, env, projectId, cloudPushRevChang
       key: key,
       actor: actor.type,
       revision: next.revision,
+      status: targetLifecycle.status,
+      locked: targetLifecycle.locked,
+      lockedAt: targetLifecycle.lockedAt || null,
       previousUpdatedAt: (prev && prev.updatedAt) || null
     };
     if (entry) {
       resp.changelog = entry;
     }
     if (cloudPushRevChangedIfCopies) {
-      await cloudPushRevChangedIfCopies(env, projectId, now, actor, next.revision);
+      await cloudPushRevChangedIfCopies(env, projectId, now, actor, next.revision, {
+        event: lifecycleChanged ? 'lifecycle' : 'save',
+        status: targetLifecycle.status,
+        locked: targetLifecycle.locked
+      });
     }
     return json(resp);
   } else if (adoptAuth) {
@@ -882,6 +1038,10 @@ export async function handleCloudSave(request, env, projectId, cloudPushRevChang
     // viewer save answered 200 (actor 'editor') instead of 403.
     if (a.role !== 'editor') {
       return cloudForbidden();
+    }
+    const lcAdopt = await readLifecycle(env, projectId);
+    if (lcAdopt && lcAdopt.locked) {
+      return projectLockedResponse(lcAdopt);
     }
     authRow = a.row;
     actor = { type: 'editor', label: a.label };
@@ -897,7 +1057,9 @@ export async function handleCloudSave(request, env, projectId, cloudPushRevChang
       projRow && projRow.owner_code_hash,
       projRow && projRow.owner_code_salt
     );
-    const queued = await queueEditorProposal(env, projectId, a, read.body.state, prev, now);
+    const adoptSubmitted = JSON.parse(JSON.stringify(read.body.state));
+    adoptSubmitted.status = lcAdopt ? lcAdopt.status : 'active';
+    const queued = await queueEditorProposal(env, projectId, a, adoptSubmitted, prev, now);
     return json({
       ok: true,
       review: queued.status,
@@ -919,6 +1081,10 @@ export async function handleCloudSave(request, env, projectId, cloudPushRevChang
     if (authRow && authRow.deleted_at) {
       return cloudProjectDeleted();
     }
+    const lcEditor = await readLifecycle(env, projectId);
+    if (lcEditor && lcEditor.locked) {
+      return projectLockedResponse(lcEditor);
+    }
     // Editor path: read previous state (may be encrypted)
     const projRow = await env.DB.prepare(
       'SELECT owner_code_hash, owner_code_salt FROM cloud_projects WHERE project_id = ?'
@@ -931,7 +1097,9 @@ export async function handleCloudSave(request, env, projectId, cloudPushRevChang
       projRow && projRow.owner_code_hash,
       projRow && projRow.owner_code_salt
     );
-    const queued = await queueEditorProposal(env, projectId, a, read.body.state, prev, now);
+    const editorSubmitted = JSON.parse(JSON.stringify(read.body.state));
+    editorSubmitted.status = lcEditor ? lcEditor.status : 'active';
+    const queued = await queueEditorProposal(env, projectId, a, editorSubmitted, prev, now);
     return json({
       ok: true,
       review: queued.status,
@@ -1008,7 +1176,7 @@ export async function handleCloudLoad(request, env, projectId) {
     }
   }
   const row = await env.DB.prepare(
-    'SELECT owner_code_salt, owner_code_hash, latest_r2_key, updated_at, deleted_at FROM cloud_projects WHERE project_id = ?'
+    'SELECT owner_code_salt, owner_code_hash, latest_r2_key, updated_at, deleted_at, status, locked, locked_at FROM cloud_projects WHERE project_id = ?'
   )
     .bind(projectId)
     .first();
@@ -1168,7 +1336,14 @@ export async function handleCloudLoad(request, env, projectId) {
     row.owner_code_hash,
     row.owner_code_salt
   );
-  const resp = { ok: true, state: state, savedAt: row.updated_at };
+  const resp = {
+    ok: true,
+    state: state,
+    savedAt: row.updated_at,
+    status: normaliseProjectStatus(row.status, state && state.status),
+    locked: lifecycleFromRow(row).locked,
+    lockedAt: row.locked_at || null
+  };
   if (teamFallback) {
     // Sprint 3: a named member receives a PROJECTION of the snapshot, not the
     // whole blob. Without this a client could read sections the owner never
@@ -1378,7 +1553,7 @@ export async function handleCloudMeta(request, env, projectId) {
   const ccode = String(request.headers.get('X-Client-Code') || '').trim();
   const session = await readSession(request, env);
   const row = await env.DB.prepare(
-    'SELECT owner_code_salt, owner_code_hash, google_sub, google_name, owner_label, latest_r2_key, updated_at, deleted_at, status, sync_mode FROM cloud_projects WHERE project_id = ?'
+    'SELECT owner_code_salt, owner_code_hash, google_sub, google_name, owner_label, latest_r2_key, updated_at, deleted_at, status, sync_mode, locked, locked_at FROM cloud_projects WHERE project_id = ?'
   )
     .bind(projectId)
     .first();
@@ -1480,6 +1655,8 @@ export async function handleCloudMeta(request, env, projectId) {
     hasSnapshot: !!row.latest_r2_key,
     updatedAt: row.updated_at,
     status: normaliseProjectStatus(row.status),
+    locked: lifecycleFromRow(row).locked,
+    lockedAt: row.locked_at || null,
     syncMode: normaliseSyncMode(row.sync_mode)
   };
   if (isEditor && !viewer) {
@@ -1509,6 +1686,123 @@ export async function handleCloudMeta(request, env, projectId) {
     }
   }
   return json(resp);
+}
+
+// OWNER REOPEN (linked-sync release): the ONLY way a locked project becomes
+// editable again. Owner session or owner code only - a manager, editor,
+// contractor or API key cannot reopen. Reopening changes the lifecycle and
+// advances the revision (so every device reloads); it never publishes any
+// device's pending local edits. Audited in cloud_project_lifecycle.
+export async function handleCloudReopen(request, env, projectId) {
+  const auth = await cloudAuthOwnerEither(request, env, projectId);
+  if (!auth) {
+    return cloudForbidden();
+  }
+  const read = await readCloudBody(request);
+  if (read.tooLarge) {
+    return json({ ok: false, error: 'body too large' }, 413);
+  }
+  const body = read.bad || !read.body || typeof read.body !== 'object' ? {} : read.body;
+  const requested =
+    body.status === undefined ? 'active' : normaliseProjectStatus(body.status, null);
+  if (!requested || isLockedStatus(requested)) {
+    return json(
+      {
+        ok: false,
+        code: 'bad_status',
+        error: 'reopen status must be active or planning'
+      },
+      400
+    );
+  }
+  const lc = await readLifecycle(env, projectId);
+  if (!lc) {
+    return cloudForbidden();
+  }
+  if (!lc.locked) {
+    return json(
+      { ok: false, code: 'not_locked', error: 'project is not locked', status: lc.status },
+      409
+    );
+  }
+  const now = new Date().toISOString();
+  const upd = await env.DB.prepare(
+    'UPDATE cloud_projects SET status = ?, locked = 0, locked_at = NULL, lifecycle_rev = ?, updated_at = ? WHERE project_id = ? AND locked = 1 AND COALESCE(lifecycle_rev, 0) = ?'
+  )
+    .bind(requested, lc.lifecycleRev + 1, now, projectId, lc.lifecycleRev)
+    .run();
+  if (!upd.meta || !upd.meta.changes) {
+    return json(
+      {
+        ok: false,
+        code: 'busy',
+        error: 'The project lifecycle changed while reopening. Try again in a moment.'
+      },
+      409
+    );
+  }
+  await recordLifecycleEvent(env, projectId, {
+    action: 'reopened',
+    actorType: auth.actorType || 'owner',
+    actorLabel: auth.label || 'Owner',
+    fromStatus: lc.status,
+    toStatus: requested,
+    at: now
+  });
+  // Advance the snapshot revision so every client re-reads the lifecycle; the
+  // state content itself is untouched.
+  let revision = null;
+  try {
+    const key = 'projects/' + projectId + '/latest.json';
+    const row = await env.DB.prepare(
+      'SELECT latest_r2_key, owner_code_hash, owner_code_salt FROM cloud_projects WHERE project_id = ?'
+    )
+      .bind(projectId)
+      .first();
+    if (row && row.latest_r2_key) {
+      for (let attempt = 0; attempt < 3; attempt++) {
+        const cur = await cloudReadStateEtag(env, key, row.owner_code_hash, row.owner_code_salt);
+        if (!cur.state) {
+          break;
+        }
+        const next = JSON.parse(JSON.stringify(cur.state));
+        next.status = requested;
+        next.updatedAt = now;
+        next.revision = nextRevision(cur.state);
+        let payload = JSON.stringify(next);
+        try {
+          payload = await cloudEncryptState(next, row.owner_code_hash, row.owner_code_salt);
+        } catch (e) {
+          /* plaintext fallback, as a save does */
+        }
+        const put = await cloudPutState(env, key, payload, cur.etag);
+        if (put.ok) {
+          revision = next.revision;
+          await env.DB.prepare(
+            'UPDATE cloud_projects SET latest_r2_key = ?, updated_at = ? WHERE project_id = ?'
+          )
+            .bind(key, now, projectId)
+            .run();
+          break;
+        }
+      }
+    }
+  } catch (e) {
+    /* the unlock itself is persisted; the revision bump is best-effort */
+  }
+  await cloudPushRevChangedIfCopies(env, projectId, now, auth, revision ?? now, {
+    event: 'lifecycle',
+    status: requested,
+    locked: false
+  });
+  return json({
+    ok: true,
+    projectId: projectId,
+    status: requested,
+    locked: false,
+    reopenedAt: now,
+    revision: revision
+  });
 }
 
 export async function handleCloudUnlink(request, env, projectId) {
@@ -1824,9 +2118,9 @@ export async function cloudPurgeAccountRows(env, sub, email) {
   }
 }
 
-export async function cloudPushRevChangedIfCopies(env, projectId, now, actor, revision) {
+export async function cloudPushRevChangedIfCopies(env, projectId, now, actor, revision, meta) {
   // Connected sessions exist even when nobody registered an offline copy.
-  await presencePushRevChanged(env, projectId, revision ?? now);
+  await presencePushRevChanged(env, projectId, revision ?? now, meta);
   try {
     const syncRow = await env.DB.prepare(
       'SELECT auto_broadcast, (SELECT COUNT(*) FROM offline_copies WHERE project_id = ?) AS copies FROM cloud_projects WHERE project_id = ?'

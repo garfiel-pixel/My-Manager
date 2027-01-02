@@ -2124,9 +2124,18 @@ var MMGR = window.MMGR || {};
     active: 'Active',
     planning: 'Planning',
     'on-hold': 'On hold',
-    completed: 'Completed'
+    completed: 'Completed',
+    blocked: 'Blocked',
+    closed: 'Closed'
   };
-  const PROJ_STATUS_DOTS = { active: 'g', planning: 'b', 'on-hold': 'a', completed: 'g' };
+  const PROJ_STATUS_DOTS = {
+    active: 'g',
+    planning: 'b',
+    'on-hold': 'a',
+    completed: 'g',
+    blocked: 'r',
+    closed: 'b'
+  };
 
   function mirrorStatusToRegistry(status) {
     const localId = ns.projectId || 'default';
@@ -2176,6 +2185,13 @@ var MMGR = window.MMGR || {};
       pop.querySelectorAll('[data-status]').forEach(function (b) {
         b.setAttribute('aria-checked', b.getAttribute('data-status') === known ? 'true' : 'false');
       });
+    }
+    // Linked-sync lifecycle: the explicit owner reopen entry only shows while
+    // the server reports the project locked.
+    const reopenBtn = $('status-reopen');
+    if (reopenBtn) {
+      const lc = ns.Cloud?.getLifecycle?.();
+      reopenBtn.hidden = !(lc && lc.locked);
     }
     mirrorStatusToRegistry(known);
     // UI-WAVE 2026-11-20 L: the on-hold banner follows the same status value,

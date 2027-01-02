@@ -1243,7 +1243,11 @@ var MMGR = window.MMGR || {};
           const data = await res.json().catch(function () {
             return null;
           });
-          return res.ok && data && data.ok ? data : { ok: false };
+          if (res.ok && data && data.ok) {
+            _setLifecycle(data);
+            return data;
+          }
+          return { ok: false };
         } catch (e) {
           return { ok: false };
         }
@@ -1644,6 +1648,16 @@ var MMGR = window.MMGR || {};
         setStatus('Cloud changes need review. This device still has your edits.', 'err:quiet');
         return false;
       }
+      // Linked-sync lifecycle: the project is locked on the server. Keep the
+      // local edits (pending marker stays), never report Synced, and say who
+      // can reopen it.
+      if (res.status === 423 || (data && data.code === 'project_locked')) {
+        _setLifecycle(data);
+        _settlePush(false, true);
+        await render();
+        setStatus(_lockedMessage(data), 'err');
+        return false;
+      }
       if (!res.ok || !data.ok) {
         let msg = (data && data.error) || 'Cloud save failed (HTTP ' + res.status + ').';
         // gap-audit H29: the 8 MB cap deserves a friendly message, not a bare 413.
@@ -1785,6 +1799,33 @@ var MMGR = window.MMGR || {};
   // any other outcome that keeps the link sets _pushFailed.
   let _pushPending = false;
   let _pushFailed = false;
+  // Linked-sync lifecycle as last reported by the server (meta / load / save).
+  // `locked` is server truth: a rejected write never flips it locally, and a
+  // snapshot's status field can never unlock a project.
+  let _lifecycle = { status: 'active', locked: false, lockedAt: null };
+  function _setLifecycle(data) {
+    if (!data || typeof data !== 'object') {
+      return;
+    }
+    if (typeof data.status === 'string' && data.status) {
+      _lifecycle.status = data.status;
+    }
+    if (data.locked !== undefined) {
+      _lifecycle.locked = !!data.locked;
+    }
+    if (data.lockedAt !== undefined) {
+      _lifecycle.lockedAt = data.lockedAt || null;
+    }
+  }
+  function getLifecycle() {
+    return { status: _lifecycle.status, locked: _lifecycle.locked, lockedAt: _lifecycle.lockedAt };
+  }
+  function _lockedMessage(data) {
+    return (
+      (data && typeof data.message === 'string' && data.message) ||
+      'This project is locked. Ask the owner to reopen it before making changes.'
+    );
+  }
   function _notifyDirty() {
     try {
       if (ns.Render && ns.Render.renderDirtyIndicator) {
@@ -1832,6 +1873,7 @@ var MMGR = window.MMGR || {};
   }
   let editGeneration = 0;
   function acknowledgeSave(state, data) {
+    _setLifecycle(data);
     if (Number.isSafeInteger(data.revision) && ns.State && ns.State.acknowledgeRevision) {
       ns.State.acknowledgeRevision(state, data.revision);
     }
@@ -1961,6 +2003,12 @@ var MMGR = window.MMGR || {};
           'The cloud project changed. Your edits are still on this device. Compare copies before replacing any changes.',
           'err:quiet'
         );
+        return false;
+      }
+      if (res.status === 423 || (data && data.code === 'project_locked')) {
+        _setLifecycle(data);
+        _settlePush(false, true);
+        setStatus(_lockedMessage(data), 'err:quiet');
         return false;
       }
       if (!res.ok || !data.ok) {
@@ -5269,7 +5317,35 @@ var MMGR = window.MMGR || {};
 
   // ---- CLOUD-FIRST SYNC: live refresh on save (approved scope) -----------
   // Presence messages carry no data. Re-read through the current grant.
-  document.addEventListener('mmgr:rev-changed', function () {
+  document.addEventListener('mmgr:rev-changed', function (ev) {
+    const detail =
+      /** @type {any} */ (ev) && /** @type {any} */ (ev).detail
+        ? /** @type {any} */ (ev).detail
+        : null;
+    if (detail && (detail.event === 'lifecycle' || detail.locked !== undefined)) {
+      // A lifecycle signal is shown even while this device has unsent edits:
+      // fetch meta (read-only) so the lock state is current without pulling
+      // over or publishing local changes.
+      const prevLocked = _lifecycle.locked;
+      void fetchMetaData(true).then(function (meta) {
+        if (!meta || !meta.ok) {
+          return;
+        }
+        _setLifecycle(meta);
+        if (_lifecycle.locked) {
+          _settlePush(false, true);
+          setStatus(
+            'This project is locked (' +
+              String(_lifecycle.status || '').replace('-', ' ') +
+              '). Your edits stay on this device until the owner reopens it.',
+            'err:quiet'
+          );
+          _notifyDirty();
+        } else if (prevLocked && !_lifecycle.locked) {
+          setStatus('Project reopened by the owner. Save when you are ready.', 'ok');
+        }
+      });
+    }
     void syncPollTick(true);
   });
   window.addEventListener('online', function () {
@@ -5363,6 +5439,7 @@ var MMGR = window.MMGR || {};
       if (!meta?.ok || meta.hasSnapshot === false || pid() !== project) {
         return;
       }
+      _setLifecycle(meta);
       if (
         !force &&
         checkedSession === session &&
@@ -5402,6 +5479,7 @@ var MMGR = window.MMGR || {};
       ) {
         return;
       }
+      _setLifecycle(data);
       const incoming = data.state;
       if (Number.isSafeInteger(data.revision)) {
         incoming.revision = data.revision;
@@ -5530,6 +5608,54 @@ var MMGR = window.MMGR || {};
   }
 
   // ---- public API ---------------------------------------------------------
+  // OWNER REOPEN (linked-sync lifecycle): explicit owner action from the
+  // status menu. Reopening only clears the server lock - it never publishes
+  // this device's pending edits, so local work stays on the device until the
+  // person saves it.
+  async function reopenProject(status) {
+    const cred = activeCredential();
+    if (!cred) {
+      setStatus('Sign in or open the owner code to reopen this project.', 'warn');
+      return false;
+    }
+    const headers = { 'Content-Type': 'application/json' };
+    if (cred.header) {
+      headers[cred.header] = cred.code;
+    }
+    try {
+      const res = await fetch('/api/cloud/projects/' + encodeURIComponent(pid()) + '/reopen', {
+        method: 'POST',
+        credentials: 'same-origin',
+        headers: headers,
+        body: JSON.stringify({ status: status || 'active' })
+      });
+      const data = await res.json().catch(function () {
+        return {};
+      });
+      if (!res.ok || !data.ok) {
+        const msg =
+          res.status === 403
+            ? 'Only the project owner can reopen a locked project.'
+            : (data && (data.message || data.error)) || 'Reopen failed (HTTP ' + res.status + ').';
+        setStatus(msg, 'err');
+        return false;
+      }
+      _setLifecycle({ status: data.status, locked: false, lockedAt: null });
+      if (ns.State && ns.State.updateState) {
+        ns.State.updateState(function (s) {
+          s.status = data.status || 'active';
+        });
+      }
+      ns.Render?.renderStatusChip?.();
+      ns.Render?.renderAll?.();
+      setStatus('Project reopened. Save when you are ready.', 'ok');
+      return true;
+    } catch (e) {
+      setStatus('Reopen failed - check your connection and try again.', 'err');
+      return false;
+    }
+  }
+
   ns.Cloud = {
     checkMe: checkMe,
     render: render,
@@ -5686,6 +5812,8 @@ var MMGR = window.MMGR || {};
     clearPendingEditorCode: clearPendingEditorCode,
     _listLog: listLog,
     _activeCredential: activeCredential,
+    getLifecycle: getLifecycle,
+    reopenProject: reopenProject,
     _getSections: function () {
       return _sections;
     },

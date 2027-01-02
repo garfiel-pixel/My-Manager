@@ -1399,7 +1399,7 @@ async function main() {
         cardShape.cta === true &&
         cardShape.pillIcon === false &&
         cardShape.legacy === false &&
-        /^(active|planning|on-hold|completed)$/.test(cardShape.status || '') &&
+        /^(active|planning|on-hold|completed|blocked|closed)$/.test(cardShape.status || '') &&
         cardShape.hasUpdated === true &&
         cardShape.hasSnapshotFlag === true,
       cardShape
