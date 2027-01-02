@@ -1656,6 +1656,27 @@ export function cloudClampToWriteScope(submitted, prev, writeScope) {
   return next;
 }
 
+function writableKeyDiffers(prev, submitted, k) {
+  if (prev === null || prev === undefined) {
+    return true;
+  }
+  return !cloudDeepEqual(prev[k], submitted[k]);
+}
+
+function contentKeyDiffers(prev, submitted, k) {
+  if (prev === null || prev === undefined) {
+    return submitted[k] !== undefined;
+  }
+  return !cloudDeepEqual(prev[k], submitted[k]);
+}
+
+function addScopeSection(list, k) {
+  const sec = CLOUD_KEY_TO_SECTION[k];
+  if (sec && list.indexOf(sec) === -1) {
+    list.push(sec);
+  }
+}
+
 export function cloudScopeMerge(prev, submitted, scope) {
   const base =
     prev && typeof prev === 'object' && !Array.isArray(prev)
@@ -1672,23 +1693,11 @@ export function cloudScopeMerge(prev, submitted, scope) {
   Object.keys(submitted || {}).forEach(function (k) {
     if (writable[k]) {
       base[k] = submitted[k];
-      if (prev === null || prev === undefined || !cloudDeepEqual(prev[k], submitted[k])) {
-        const sec = CLOUD_KEY_TO_SECTION[k];
-        if (sec && applied.indexOf(sec) === -1) {
-          applied.push(sec);
-        }
+      if (writableKeyDiffers(prev, submitted, k)) {
+        addScopeSection(applied, k);
       }
-    } else if (CLOUD_CONTENT_KEY_SET[k]) {
-      const differs =
-        prev === null || prev === undefined
-          ? submitted[k] !== undefined
-          : !cloudDeepEqual(prev[k], submitted[k]);
-      if (differs) {
-        const sec = CLOUD_KEY_TO_SECTION[k];
-        if (sec && blocked.indexOf(sec) === -1) {
-          blocked.push(sec);
-        }
-      }
+    } else if (CLOUD_CONTENT_KEY_SET[k] && contentKeyDiffers(prev, submitted, k)) {
+      addScopeSection(blocked, k);
     }
   });
   if (prev && prev.fieldTs && typeof prev.fieldTs === 'object' && !Array.isArray(prev.fieldTs)) {

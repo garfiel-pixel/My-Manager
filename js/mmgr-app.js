@@ -6435,6 +6435,31 @@ var MMGR = window.MMGR || {};
   // Auto-boot
   _boot();
 })(MMGR);
+function packToggleValue(el, pack) {
+  if (el.type === 'checkbox') {
+    return el.checked;
+  }
+  const packs = window.MMGR.State.getState().packs;
+  if (!packs) {
+    return false;
+  }
+  return packs[pack] !== false;
+}
+
+function refreshPackUi(pack, on) {
+  const R = window.MMGR.Render;
+  if (R && R.renderPacks) {
+    R.renderPacks();
+  }
+  if (R && R.syncPackChips) {
+    R.syncPackChips();
+  }
+  const A = window.MMGR.App;
+  if (A && A.showToast) {
+    A.showToast('Advanced pack ' + pack + ' turned ' + (on ? 'on' : 'off') + '.', 'ok');
+  }
+}
+
 window.MMGR = MMGR;
 
 /* ============================================================
@@ -7885,11 +7910,7 @@ window.MMGR = MMGR;
       if (!pack) {
         return;
       }
-      const on =
-        el.type === 'checkbox'
-          ? el.checked
-          : window.MMGR.State.getState().packs &&
-            window.MMGR.State.getState().packs[pack] !== false;
+      const on = packToggleValue(el, pack);
       window.MMGR.State.updateState(function (s) {
         if (!s.packs) {
           s.packs = {};
@@ -7901,18 +7922,7 @@ window.MMGR = MMGR;
           s.packsEverEnabled = true;
         }
       });
-      if (window.MMGR.Render && window.MMGR.Render.renderPacks) {
-        window.MMGR.Render.renderPacks();
-      }
-      if (window.MMGR.Render && window.MMGR.Render.syncPackChips) {
-        window.MMGR.Render.syncPackChips();
-      }
-      if (window.MMGR.App && window.MMGR.App.showToast) {
-        window.MMGR.App.showToast(
-          'Advanced pack ' + pack + ' turned ' + (on ? 'on' : 'off') + '.',
-          'ok'
-        );
-      }
+      refreshPackUi(pack, on);
     },
     tglLock: () => window.MMGR.App.tglLock(),
     setWorkWeek: el => window.MMGR.App.setWorkWeek(el.value),

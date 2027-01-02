@@ -2131,11 +2131,17 @@ export async function cloudPurgeAccountRows(env, sub, email) {
   }
 }
 
+function revisionSignalParts(signal) {
+  if (signal && typeof signal === 'object') {
+    return { meta: signal, revision: signal.revision };
+  }
+  return { meta: null, revision: signal };
+}
+
 export async function cloudPushRevChangedIfCopies(env, projectId, now, actor, signal) {
   // Connected sessions exist even when nobody registered an offline copy.
-  const meta = signal && typeof signal === 'object' ? signal : null;
-  const revision = meta ? meta.revision : signal;
-  await presencePushRevChanged(env, projectId, revision ?? now, meta);
+  const parts = revisionSignalParts(signal);
+  await presencePushRevChanged(env, projectId, parts.revision ?? now, parts.meta);
   try {
     const syncRow = await env.DB.prepare(
       'SELECT auto_broadcast, (SELECT COUNT(*) FROM offline_copies WHERE project_id = ?) AS copies FROM cloud_projects WHERE project_id = ?'
