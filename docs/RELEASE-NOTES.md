@@ -9,6 +9,26 @@ version in `sw.js` (`const CACHE = 'mmgr-shell-vNNN'`).
 
 ---
 
+## 2026-01-02 — Linked-project sync: server-enforced lifecycle lock
+
+- Project lifecycle is separate from task status and percentage: `active`,
+  `planning`, `on-hold`, `completed`, `blocked`, `closed`. Saving a project
+  into `on-hold`, `completed`, `blocked` or `closed` locks it on the server.
+  Existing rows start unlocked, and a 100% task list never locks a project.
+- A locked project refuses every edit (owner included) with a 423
+  `project_locked` message until the owner explicitly reopens it from the
+  status menu. Reopen is owner-only, audited, advances the revision, and never
+  publishes pending local edits. Reads and exports keep working.
+- Proposals, changeset accepts, changelog revert/import and photo uploads are
+  refused while locked; API-key/editor/team proposals cannot change lifecycle.
+- KV writes coalesced: live session checks no longer write a `valid` entry to
+  KV every 60 seconds (revocation markers still read/write immediately), and
+  idempotency now stores only in D1.
+- Owner launcher cards reuse the linked device copy. Deferred pulls resume after pending saves. Lock-rejected edits wait for manual review after reopening.
+- Service-worker cache: `mmgr-shell-v797`. No production deploy yet.
+
+---
+
 ## 2026-11-20 — UI, Spatial & Theme Parity
 
 Implements `master_ui_spatial_theme_parity_specification.md` in full.

@@ -52,6 +52,7 @@ import {
   handleCloudProjectClaim,
   handleCloudRecover,
   handleCloudMeta,
+  handleCloudReopen,
   handleCloudUnlink,
   handleCloudCodeLookup,
   handleCloudProjectDelete,
@@ -588,7 +589,7 @@ export async function routeApi(request, env, url) {
     }
 
     const cloudMatch = path.match(
-      /^\/api\/cloud\/projects\/([A-Za-z0-9_-]{1,64})\/(save|load|recover|meta|delete|restore|purge|claim)$/
+      /^\/api\/cloud\/projects\/([A-Za-z0-9_-]{1,64})\/(save|load|recover|meta|reopen|delete|restore|purge|claim)$/
     );
     if (cloudMatch) {
       const pid = cloudMatch[1];
@@ -603,6 +604,10 @@ export async function routeApi(request, env, url) {
       }
       if (op === 'meta' && request.method === 'GET') {
         return handleCloudMeta(request, env, pid);
+      }
+      if (op === 'reopen' && request.method === 'POST') {
+        trackEvent(env, request, 'api', 'cloud-reopen', pid);
+        return handleCloudReopen(request, env, pid);
       }
       if (op === 'save' && request.method === 'POST') {
         trackEvent(env, request, 'api', 'cloud-save', pid);

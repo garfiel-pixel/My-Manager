@@ -17,8 +17,10 @@ import {
   cloudAuthOwnerEither,
   cloudAuthWithRole,
   readCloudBody,
-  randomIdSuffix
+  randomIdSuffix,
+  nextRevision
 } from '../lib/http.js';
+import { readLifecycle, projectLockedResponse } from './lifecycle.js';
 
 const CLOUD_IMPORT_MAX_ENTRIES = 500;
 const CLOUD_IMPORT_MAX_DIFFS = 1000;
@@ -68,6 +70,10 @@ export async function handleCloudChangelogRevert(request, env, projectId, entryI
   const auth = await cloudAuthOwnerEither(request, env, projectId);
   if (!auth) {
     return cloudForbidden();
+  }
+  const lcRevert = await readLifecycle(env, projectId);
+  if (lcRevert && lcRevert.locked) {
+    return projectLockedResponse(lcRevert);
   }
   const entry = await env.DB.prepare(
     'SELECT id, entry_type, section, diffs_json, snapshot_key FROM cloud_changelog WHERE id = ? AND project_id = ?'
@@ -163,7 +169,13 @@ export async function handleCloudChangelogRevert(request, env, projectId, entryI
   } else {
     return json({ ok: false, error: 'unsupported entry type' }, 400);
   }
+  // A revert never changes the project lifecycle, and it advances the
+  // revision like every other write so clients reload the restored state.
+  if (cur && cur.status) {
+    next.status = cur.status;
+  }
   next.updatedAt = now;
+  next.revision = nextRevision(cur);
   // Encrypt state blob on revert (same envelope as handleCloudSave)
   // projRow already fetched above for decryption — reuse for encryption
   let r2Payload = JSON.stringify(next);
@@ -344,6 +356,10 @@ export async function handleCloudChangelogImport(request, env, projectId) {
   const auth = await cloudAuthOwnerEither(request, env, projectId);
   if (!auth) {
     return cloudForbidden();
+  }
+  const lcImport = await readLifecycle(env, projectId);
+  if (lcImport && lcImport.locked) {
+    return projectLockedResponse(lcImport);
   }
   const read = await readCloudBody(request);
   if (read.tooLarge) {

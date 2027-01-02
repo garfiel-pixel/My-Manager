@@ -1243,7 +1243,11 @@ var MMGR = window.MMGR || {};
           const data = await res.json().catch(function () {
             return null;
           });
-          return res.ok && data && data.ok ? data : { ok: false };
+          if (res.ok && data && data.ok) {
+            _setLifecycle(data);
+            return data;
+          }
+          return { ok: false };
         } catch (e) {
           return { ok: false };
         }
@@ -1644,6 +1648,16 @@ var MMGR = window.MMGR || {};
         setStatus('Cloud changes need review. This device still has your edits.', 'err:quiet');
         return false;
       }
+      // Linked-sync lifecycle: the project is locked on the server. Keep the
+      // local edits (pending marker stays), never report Synced, and say who
+      // can reopen it.
+      if (res.status === 423 || (data && data.code === 'project_locked')) {
+        _setLifecycle(data);
+        holdLockedEdits();
+        await render();
+        setStatus(_lockedMessage(data), 'err');
+        return false;
+      }
       if (!res.ok || !data.ok) {
         let msg = (data && data.error) || 'Cloud save failed (HTTP ' + res.status + ').';
         // gap-audit H29: the 8 MB cap deserves a friendly message, not a bare 413.
@@ -1785,6 +1799,33 @@ var MMGR = window.MMGR || {};
   // any other outcome that keeps the link sets _pushFailed.
   let _pushPending = false;
   let _pushFailed = false;
+  // Linked-sync lifecycle as last reported by the server (meta / load / save).
+  // `locked` is server truth: a rejected write never flips it locally, and a
+  // snapshot's status field can never unlock a project.
+  let _lifecycle = { status: 'active', locked: false, lockedAt: null };
+  function _setLifecycle(data) {
+    if (!data || typeof data !== 'object') {
+      return;
+    }
+    if (typeof data.status === 'string' && data.status) {
+      _lifecycle.status = data.status;
+    }
+    if (data.locked !== undefined) {
+      _lifecycle.locked = !!data.locked;
+    }
+    if (data.lockedAt !== undefined) {
+      _lifecycle.lockedAt = data.lockedAt || null;
+    }
+  }
+  function getLifecycle() {
+    return { status: _lifecycle.status, locked: _lifecycle.locked, lockedAt: _lifecycle.lockedAt };
+  }
+  function _lockedMessage(data) {
+    return (
+      (data && typeof data.message === 'string' && data.message) ||
+      'This project is locked. Ask the owner to reopen it before making changes.'
+    );
+  }
   function _notifyDirty() {
     try {
       if (ns.Render && ns.Render.renderDirtyIndicator) {
@@ -1795,11 +1836,30 @@ var MMGR = window.MMGR || {};
     }
   }
   // Store only a retry marker. The regular journal owns the document.
+  // Once rejected by a lock, keep this edit for explicit owner review.
+  // Reload, reconnect and a later reopen must not publish it.
+  let heldForReview = false;
+  function holdLockedEdits() {
+    heldForReview = true;
+    try {
+      localStorage.setItem(pendingSlot() + '_review', '1');
+    } catch {
+      /* in-memory guard remains */
+    }
+    _settlePush(false, true);
+  }
+  function needsLockReview() {
+    try {
+      return heldForReview || !!localStorage.getItem(pendingSlot() + '_review');
+    } catch {
+      return true;
+    }
+  }
   function pendingSlot() {
     return 'mmgr_unsynced_' + pid();
   }
   function resumePendingSave() {
-    if (_autoBusy || _pushPending || _pushFailed || !activeCredential()) {
+    if (_autoBusy || _pushPending || _pushFailed || !activeCredential() || needsLockReview()) {
       return;
     }
     try {
@@ -1812,13 +1872,21 @@ var MMGR = window.MMGR || {};
       /* storage blocked */
     }
   }
+  function replayAfterSave(pending, failed) {
+    if (!pending && !failed && deferredPull) {
+      queueMicrotask(replayPull);
+    }
+  }
   function _settlePush(pending, failed) {
+    replayAfterSave(pending, failed);
     try {
       const stamp = (pending || failed) && readProjectState()?.updatedAt;
       if (stamp) {
         localStorage.setItem(pendingSlot(), stamp);
       } else if (!pending && !failed) {
         localStorage.removeItem(pendingSlot());
+        localStorage.removeItem(pendingSlot() + '_review');
+        heldForReview = false;
       }
     } catch (e) {
       /* status still works with storage disabled */
@@ -1832,19 +1900,26 @@ var MMGR = window.MMGR || {};
   }
   let editGeneration = 0;
   function acknowledgeSave(state, data) {
+    _setLifecycle(data);
     if (Number.isSafeInteger(data.revision) && ns.State && ns.State.acknowledgeRevision) {
       ns.State.acknowledgeRevision(state, data.revision);
     }
   }
   function _markPendingSync() {
     editGeneration++;
-    if (!activeCredential()) {
+    if (!activeCredential() && !Number.isSafeInteger(readProjectState()?.revision)) {
       return;
     }
     _settlePush(true, false);
   }
   function _pushState() {
-    return { pending: _pushPending, failed: _pushFailed };
+    let stored = false;
+    try {
+      stored = !!localStorage.getItem(pendingSlot());
+    } catch {
+      /* unavailable */
+    }
+    return { pending: _pushPending, failed: _pushFailed || (stored && !_pushPending) };
   }
 
   // ---- SILENT background auto-sync (OWNER 2026-08-15) ---------------------
@@ -1872,9 +1947,11 @@ var MMGR = window.MMGR || {};
   }
   let _autoBusy = false;
   async function autoSaveToCloud(opts) {
+    if (needsLockReview()) {
+      return false;
+    }
     const cred = activeCredential();
     if (!cred) {
-      _settlePush(false, false);
       return false;
     }
     if (cred.header === 'X-View-Code') {
@@ -1963,6 +2040,12 @@ var MMGR = window.MMGR || {};
         );
         return false;
       }
+      if (res.status === 423 || (data && data.code === 'project_locked')) {
+        _setLifecycle(data);
+        holdLockedEdits();
+        setStatus(_lockedMessage(data), 'err:quiet');
+        return false;
+      }
       if (!res.ok || !data.ok) {
         ns.reportHandled?.('Cloud save HTTP ' + res.status, 'project-sync');
         if (res.status === 403) {
@@ -1989,6 +2072,9 @@ var MMGR = window.MMGR || {};
         setLastSeen(data.savedAt);
       }
       retryCount = 0;
+      if (generation === editGeneration && project === pid()) {
+        ns.App?.cancelQueuedSave?.();
+      }
       acknowledgeSave(state, data);
       if (!cred.team && generation === editGeneration && data.revision === state.revision) {
         rememberCloud(state);
@@ -2008,6 +2094,7 @@ var MMGR = window.MMGR || {};
       return false;
     } finally {
       _autoBusy = false;
+      replayPull();
     }
   }
 
@@ -3338,9 +3425,11 @@ var MMGR = window.MMGR || {};
           const who =
             (isMCP
               ? 'MCP AI'
-              : en.actorType === 'editor'
-                ? 'Editor \u201C' + esc(en.actorLabel || '?') + '\u201D'
-                : 'Owner') +
+              : en.actorType === 'manager'
+                ? 'Manager' + (en.actorLabel ? ' · ' + esc(en.actorLabel) : '')
+                : en.actorType === 'editor'
+                  ? 'Editor \u201C' + esc(en.actorLabel || '?') + '\u201D'
+                  : 'Owner') +
             ' · ' +
             esc(
               String(en.createdAt || '')
@@ -4582,10 +4671,18 @@ var MMGR = window.MMGR || {};
       return;
     }
     host.classList.remove('is-hide');
+    const pending = _pendingSignInAction;
     const ok = await renderSignInButton();
     if (!ok) {
+      if (pending !== _pendingSignInAction) {
+        return;
+      }
       host.classList.add('is-hide');
-      setStatus('Google sign-in unavailable (offline or blocked) , recovery can wait.', 'warn');
+      const next = pending ? ' Sign in to continue and ' + pending.label + '.' : '';
+      setStatus(
+        'Google sign-in is unavailable. Check your connection or browser settings.' + next,
+        'warn'
+      );
       return;
     }
     const GA = window.MMGR.GoogleAuth;
@@ -5269,11 +5366,66 @@ var MMGR = window.MMGR || {};
 
   // ---- CLOUD-FIRST SYNC: live refresh on save (approved scope) -----------
   // Presence messages carry no data. Re-read through the current grant.
-  document.addEventListener('mmgr:rev-changed', function () {
+  document.addEventListener('mmgr:rev-changed', function (ev) {
+    const detail =
+      /** @type {any} */ (ev) && /** @type {any} */ (ev).detail
+        ? /** @type {any} */ (ev).detail
+        : null;
+    if (
+      hasPendingChanges() &&
+      detail &&
+      (detail.event === 'lifecycle' || detail.locked !== undefined)
+    ) {
+      // A lifecycle signal is shown even while this device has unsent edits:
+      // fetch meta (read-only) so the lock state is current without pulling
+      // over or publishing local changes.
+      const project = pid();
+      const prevLocked = _lifecycle.locked;
+      void fetchMetaData(true).then(function (meta) {
+        if (!meta?.ok || pid() !== project) {
+          return;
+        }
+        _setLifecycle(meta);
+        ns.Render?.renderStatusChip?.();
+        if (_lifecycle.locked && hasPendingChanges()) {
+          holdLockedEdits();
+          setStatus(
+            'This project is locked (' +
+              String(_lifecycle.status || '').replace('-', ' ') +
+              '). Your edits stay on this device until the owner reopens it.',
+            'err:quiet'
+          );
+          _notifyDirty();
+        } else if (prevLocked && !_lifecycle.locked) {
+          setStatus('Project reopened by the owner. Save when you are ready.', 'ok');
+        }
+      });
+    }
     void syncPollTick(true);
   });
+  async function reconnectCloud() {
+    if (!activeCredential()) {
+      if (!Number.isSafeInteger(readProjectState()?.revision)) {
+        return;
+      }
+      if (!(await checkMe(true, true))) {
+        return;
+      }
+      await probeOwnerSession(true);
+    }
+    if (!activeCredential()) {
+      return;
+    }
+    startSyncWatcher();
+    if (_pushPending && !_autoBusy) {
+      await autoSaveToCloud();
+    } else {
+      resumePendingSave();
+    }
+    await syncPollTick(true);
+  }
   window.addEventListener('online', function () {
-    void syncPollTick(true);
+    void reconnectCloud().catch(() => ns.reportHandled?.('Reconnect failed', 'project-sync'));
   });
   function isClientSession() {
     const es = getEScope();
@@ -5310,6 +5462,26 @@ var MMGR = window.MMGR || {};
   let _syncPoll = null;
   let _syncBusy = false;
   let pullQueued = false;
+  let deferredPull = false;
+  function replayPull() {
+    if (deferredPull && !hasPendingChanges()) {
+      void syncPollTick(true);
+    }
+  }
+  function deferRefresh(force) {
+    if (document.visibilityState === 'visible' && !hasPendingChanges() && !userMidEdit()) {
+      return false;
+    }
+    if (force) {
+      deferredPull = true;
+    }
+    return true;
+  }
+  document.addEventListener('focusout', function () {
+    if (deferredPull) {
+      setTimeout(replayPull, 350);
+    }
+  });
   let checkedSession = '';
   function hasPendingChanges() {
     if (
@@ -5339,15 +5511,29 @@ var MMGR = window.MMGR || {};
       return false;
     }
   }
+  // Only ordinary polling needs metadata. A revision signal already
+  // asks us to fetch the scoped snapshot through the authenticated load.
+  function skipPolledSnapshot(meta, session) {
+    if (meta?.ok) {
+      _setLifecycle(meta);
+    }
+    return (
+      !meta?.ok ||
+      meta.hasSnapshot === false ||
+      (checkedSession === session && meta.updatedAt && meta.updatedAt === getLastSeen())
+    );
+  }
   async function syncPollTick(force = false) {
     if (_syncBusy) {
       pullQueued = true;
       return;
     }
     const cred = activeCredential();
-    if (!cred || document.visibilityState !== 'visible' || hasPendingChanges() || userMidEdit()) {
+    if (!cred || navigator.onLine === false || deferRefresh(force)) {
       return;
     }
+    force = force || deferredPull;
+    deferredPull = false;
     const project = pid();
     const generation = editGeneration;
     const local = readProjectState();
@@ -5359,16 +5545,8 @@ var MMGR = window.MMGR || {};
     const session = JSON.stringify([project, cred, getEScope()]);
     _syncBusy = true;
     try {
-      const meta = await fetchMetaData(true);
-      if (!meta?.ok || meta.hasSnapshot === false || pid() !== project) {
-        return;
-      }
-      if (
-        !force &&
-        checkedSession === session &&
-        meta.updatedAt &&
-        meta.updatedAt === getLastSeen()
-      ) {
+      const meta = force ? null : await fetchMetaData(true);
+      if (pid() !== project || (!force && skipPolledSnapshot(meta, session))) {
         return;
       }
       const headers = { 'Content-Type': 'application/json' };
@@ -5400,6 +5578,7 @@ var MMGR = window.MMGR || {};
         hasPendingChanges() ||
         userMidEdit()
       ) {
+        deferredPull = true;
         return;
       }
       const incoming = data.state;
@@ -5417,12 +5596,13 @@ var MMGR = window.MMGR || {};
       ) {
         return;
       }
+      _setLifecycle(data);
       const report = ns.State.replaceExternal(incoming, true);
       if (!report?.adopted) {
         return;
       }
       rememberCloud(incoming);
-      setLastSeen(data.savedAt || meta.updatedAt || '');
+      setLastSeen(data.savedAt || meta?.updatedAt || '');
       checkedSession = session;
       ns.Render?.renderAll?.();
     } catch {
@@ -5530,6 +5710,57 @@ var MMGR = window.MMGR || {};
   }
 
   // ---- public API ---------------------------------------------------------
+  // OWNER REOPEN (linked-sync lifecycle): explicit owner action from the
+  // status menu. Reopening only clears the server lock - it never publishes
+  // this device's pending edits, so local work stays on the device until the
+  // person saves it.
+  function reopenErrorMessage(code, data) {
+    if (code === 403) {
+      return 'Only the project owner can reopen a locked project.';
+    }
+    return (data && (data.message || data.error)) || 'Reopen failed (HTTP ' + code + ').';
+  }
+  function applyReopened(data) {
+    _setLifecycle({ status: data.status, locked: false, lockedAt: null });
+    // This is a server operation. An ordinary state edit schedules a push.
+    ns.Render?.renderStatusChip?.();
+    void syncPollTick(true);
+  }
+  async function reopenProject(status) {
+    const cred = activeCredential();
+    if (!cred) {
+      setStatus('Sign in or open the owner code to reopen this project.', 'warn');
+      return false;
+    }
+    const headers = { 'Content-Type': 'application/json' };
+    if (cred.header) {
+      headers[cred.header] = cred.code;
+    }
+    let res;
+    let data;
+    try {
+      res = await fetch('/api/cloud/projects/' + encodeURIComponent(pid()) + '/reopen', {
+        method: 'POST',
+        credentials: 'same-origin',
+        headers: headers,
+        body: JSON.stringify({ status: status || 'active' })
+      });
+      data = await res.json().catch(function () {
+        return {};
+      });
+    } catch (e) {
+      setStatus('Reopen failed - check your connection and try again.', 'err');
+      return false;
+    }
+    if (!res.ok || !data.ok) {
+      setStatus(reopenErrorMessage(res.status, data), 'err');
+      return false;
+    }
+    applyReopened(data);
+    setStatus('Project reopened. Save when you are ready.', 'ok');
+    return true;
+  }
+
   ns.Cloud = {
     checkMe: checkMe,
     render: render,
@@ -5686,6 +5917,8 @@ var MMGR = window.MMGR || {};
     clearPendingEditorCode: clearPendingEditorCode,
     _listLog: listLog,
     _activeCredential: activeCredential,
+    getLifecycle: getLifecycle,
+    reopenProject: reopenProject,
     _getSections: function () {
       return _sections;
     },

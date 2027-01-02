@@ -263,9 +263,11 @@ export async function readSession(request, env) {
     return null;
   }
   if (payload.jti) {
-    // KV-CACHE (Rank 3): check KV first for recent revocation status.
-    // Avoids a D1 query on every authenticated request. TTL 60s — a
-    // revoked session takes at most 60s to propagate to the cache.
+    // KV-CACHE (Rank 3, coalesced linked-sync): KV is only a REVOCATION
+    // marker. Every authenticated request checks it so a revoke is seen
+    // immediately; a live session is never written back to KV (the old
+    // 'valid' put every 60s was the main KV write amplification). A legacy
+    // 'valid' entry still short-circuits the D1 read until it expires.
     const kvKey = 'sess:' + payload.jti;
     try {
       if (env.KV) {
@@ -300,15 +302,13 @@ export async function readSession(request, env) {
       } catch (e) {}
       return null;
     }
-    try {
-      if (env.KV) {
-        const put = env.KV.put(kvKey, 'valid', { expirationTtl: 60 }).catch(function () {});
-        const pending = cacheWrite(request, put);
-        if (pending) {
-          await pending;
-        }
-      }
-    } catch (e) {}
+    // A live session is deliberately NOT written back to KV: the old 'valid'
+    // entry (TTL 60s) turned every authenticated request cycle into a KV
+    // write, which is the scarce KV quota. Revocation still writes a
+    // 'revoked' marker above and every request still reads it first, so a
+    // revoked session is refused immediately. The next D1 read is cheap and
+    // bounded by the auth_sessions primary key.
+    // No valid-marker write is issued here.
   }
   return payload;
 }
@@ -1422,8 +1422,9 @@ export async function cloudPutState(env, key, payload, etag) {
     options.onlyIf = { etagDoesNotMatch: '*' };
   }
   try {
-    await env.R2.put(key, payload, options);
-    return { ok: true };
+    // R2 returns null when an onlyIf condition fails. Some adapters throw instead.
+    const result = await env.R2.put(key, payload, options);
+    return result === null ? { ok: false, busy: true } : { ok: true };
   } catch (e) {
     const msg = String((e && e.message) || e || '');
     if ((e && e.code === 10031) || /precondition|etag|412/i.test(msg)) {
@@ -1656,6 +1657,27 @@ export function cloudClampToWriteScope(submitted, prev, writeScope) {
   return next;
 }
 
+function writableKeyDiffers(prev, submitted, k) {
+  if (prev === null || prev === undefined) {
+    return true;
+  }
+  return !cloudDeepEqual(prev[k], submitted[k]);
+}
+
+function contentKeyDiffers(prev, submitted, k) {
+  if (prev === null || prev === undefined) {
+    return submitted[k] !== undefined;
+  }
+  return !cloudDeepEqual(prev[k], submitted[k]);
+}
+
+function addScopeSection(list, k) {
+  const sec = CLOUD_KEY_TO_SECTION[k];
+  if (sec && list.indexOf(sec) === -1) {
+    list.push(sec);
+  }
+}
+
 export function cloudScopeMerge(prev, submitted, scope) {
   const base =
     prev && typeof prev === 'object' && !Array.isArray(prev)
@@ -1672,23 +1694,11 @@ export function cloudScopeMerge(prev, submitted, scope) {
   Object.keys(submitted || {}).forEach(function (k) {
     if (writable[k]) {
       base[k] = submitted[k];
-      if (prev === null || prev === undefined || !cloudDeepEqual(prev[k], submitted[k])) {
-        const sec = CLOUD_KEY_TO_SECTION[k];
-        if (sec && applied.indexOf(sec) === -1) {
-          applied.push(sec);
-        }
+      if (writableKeyDiffers(prev, submitted, k)) {
+        addScopeSection(applied, k);
       }
-    } else if (CLOUD_CONTENT_KEY_SET[k]) {
-      const differs =
-        prev === null || prev === undefined
-          ? submitted[k] !== undefined
-          : !cloudDeepEqual(prev[k], submitted[k]);
-      if (differs) {
-        const sec = CLOUD_KEY_TO_SECTION[k];
-        if (sec && blocked.indexOf(sec) === -1) {
-          blocked.push(sec);
-        }
-      }
+    } else if (CLOUD_CONTENT_KEY_SET[k] && contentKeyDiffers(prev, submitted, k)) {
+      addScopeSection(blocked, k);
     }
   });
   if (prev && prev.fieldTs && typeof prev.fieldTs === 'object' && !Array.isArray(prev.fieldTs)) {

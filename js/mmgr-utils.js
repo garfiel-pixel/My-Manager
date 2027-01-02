@@ -660,10 +660,11 @@ var MMGR = window.MMGR || {};
     return x !== '' && x === assigneeKey(b);
   }
 
-  function protectLocal(id, incoming, notify) {
+  function protectLocal(id, incoming, notify, cloudId = id) {
     const raw = localStorage.getItem('mmgr_state_' + id);
     if (
       localStorage.getItem('mmgr_unsynced_' + id) ||
+      (cloudId !== id && localStorage.getItem('mmgr_unsynced_' + cloudId)) ||
       (raw && (JSON.parse(raw)?.revision || 0) > (incoming.revision || 0))
     ) {
       notify(

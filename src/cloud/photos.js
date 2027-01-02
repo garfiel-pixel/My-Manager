@@ -32,6 +32,7 @@ import {
 } from '../lib/http.js';
 import { billingConfigured, subscriptionActive } from '../billing.js';
 import { trackEvent } from '../lib/observe.js';
+import { readLifecycle, projectLockedResponse } from './lifecycle.js';
 
 // Shared access gate used by upload / list / single / delete. Kept in one
 // place so the timing-safe auth path is not duplicated across handlers.
@@ -613,6 +614,10 @@ export async function handlePhotoUpload(request, env, projectId) {
   if (!rolesWithUpload(access.role)) {
     return json({ ok: false, error: 'only the project owner or an editor can upload photos' }, 403);
   }
+  const lcPhoto = await readLifecycle(env, projectId);
+  if (lcPhoto && lcPhoto.locked) {
+    return projectLockedResponse(lcPhoto);
+  }
 
   // W10: paid feature. Deliberately AFTER the role check (an unauthenticated
   // caller still gets the same plain 403 as before and learns nothing about
@@ -1077,6 +1082,10 @@ export async function handlePhotoDelete(request, env, projectId, photoId) {
   if (!rolesWithUpload(access.role)) {
     return json({ ok: false, error: 'only the project owner or an editor can remove photos' }, 403);
   }
+  const lcPhoto = await readLifecycle(env, projectId);
+  if (lcPhoto && lcPhoto.locked) {
+    return projectLockedResponse(lcPhoto);
+  }
 
   // Confirm the photo belongs to this project and is not already deleted.
   const meta = await env.DB.prepare(
@@ -1198,6 +1207,10 @@ async function resolveUploadable(request, env, projectId) {
         403
       )
     };
+  }
+  const lcBundle = await readLifecycle(env, projectId);
+  if (lcBundle && lcBundle.locked) {
+    return { error: projectLockedResponse(lcBundle) };
   }
   return { proj: proj, access: access };
 }

@@ -2015,7 +2015,14 @@ var MMGR = window.MMGR || {};
         var status = String(m.status || 'active').toLowerCase();
         var statusLabel = status.replace('-', ' ');
         var statusDot = esc(
-          { active: 'g', completed: 'g', planning: 'b', 'on-hold': 'a' }[status] || ''
+          {
+            active: 'g',
+            completed: 'g',
+            planning: 'b',
+            'on-hold': 'a',
+            blocked: 'r',
+            closed: 'b'
+          }[status] || ''
         );
         var when = m.updatedAt ? 'Last saved ' + fmtDate(m.updatedAt) : 'Shared with you';
         var snap =

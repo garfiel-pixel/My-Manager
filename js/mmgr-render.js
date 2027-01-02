@@ -2124,9 +2124,18 @@ var MMGR = window.MMGR || {};
     active: 'Active',
     planning: 'Planning',
     'on-hold': 'On hold',
-    completed: 'Completed'
+    completed: 'Completed',
+    blocked: 'Blocked',
+    closed: 'Closed'
   };
-  const PROJ_STATUS_DOTS = { active: 'g', planning: 'b', 'on-hold': 'a', completed: 'g' };
+  const PROJ_STATUS_DOTS = {
+    active: 'g',
+    planning: 'b',
+    'on-hold': 'a',
+    completed: 'g',
+    blocked: 'r',
+    closed: 'b'
+  };
 
   function mirrorStatusToRegistry(status) {
     const localId = ns.projectId || 'default';
@@ -2177,6 +2186,7 @@ var MMGR = window.MMGR || {};
         b.setAttribute('aria-checked', b.getAttribute('data-status') === known ? 'true' : 'false');
       });
     }
+    syncReopenEntry();
     mirrorStatusToRegistry(known);
     // UI-WAVE 2026-11-20 L: the on-hold banner follows the same status value,
     // so it is painted wherever the chip is - boot, a status change, and the
@@ -2184,6 +2194,14 @@ var MMGR = window.MMGR || {};
     if (ns.OnHold && ns.OnHold.render) {
       ns.OnHold.render();
     }
+  }
+
+  function syncReopenEntry() {
+    const b = $('status-reopen');
+    const lc = ns.Cloud?.getLifecycle?.();
+    const cred = ns.Cloud?._activeCredential?.();
+    const owner = cred && !cred.team && (!cred.header || cred.header === 'X-Owner-Code');
+    if (b) b.hidden = !(lc?.locked && owner);
   }
 
   function renderDirtyIndicator() {

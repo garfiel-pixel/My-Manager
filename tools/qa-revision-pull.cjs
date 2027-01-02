@@ -51,6 +51,12 @@ const base = process.env.QA_BASE || 'http://127.0.0.1:8765';
       )
     );
     await check(3);
+    // An approval arrives while the contractor's proposal is still queued.
+    const contractor = pages[3];
+    await contractor.route('**/api/cloud/projects/*/save', r =>
+      r.fulfill({ json: { ok: true, queued: true } })
+    );
+    await contractor.evaluate(() => window.MMGR.Cloud._markPendingSync());
     revision = 4;
     await Promise.all(
       pages.map(p =>
@@ -59,6 +65,8 @@ const base = process.env.QA_BASE || 'http://127.0.0.1:8765';
         )
       )
     );
+    assert.equal((await read(contractor))[0], 3);
+    await contractor.evaluate(() => window.MMGR.Cloud.autoSaveToCloud());
     await Promise.all(
       pages.map(p =>
         p.waitForFunction(() => window.MMGR.State.getLiveState().revision === 4, null, {
@@ -73,6 +81,7 @@ const base = process.env.QA_BASE || 'http://127.0.0.1:8765';
       assert.equal(await label.textContent(), 'Approved 4');
     }
     await testRecovery(pages, tick, check, read, n => (revision = n));
+    await testLifecycle(pages);
     console.log('Revision pull PASS');
   } finally {
     await browser.close();
@@ -176,7 +185,17 @@ async function openSessions(browser, pages, network) {
             revision,
             state: {
               ...(role === 'owner' ? { revision } : {}),
-              tasks: [{ id: 't', name: 'Approved ' + revision, status: 'Done', pct: 100 }],
+              tasks: [
+                {
+                  id: 't',
+                  name: 'Approved ' + revision,
+                  status: 'Done',
+                  pct: 100,
+                  duration: '5',
+                  startDate: '2027-01-04',
+                  endDate: '2027-01-08'
+                }
+              ],
               fieldTs: { tasks: '2020-01-01' }
             }
           }
@@ -199,4 +218,77 @@ async function openSessions(browser, pages, network) {
       localStorage[State.getProjectKey()] = JSON.stringify(State.getLiveState());
     }, role);
   }
+}
+
+async function testLifecycle(pages) {
+  const owner = pages[0],
+    manager = pages[1];
+  let locked = true;
+  let writes = 0;
+  for (const page of [owner, manager]) {
+    await page.route('**/api/cloud/projects/*/*', async r => {
+      const route = new URL(r.request().url()).pathname.split('/').pop();
+      const revision = locked ? 6 : 7;
+      const status = locked ? 'closed' : 'active';
+      const body = {
+        ok: true,
+        status,
+        locked,
+        revision,
+        updatedAt: 'stamp' + revision,
+        hasSnapshot: true
+      };
+      if (route === 'meta') return r.fulfill({ json: body });
+      if (route === 'load')
+        return r.fulfill({
+          json: {
+            ...body,
+            state: { revision, status, tasks: [{ id: 't', name: 'Cloud ' + revision }] }
+          }
+        });
+      if (route === 'save') {
+        writes++;
+        return r.fulfill({ status: 423, json: { ...body, code: 'project_locked', ok: false } });
+      }
+      if (route === 'reopen') {
+        locked = false;
+        return r.fulfill({ json: { ok: true, locked: false, status: 'active', revision: 7 } });
+      }
+      await r.fallback();
+    });
+    await page.evaluate(() =>
+      document.dispatchEvent(
+        new CustomEvent('mmgr:rev-changed', {
+          detail: { event: 'lifecycle', locked: true, revision: 6 }
+        })
+      )
+    );
+    await page.waitForFunction(() => window.MMGR.Cloud.getLifecycle().locked);
+  }
+  await manager.waitForFunction(() => window.MMGR.State.getLiveState().revision === 6);
+  assert.equal(await manager.evaluate(() => window.MMGR.Cloud._pushState().failed), false);
+  assert.equal(await manager.evaluate(() => document.getElementById('status-reopen').hidden), true);
+  assert.equal(await owner.evaluate(() => document.getElementById('status-reopen').hidden), false);
+  assert.equal(await owner.evaluate(() => window.MMGR.Cloud.reopenProject('active')), true);
+  await owner.evaluate(async () => {
+    window.dispatchEvent(new Event('online'));
+    await window.MMGR.Cloud.autoSaveToCloud();
+  });
+  assert.equal(
+    await owner.evaluate(() => window.MMGR.State.getLiveState().tasks[0].name),
+    'Offline edit'
+  );
+  assert.equal(await owner.evaluate(() => window.MMGR.Cloud._pushState().failed), true);
+  assert.equal(writes, 0);
+  await manager.evaluate(() =>
+    document.dispatchEvent(
+      new CustomEvent('mmgr:rev-changed', {
+        detail: { event: 'lifecycle', locked: false, revision: 7 }
+      })
+    )
+  );
+  await manager.waitForFunction(() => window.MMGR.State.getLiveState().revision === 7, null, {
+    timeout: 10000
+  });
+  assert.equal(await manager.evaluate(() => window.MMGR.State.getLiveState().revision), 7);
 }

@@ -18,8 +18,7 @@
 <link rel="icon" type="image/svg+xml" href="/images/mpw-favicon.svg">
 <link rel="apple-touch-icon" href="/images/mpw-apple-touch-180.png">
 <link rel="stylesheet" href="dist/mmgr.min.css">
-<!-- GOOGLE-OPERATOR-IDENTITY-v1: optional operator identity. async+defer so
-     it never blocks first paint; if it never loads the page is unaffected. -->
+<!-- Sign-in and Drive controls now live in the rail. -->
 <script src="https://accounts.google.com/gsi/client" async defer></script>
 <style>
 /* Dashboard-specific styles */
@@ -547,15 +546,7 @@ html[data-perf='on'] body.db-page .sidebar-icons{transition:none;}
     </div>
   </div>
 
-  <!-- GOOGLE-OPERATOR-IDENTITY-v1: the optional operator identity surface
-       moved into the left rail (NEW-UI-CREATION-BRIEF I1 follow-up): the
-       Google button + email form live in the centered #siom sign-in modal
-       (opened by the rail's Sign in button), the Drive backup/restore/auto
-       controls live in the rail's Backup & Restore section, and the
-       signed-in chip renders in the rail footer. The mount-point ids below
-       (#google-signin-button / #google-user-chip / #drive-sync-status /
-       #btn-drive-backup / ...) are unchanged so js/mmgr-google-auth.js
-       wiring keeps working as-is. -->
+  <!-- Sign-in and Drive controls now live in the rail. -->
 
   <div id="project-tools" role="group" aria-label="Local and published projects" hidden>
     <span id="project-count" role="status"></span>
@@ -933,7 +924,9 @@ const projectTools = document.getElementById('project-tools');
 const projectFilter = document.getElementById('project-filter');
 const projectSort = document.getElementById('project-sort');
 function projectLayout(mode){
-  document.getElementById('grid').classList.toggle('project-list', mode === 'list');
+  document.querySelectorAll('#grid, #demo-grid, #cloud-dash-list, #shared-list').forEach(function(deck){
+    deck.classList.toggle('project-list', mode === 'list');
+  });
   projectTools.querySelectorAll('button').forEach(function(btn){
     btn.setAttribute('aria-pressed', String(btn.value === mode));
   });
@@ -952,7 +945,9 @@ projectTools.querySelectorAll('button').forEach(function(btn){
 try { if(localStorage.getItem('mmgr_launcher_layout') === 'list') projectLayout('list'); } catch(e) {}
 
 function visibleProjects(items){
-  projectTools.hidden = !items.length;
+  projectTools.hidden = false;
+  projectFilter.hidden = projectSort.hidden = !items.length;
+  document.getElementById('project-count').hidden = !items.length;
   const matches = items.filter(function(p){
     return !projectFilter.value || (p.status || 'active').toLowerCase() === projectFilter.value;
   });

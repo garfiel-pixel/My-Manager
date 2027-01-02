@@ -1256,7 +1256,7 @@ var MMGR = window.MMGR || {};
       // header all read this one field, so a cloud-only project can show
       // Planning / On hold / Completed instead of defaulting to Active.
       // Additive: an older state simply becomes Active.
-      const allowed = ['active', 'planning', 'on-hold', 'completed'];
+      const allowed = ['active', 'planning', 'on-hold', 'completed', 'blocked', 'closed'];
       const s = String(state.status || '').toLowerCase();
       state.status = allowed.indexOf(s) > -1 ? s : 'active';
       return state;

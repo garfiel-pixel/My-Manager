@@ -33,6 +33,7 @@ import { applyLeafDiffs, normalizeProposalDiffs } from './cloud/proposal-diffs.j
 import { applyOps } from './cloud/apply-ops.js';
 import { dependsOnIds } from './mcp/deps.js';
 import { storeApplyReport } from './mcp/report-store.js';
+import { readLifecycle, projectLockedResponse } from './cloud/lifecycle.js';
 import { fieldSpec, getList, getSection, isDeletable } from './mcp/model.js';
 
 // MCP-AGENT-FIRST 2026-11-12 3.1: ops_json stores v2 ops ({v:2, ops:[...]}).
@@ -407,6 +408,11 @@ export async function handleReviewAccept(request, env, projectId, reviewId, push
   if (!auth) {
     return cloudForbidden();
   }
+  // Linked-sync lifecycle: a locked project accepts no proposals.
+  const lcAccept = await readLifecycle(env, projectId);
+  if (lcAccept && lcAccept.locked) {
+    return projectLockedResponse(lcAccept);
+  }
   const now = new Date().toISOString();
   const resp = { ok: true, reviewId: reviewId, status: 'accepted', decidedAt: now };
   // MCP-AGENT-FIRST 2026-11-12 1.6(a): claim the decision before touching any
@@ -486,6 +492,9 @@ export async function handleReviewAccept(request, env, projectId, reviewId, push
       if (!merged.applied.length) {
         wrote = true;
         break;
+      }
+      if (prev && prev.status) {
+        merged.next.status = prev.status;
       }
       merged.next.updatedAt = now;
       merged.next.revision = nextRevision(prev);
@@ -862,6 +871,9 @@ async function acceptMcpLegacy(
       wrote = true;
       break;
     }
+    if (prev && prev.status) {
+      merged.next.status = prev.status;
+    }
     merged.next.updatedAt = now;
     merged.next.revision = nextRevision(prev);
     stampChangedFieldTs(prev, merged.next, now);
@@ -1163,6 +1175,9 @@ async function acceptMcpV2(
         409
       );
     }
+    if (prev && prev.status) {
+      next.status = prev.status;
+    }
     next.updatedAt = now;
     next.revision = nextRevision(prev);
     stampChangedFieldTs(prev, next, now);
@@ -1309,6 +1324,10 @@ export async function autoAcceptMcpProposal(env, projectId, reviewId, pushRevCha
     .first();
   if (!row || row.status !== 'pending') {
     return { ok: false, skipped: 'not pending' };
+  }
+  const lcAuto = await readLifecycle(env, projectId);
+  if (lcAuto && lcAuto.locked) {
+    return { ok: false, skipped: 'project_locked' };
   }
   const now = new Date().toISOString();
   const claim = await env.DB.prepare(
@@ -1469,6 +1488,10 @@ export async function handleChangeSetAccept(request, env, projectId, changeSetId
   }
   if (!auth) {
     return cloudForbidden();
+  }
+  const lcSet = await readLifecycle(env, projectId);
+  if (lcSet && lcSet.locked) {
+    return projectLockedResponse(lcSet);
   }
   const now = new Date().toISOString();
   // Claim every row; the first one that cannot be claimed (already deciding)
@@ -1678,6 +1701,9 @@ export async function handleChangeSetAccept(request, env, projectId, changeSetId
         },
         409
       );
+    }
+    if (prev && prev.status) {
+      next.status = prev.status;
     }
     next.updatedAt = now;
     next.revision = nextRevision(prev);
